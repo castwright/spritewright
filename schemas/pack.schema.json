@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/castwright/spritewright/main/schemas/pack.schema.json",
+  "title": "Spritewright sprite pack",
+  "description": "pack.json, format 0: a pack's manifest. Each avatar is one PNG sprite sheet; every sheet has the same layout, one animation per row, frames left to right, characters facing right. `spritewright pack check <dir>` checks this and the sheets themselves. See docs/sprite-packs.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "name", "author", "license", "frame", "anchor", "animations", "avatars"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": 0 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "author": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "license": {
+      "description": "An SPDX license id, e.g. CC0-1.0 or CC-BY-4.0.",
+      "type": "string",
+      "minLength": 1
+    },
+    "homepage": { "type": "string", "format": "uri" },
+    "frame": {
+      "description": "One frame's size in pixels.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1, "maximum": 512 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 512 }
+      }
+    },
+    "anchor": {
+      "description": "The pixel in a frame where the avatar's feet touch the ground.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "animations": {
+      "description": "idle and walk are required. jump, fall and attack are optional: the overlay falls back to idle (fall tries jump first).",
+      "type": "object",
+      "required": ["idle", "walk"],
+      "additionalProperties": { "$ref": "#/$defs/animation" },
+      "properties": {
+        "idle": { "$ref": "#/$defs/animation" },
+        "walk": { "$ref": "#/$defs/animation" },
+        "jump": { "$ref": "#/$defs/animation" },
+        "fall": { "$ref": "#/$defs/animation" },
+        "attack": { "$ref": "#/$defs/animation" }
+      }
+    },
+    "avatars": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "sheet"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "sheet": {
+            "description": "A PNG in the pack folder, at most 4 MiB.",
+            "type": "string",
+            "pattern": "^[^/\\\\][^\\\\]*\\.[pP][nN][gG]$"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "animation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row", "frames", "fps"],
+      "properties": {
+        "row": { "type": "integer", "minimum": 0 },
+        "frames": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "fps": { "type": "integer", "minimum": 1, "maximum": 60 },
+        "loop": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}

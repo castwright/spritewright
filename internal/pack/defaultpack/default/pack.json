@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../../schemas/pack.schema.json",
+  "format": 0,
+  "name": "Spritewright default",
+  "author": "spritewright contributors",
+  "license": "CC0-1.0",
+  "homepage": "https://github.com/castwright/spritewright",
+  "frame": {
+    "width": 32,
+    "height": 32
+  },
+  "anchor": {
+    "x": 16,
+    "y": 31
+  },
+  "animations": {
+    "attack": {
+      "row": 4,
+      "frames": 4,
+      "fps": 12,
+      "loop": false
+    },
+    "fall": {
+      "row": 3,
+      "frames": 2,
+      "fps": 6,
+      "loop": true
+    },
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "jump": {
+      "row": 2,
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "walk": {
+      "row": 1,
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    }
+  },
+  "avatars": [
+    {
+      "id": "slime",
+      "name": "Slime",
+      "sheet": "slime.png"
+    },
+    {
+      "id": "berry",
+      "name": "Berry",
+      "sheet": "berry.png"
+    },
+    {
+      "id": "frost",
+      "name": "Frost",
+      "sheet": "frost.png"
+    },
+    {
+      "id": "bot",
+      "name": "Bot",
+      "sheet": "bot.png"
+    }
+  ]
+}

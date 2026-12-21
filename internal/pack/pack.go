@@ -1,0 +1,105 @@
+// Package pack reads and checks sprite packs: a folder with a pack.json
+// manifest and one PNG sprite sheet per avatar. The format is documented in
+// docs/sprite-packs.md and schemas/pack.schema.json.
+package pack
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"regexp"
+)
+
+// Format is the pack format this build reads.
+const Format = 0
+
+// ManifestName is the manifest's file name in a pack folder.
+const ManifestName = "pack.json"
+
+// Animations a pack must have, and ones it may leave out (the overlay falls
+// back to idle). Fall reuses jump when it's missing.
+var (
+	RequiredAnimations = []string{"idle", "walk"}
+	OptionalAnimations = []string{"jump", "fall", "attack"}
+)
+
+// Manifest is pack.json.
+type Manifest struct {
+	Schema     string               `json:"$schema,omitempty"`
+	Format     int                  `json:"format"`
+	Name       string               `json:"name"`
+	Author     string               `json:"author"`
+	License    string               `json:"license"`
+	Homepage   string               `json:"homepage,omitempty"`
+	Frame      Size                 `json:"frame"`
+	Anchor     Point                `json:"anchor"`
+	Animations map[string]Animation `json:"animations"`
+	Avatars    []Avatar             `json:"avatars"`
+}
+
+// Size is a frame's size in pixels.
+type Size struct {
+	Width  int `json:"width"`
+	Height int `json:"height"`
+}
+
+// Point is a pixel in a frame: the anchor is where the avatar's feet touch
+// the ground.
+type Point struct {
+	X int `json:"x"`
+	Y int `json:"y"`
+}
+
+// Animation is one row of every avatar's sheet.
+type Animation struct {
+	Row    int  `json:"row"`
+	Frames int  `json:"frames"`
+	FPS    int  `json:"fps"`
+	Loop   bool `json:"loop"`
+}
+
+// Avatar is one character a viewer can be.
+type Avatar struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Sheet string `json:"sheet"`
+}
+
+var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
+
+// ValidID reports whether s works as a pack or avatar id: lowercase
+// letters, digits and dashes, at most 40.
+func ValidID(s string) bool { return idPattern.MatchString(s) }
+
+// ParseManifest reads pack.json strictly: an unknown key is an error, which
+// catches typos.
+func ParseManifest(b []byte) (Manifest, error) {
+	var m Manifest
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&m); err != nil {
+		return Manifest{}, fmt.Errorf("%s: %w", ManifestName, err)
+	}
+	if dec.More() {
+		return Manifest{}, fmt.Errorf("%s: more than one JSON value", ManifestName)
+	}
+	return m, nil
+}
+
+// Pack is a loaded pack.
+type Pack struct {
+	ID       string // the folder's name
+	Manifest Manifest
+	Files    fs.FS // the folder
+}
+
+// Avatar returns the avatar with id, or the pack's first.
+func (p *Pack) Avatar(id string) Avatar {
+	for _, a := range p.Manifest.Avatars {
+		if a.ID == id {
+			return a
+		}
+	}
+	return p.Manifest.Avatars[0]
+}

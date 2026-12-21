@@ -39,10 +39,15 @@ func main() {
 }
 
 // run parses flags, serves until ctx ends, then shuts down cleanly.
+// `spritewright pack ...` runs the pack tools instead.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
+	if len(args) > 0 && args[0] == "pack" {
+		return packCommand(args[1:], stdout)
+	}
 	flags := flag.NewFlagSet("spritewright", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	addr := flags.String("addr", defaultAddr, "address to serve the overlay on")
+	packsDir := flags.String("packs", defaultPacksDir(), "folder of sprite packs, one per subfolder")
 	var sf sourceFlags
 	flags.StringVar(&sf.castwright, "castwright", "", "Castwright engine URL, to attach as a plugin (managed plugins get it from the engine)")
 	flags.StringVar(&sf.tokenFile, "castwright-token-file", "", "file holding the plugin token for -castwright")
@@ -52,6 +57,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "spritewright: "+format+"\n", a...) }
+	packs, err := loadPacks(*packsDir, logf)
+	if err != nil {
+		return err
+	}
 
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil {
@@ -59,10 +68,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	events := bus.New[source.Event]()
 	defer events.Close()
-	engine := avatars.New(avatars.Config{}, nil, nil)
+	engine := avatars.New(avatars.Config{}, packChooser(packs), nil)
 	hub := server.NewHub(func() []wire.Avatar { return engine.Snapshot(time.Now()) })
+	mux := http.NewServeMux()
+	mux.Handle("GET /packs/", packs)
+	mux.Handle("/", server.New(overlay.Pages(), hub))
 	srv := &http.Server{
-		Handler:           server.New(overlay.Pages(), hub),
+		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	baseURL := "http://" + ln.Addr().String()
