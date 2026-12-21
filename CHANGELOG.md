@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/castwright/spritewright/compare/v0.2.0...v0.3.0) (2026-12-21)
+
+
+### Features
+
+* spawn, wander and despawn avatars from chat ([ff48756](https://github.com/castwright/spritewright/commit/ff4875607ebe0017f8daf4e4a21ca825a87da73d))
+
 ## [0.2.0](https://github.com/castwright/spritewright/compare/v0.1.0...v0.2.0) (2026-12-21)
 
 
