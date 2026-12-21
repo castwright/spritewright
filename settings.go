@@ -47,7 +47,9 @@ func runSources(ctx context.Context, cur source.Source, next <-chan source.Sourc
 			return err
 		case n := <-next:
 			cancel()
-			<-done
+			if err := <-done; err != nil {
+				logf("%s stopped: %v", cur.Name(), err)
+			}
 			cur = n
 			logf("reading events from %s", cur.Name())
 		}
