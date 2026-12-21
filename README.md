@@ -25,6 +25,33 @@ The binary embeds the overlay page, so build the overlay first. Plain `go build`
 
 Add `http://127.0.0.1:3232/` to OBS as a browser source. The background is transparent. It's loopback-only by default; `-addr` changes that.
 
+## The overlay
+
+Add `http://127.0.0.1:3232/` as a browser source, as wide as your canvas and as tall as you want avatars to be able to jump and talk — the bottom 300 px of a 1920×1080 scene is plenty. Under Castwright it's `plugin://spritewright/overlay`.
+
+The URL takes a few options:
+
+| Option | Default | |
+|---|---|---|
+| `scale` | `3` | how many screen pixels per sprite pixel, 1–10 |
+| `ground` | `8` | where the ground line is, in pixels up from the bottom |
+| `names` | on | `names=0` hides name tags |
+| `bubbles` | on | `bubbles=0` hides chat bubbles |
+
+So `http://127.0.0.1:3232/?scale=4&ground=40` draws bigger avatars standing a little higher.
+
+## Chat commands
+
+| Command | What it does | Cooldown |
+|---|---|---|
+| `!jump` | your avatar jumps | 5 s each |
+| `!color <name or #hex>` | changes your name tag colour: red, orange, yellow, green, teal, blue, purple, pink, white, gray, gold, or `#rrggbb` | 10 s each |
+| `!avatar <name>` | picks a different avatar | 10 s each |
+| `!avatars` | lists the avatars in your bubble | 30 s for everyone |
+| `!attack @someone` | swings at another viewer's avatar, which gets knocked into a hop | 15 s each, 2 s for everyone |
+
+Your first message can be a command — it spawns your avatar and runs. Command messages don't show in bubbles. Moderators and the broadcaster skip cooldowns. Each command can be turned off, renamed or limited to subscribers, VIPs, mods or the broadcaster; that lands with the settings page (#9).
+
 ## Where events come from
 
 Spritewright doesn't talk to Twitch or YouTube itself. It reads chat and stream events from one of two places:

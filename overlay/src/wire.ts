@@ -29,7 +29,8 @@ export type Command =
   | { type: "say"; id: string; message_id?: string; parts?: Part[]; ttl_ms?: number }
   | { type: "unsay"; id: string; message_id?: string }
   | { type: "act"; id: string; name: string }
-  | { type: "effect"; id: string; name: string };
+  | { type: "effect"; id: string; name: string }
+  | { type: "update"; id: string; avatar: Avatar }; // name, colour or look; keeps position and state
 
 /** parseCommand reads one message, or returns null for anything that isn't a command. */
 export function parseCommand(data: unknown): Command | null {

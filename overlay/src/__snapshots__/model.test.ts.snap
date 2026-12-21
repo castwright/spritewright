@@ -1,0 +1,260 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a scripted scene > matches its snapshot 1`] = `
+[
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "idle",
+        "x": 300,
+      },
+    ],
+    "t": 0,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 300,
+      },
+      {
+        "action": null,
+        "bubble": "is that the 2019 board?",
+        "facing": -1,
+        "id": "youtube:b",
+        "opacity": 1,
+        "state": "idle",
+        "x": 1500,
+      },
+    ],
+    "t": 500,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 330,
+      },
+      {
+        "action": null,
+        "bubble": "is that the 2019 board?",
+        "facing": -1,
+        "id": "youtube:b",
+        "opacity": 1,
+        "state": "jump",
+        "x": 1500,
+      },
+    ],
+    "t": 1000,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 360,
+      },
+      {
+        "action": null,
+        "bubble": "is that the 2019 board?",
+        "facing": -1,
+        "id": "youtube:b",
+        "opacity": 1,
+        "state": "fall",
+        "x": 1500,
+      },
+    ],
+    "t": 1500,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 390,
+      },
+      {
+        "action": null,
+        "bubble": "is that the 2019 board?",
+        "facing": -1,
+        "id": "youtube:b",
+        "opacity": 1,
+        "state": "idle",
+        "x": 1500,
+      },
+    ],
+    "t": 2000,
+  },
+  {
+    "avatars": [
+      {
+        "action": "attack",
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 420,
+      },
+      {
+        "action": null,
+        "bubble": "is that the 2019 board?",
+        "facing": -1,
+        "id": "youtube:b",
+        "opacity": 1,
+        "state": "idle",
+        "x": 1500,
+      },
+    ],
+    "t": 2500,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 450,
+      },
+      {
+        "action": null,
+        "bubble": "is that the 2019 board?",
+        "facing": -1,
+        "id": "youtube:b",
+        "opacity": 1,
+        "state": "idle",
+        "x": 1500,
+      },
+    ],
+    "t": 3000,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 480,
+      },
+      {
+        "action": null,
+        "bubble": "is that the 2019 board?",
+        "facing": -1,
+        "id": "youtube:b",
+        "opacity": 1,
+        "state": "idle",
+        "x": 1500,
+      },
+    ],
+    "t": 3500,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 510,
+      },
+      {
+        "action": null,
+        "bubble": null,
+        "facing": -1,
+        "id": "youtube:b",
+        "opacity": 1,
+        "state": "idle",
+        "x": 1500,
+      },
+    ],
+    "t": 4000,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 540,
+      },
+    ],
+    "t": 4500,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 570,
+      },
+    ],
+    "t": 5000,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 600,
+      },
+    ],
+    "t": 5500,
+  },
+  {
+    "avatars": [
+      {
+        "action": null,
+        "bubble": null,
+        "facing": 1,
+        "id": "twitch:a",
+        "opacity": 1,
+        "state": "walk",
+        "x": 600,
+      },
+    ],
+    "t": 6000,
+  },
+]
+`;

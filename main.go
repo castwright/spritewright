@@ -16,6 +16,7 @@ import (
 
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/bus"
+	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/server"
 	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/internal/wire"
@@ -71,7 +72,17 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	events := bus.New[source.Event]()
 	defer events.Close()
-	engine := avatars.New(avatars.Config{}, nil, nil)
+	engine := avatars.New(avatars.Config{}, packChooser(packs), nil)
+	cmds := &commands.Handler{
+		Config:    commands.Defaults(),
+		Cooldowns: commands.NewCooldowns(),
+		Engine:    engine,
+		Choices:   packChoices(packs),
+	}
+	if *verbose {
+		cmds.Log = logf
+	}
+	engine.Commands = cmds.Hook
 	hub := server.NewHub(func() []wire.Avatar { return engine.Snapshot(time.Now()) })
 	mux := http.NewServeMux()
 	mux.Handle("GET /packs/", packs)

@@ -1,0 +1,199 @@
+import { describe, expect, it } from "vitest";
+import {
+  ACTION_MS,
+  FADE_MS,
+  FixedStep,
+  STEP_MS,
+  apply,
+  newScene,
+  opacity,
+  resolveAnimation,
+  step,
+  toScreen,
+  type Scene,
+} from "./model";
+import type { Avatar, Command } from "./wire";
+
+const slime = (id: string, x: number): Avatar => ({
+  id,
+  name: id.split(":")[1]!,
+  color: "#1E90FF",
+  pack: "default",
+  sprite: "slime",
+  x,
+  facing: 1,
+  state: "idle",
+});
+
+function run(scene: Scene, ms: number) {
+  for (let t = 0; t < ms; t += STEP_MS) step(scene);
+}
+
+describe("apply", () => {
+  it("a snapshot replaces the scene", () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: slime("twitch:old", 10) });
+    apply(s, { type: "snapshot", avatars: [slime("twitch:a", 100), slime("twitch:b", 200)] });
+    expect([...s.avatars.keys()]).toEqual(["twitch:a", "twitch:b"]);
+    apply(s, { type: "snapshot" }); // no avatars key: none
+    expect(s.avatars.size).toBe(0);
+  });
+
+  it("ignores commands for avatars it doesn't have", () => {
+    const s = newScene();
+    for (const cmd of [
+      { type: "despawn", id: "x" },
+      { type: "move", id: "x", state: "walk", x: 5, speed: 5 },
+      { type: "say", id: "x", parts: [] },
+    ] as Command[]) {
+      apply(s, cmd);
+    }
+    expect(s.avatars.size).toBe(0);
+  });
+
+  it("walks to the target at the given speed and faces the way it goes", () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: slime("twitch:a", 500) });
+    apply(s, { type: "move", id: "twitch:a", state: "walk", x: 400, speed: 100 });
+    const a = s.avatars.get("twitch:a")!;
+    expect(a.facing).toBe(-1);
+    run(s, 500);
+    expect(a.x).toBeCloseTo(450, 0);
+    run(s, 1000);
+    expect(a.x).toBe(400); // arrives and stays, no overshoot
+    apply(s, { type: "move", id: "twitch:a", state: "idle", x: 400 });
+    expect(a.speed).toBe(0);
+  });
+
+  it("an idle move snaps to the server's position", () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: slime("twitch:a", 500) });
+    apply(s, { type: "move", id: "twitch:a", state: "idle", x: 510 });
+    expect(s.avatars.get("twitch:a")!.x).toBe(510);
+  });
+
+  it("bubbles expire, and unsay only removes the named message", () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: slime("twitch:a", 500) });
+    apply(s, { type: "say", id: "twitch:a", message_id: "m1", parts: [{ type: "text", text: "hi" }], ttl_ms: 1000 });
+    const a = s.avatars.get("twitch:a")!;
+    apply(s, { type: "unsay", id: "twitch:a", message_id: "other" });
+    expect(a.bubble?.messageId).toBe("m1");
+    run(s, 1100);
+    expect(a.bubble).toBeNull();
+
+    apply(s, { type: "say", id: "twitch:a", message_id: "m2", parts: [], ttl_ms: 5000 });
+    apply(s, { type: "unsay", id: "twitch:a", message_id: "m2" });
+    expect(a.bubble).toBeNull();
+  });
+
+  it("despawn fades out, then the avatar is gone", () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: slime("twitch:a", 500) });
+    apply(s, { type: "say", id: "twitch:a", parts: [{ type: "text", text: "bye" }] });
+    apply(s, { type: "despawn", id: "twitch:a" });
+    const a = s.avatars.get("twitch:a")!;
+    expect(a.bubble).toBeNull();
+    run(s, FADE_MS / 2);
+    expect(opacity(a, s.time)).toBeGreaterThan(0.3);
+    expect(opacity(a, s.time)).toBeLessThan(0.7);
+    run(s, FADE_MS);
+    expect(s.avatars.has("twitch:a")).toBe(false);
+  });
+
+  it("an action plays over the state, then stops", () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: slime("twitch:a", 500) });
+    apply(s, { type: "act", id: "twitch:a", name: "attack" });
+    expect(s.avatars.get("twitch:a")!.action).toBe("attack");
+    run(s, ACTION_MS + STEP_MS);
+    expect(s.avatars.get("twitch:a")!.action).toBeNull();
+  });
+});
+
+describe("update", () => {
+  it("changes the look and keeps position and state", () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: slime("twitch:a", 500) });
+    apply(s, { type: "move", id: "twitch:a", state: "walk", x: 700, speed: 60 });
+    run(s, 1000);
+    apply(s, { type: "update", id: "twitch:a", avatar: { ...slime("twitch:a", 0), sprite: "bot", color: "#ff8800" } });
+    const a = s.avatars.get("twitch:a")!;
+    expect([a.sprite, a.color, a.state, a.targetX]).toEqual(["bot", "#ff8800", "walk", 700]);
+    expect(a.x).toBeGreaterThan(555); // about a second of walking at 60/s from 500
+    expect(a.x).toBeLessThan(565);
+  });
+});
+
+describe("a scripted scene", () => {
+  it("matches its snapshot", () => {
+    const s = newScene();
+    const script: [number, Command][] = [
+      [0, { type: "snapshot", avatars: [slime("twitch:a", 300)] }],
+      [100, { type: "spawn", avatar: { ...slime("youtube:b", 1500), color: "#66b8ff", facing: -1 } }],
+      [200, { type: "say", id: "youtube:b", message_id: "y1", parts: [{ type: "text", text: "is that the 2019 board?" }], ttl_ms: 3000 }],
+      [300, { type: "move", id: "twitch:a", state: "walk", x: 600, speed: 60 }],
+      [1000, { type: "move", id: "youtube:b", state: "jump" }],
+      [1500, { type: "move", id: "youtube:b", state: "fall" }],
+      [1900, { type: "move", id: "youtube:b", state: "idle", x: 1500 }],
+      [2500, { type: "act", id: "twitch:a", name: "attack" }],
+      [4000, { type: "despawn", id: "youtube:b" }],
+    ];
+    const frames: unknown[] = [];
+    let i = 0;
+    for (let t = 0; t <= 6000; t += 500) {
+      while (i < script.length && script[i]![0] <= t) apply(s, script[i++]![1]);
+      frames.push({
+        t,
+        avatars: [...s.avatars.values()].map((a) => ({
+          id: a.id,
+          x: Math.round(a.x),
+          facing: a.facing,
+          state: a.state,
+          action: a.action,
+          bubble: a.bubble?.parts.map((p) => p.text).join("") ?? null,
+          opacity: Math.round(opacity(a, s.time) * 100) / 100,
+        })),
+      });
+      run(s, 500);
+    }
+    expect(frames).toMatchSnapshot();
+  });
+});
+
+describe("FixedStep", () => {
+  it("steps at a fixed rate whatever the frame time", () => {
+    let steps = 0;
+    const fs = new FixedStep(() => steps++, 10);
+    expect(fs.advance(25)).toBe(2);
+    expect(fs.alpha).toBeCloseTo(0.5);
+    expect(fs.advance(5)).toBe(1);
+    expect(steps).toBe(3);
+  });
+
+  it("doesn't fast-forward after a stall", () => {
+    let steps = 0;
+    const fs = new FixedStep(() => steps++, 10, 5);
+    fs.advance(10_000);
+    expect(steps).toBe(5);
+  });
+});
+
+describe("resolveAnimation", () => {
+  const only = (...names: string[]) => (n: string) => names.includes(n);
+  it("falls back the way the pack docs say", () => {
+    expect(resolveAnimation("fall", only("idle", "walk", "jump"))).toBe("jump");
+    expect(resolveAnimation("fall", only("idle", "walk"))).toBe("idle");
+    expect(resolveAnimation("attack", only("idle", "walk"))).toBe("idle");
+    expect(resolveAnimation("walk", only("idle", "walk"))).toBe("walk");
+    expect(resolveAnimation("dance", only("idle"))).toBe("idle");
+  });
+});
+
+describe("toScreen", () => {
+  it("scales stage units to the canvas", () => {
+    expect(toScreen(960, 1920)).toBe(960);
+    expect(toScreen(960, 1280)).toBe(640);
+    expect(toScreen(1920, 800)).toBe(800);
+  });
+});
