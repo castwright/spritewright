@@ -1,0 +1,8 @@
+{"event":"status","data":{"live":false}}
+{"event":"chat.message","data":{"id":"b6f1c0de-5a5e-4f00-9d3b-2f1a7c9e8d11","at":"2026-12-07T20:15:42.120Z","platform":"twitch","channel":"iammrcupp","user":{"id":"solder_fumes","login":"solder_fumes","display":"Solder_Fumes","color":"#1E90FF","roles":["subscriber","vip"]},"parts":[{"type":"text","text":"that cap is cooked "},{"type":"emote","url":"https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0","alt":"Kappa"}],"kind":"chat","provider":"duplexchat"}}
+{"event":"chat.message","data":{"id":"LCC.CjkKGkNKX2E","at":"2026-12-07T20:16:03Z","platform":"youtube","channel":"UCq3V1Xf0dZ1oD4mJ8m8m8mQ","user":{"id":"UCx9b0zW2c4n6m8p0r2t4v6x","display":"Flux Pen"},"parts":[{"type":"text","text":"is that the 2019 board again?"}],"kind":"chat","provider":"duplexchat"}}
+{"event":"stream.event","data":{"id":1187,"platform_id":"LCC.CjkKGkNKX2Fsb2xh","at":"2026-12-07T20:21:09Z","platform":"youtube","kind":"super_chat","user":{"id":"UCx9b0zW2c4n6m8p0r2t4v6x","display":"Flux Pen"},"amount":{"micros":5000000,"currency":"USD"},"usd_cents":500,"message":"for the flux budget"}}
+{"event":"stream.event","data":{"id":1188,"platform_id":"raid-1","at":"2026-12-07T20:30:00Z","platform":"twitch","kind":"raid","user":{"id":"12345678","login":"benchbuddy","display":"BenchBuddy"},"amount":{"viewers":42}}}
+{"event":"chat.delete","data":{"platform":"twitch","id":"b6f1c0de-5a5e-4f00-9d3b-2f1a7c9e8d11"}}
+{"event":"chat.delete-user","data":{"platform":"youtube","user":{"id":"UCx9b0zW2c4n6m8p0r2t4v6x"}}}
+{"event":"chat.clear","data":{}}

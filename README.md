@@ -25,6 +25,16 @@ The binary embeds the overlay page, so build the overlay first. Plain `go build`
 
 Add `http://127.0.0.1:3232/` to OBS as a browser source. The background is transparent. It's loopback-only by default; `-addr` changes that.
 
+## Where events come from
+
+Spritewright doesn't talk to Twitch or YouTube itself. It reads chat and stream events from one of two places:
+
+- **Castwright** — as a plugin. Managed by the engine, it gets the engine's address and token from the environment. Attached by hand, pass `-castwright http://127.0.0.1:4466 -castwright-token-file <file>`.
+- **duplexchat** — standalone, next to OBS. It reads duplexchat's feed at `http://127.0.0.1:3131/events`; `-duplexchat` points it somewhere else.
+
+Castwright wins when both are around: under Castwright, duplexchat is the chat client and its chat already comes through the engine, so reading both would double every message.
+
+A viewer is `platform + user id`, never a display name. `-v` logs every event as it arrives.
 ## Sprite packs
 
 Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. One ships built in; drop more into a `packs/` folder next to the binary (`-packs` moves it) and check them with `spritewright pack check <folder>`. The format is in [docs/sprite-packs.md](docs/sprite-packs.md).
