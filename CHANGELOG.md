@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/castwright/spritewright/compare/v0.3.0...v0.4.0) (2026-12-21)
+
+
+### Features
+
+* add sprite packs, a checker and a built-in pack ([4370999](https://github.com/castwright/spritewright/commit/4370999a355bb2d326a809bf8adc3049e2ab700a))
+
 ## [0.3.0](https://github.com/castwright/spritewright/compare/v0.2.0...v0.3.0) (2026-12-21)
 
 
