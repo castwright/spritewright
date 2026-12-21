@@ -1,0 +1,104 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/castwright/spritewright/internal/avatars"
+	"github.com/castwright/spritewright/internal/source"
+	"github.com/castwright/spritewright/internal/store"
+)
+
+func TestViewersExportImport(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "a.db")
+	s, err := store.Open(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetLook("twitch:a", "default", "bot", time.Date(2026, 12, 20, 21, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"viewers", "export", "-db", src}, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"twitch:a"`) {
+		t.Fatalf("export = %s", out.String())
+	}
+	file := filepath.Join(dir, "viewers.json")
+	if err := os.WriteFile(file, out.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	dst := filepath.Join(dir, "b.db")
+	out.Reset()
+	if err := run(context.Background(), []string{"viewers", "import", "-db", dst, file}, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "imported 1 viewers") {
+		t.Fatalf("import said %q", out.String())
+	}
+	s, err = store.Open(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if v, ok, _ := s.Get("twitch:a"); !ok || v.Sprite != "bot" {
+		t.Fatalf("imported viewer = %+v %v", v, ok)
+	}
+
+	for _, bad := range [][]string{{"viewers"}, {"viewers", "dance"}, {"viewers", "export", "a", "b"}} {
+		if err := run(context.Background(), bad, io.Discard, io.Discard); err == nil {
+			t.Errorf("%v: no error", bad)
+		}
+	}
+}
+
+func TestSavedChooser(t *testing.T) {
+	reg, err := loadPacks(t.TempDir(), func(string, ...any) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	now := time.Date(2026, 12, 20, 21, 0, 0, 0, time.UTC)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(s.SetLook("twitch:a", "default", "bot", now))
+	must(s.SetColor("twitch:a", "#ffcc33", now))
+	must(s.SetLook("twitch:gone", "retired-pack", "knight", now))
+	must(s.SetColor("twitch:gone", "#5aa0ff", now))
+
+	fallback := func(source.ViewerID) avatars.Look { return avatars.Look{Pack: "default", Sprite: "slime"} }
+	choose := savedChooser(s, reg, fallback, func(string, ...any) {})
+
+	if l := choose("twitch:a"); l != (avatars.Look{Pack: "default", Sprite: "bot", Color: "#ffcc33"}) {
+		t.Errorf("saved viewer = %+v", l)
+	}
+	if l := choose("twitch:new"); l != (avatars.Look{Pack: "default", Sprite: "slime"}) {
+		t.Errorf("new viewer = %+v", l)
+	}
+	// Their pack is gone: fall back for the look, keep the colour.
+	if l := choose("twitch:gone"); l != (avatars.Look{Pack: "default", Sprite: "slime", Color: "#5aa0ff"}) {
+		t.Errorf("viewer with a missing pack = %+v", l)
+	}
+	if l := savedChooser(nil, reg, fallback, nil)("twitch:a"); l.Sprite != "slime" {
+		t.Errorf("no store = %+v", l)
+	}
+}

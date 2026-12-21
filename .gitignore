@@ -22,8 +22,10 @@ profile.cov
 # Dependency directories (remove the comment below to include it)
 # vendor/
 
-# Built binary
+# Built binary, and the viewer database it keeps next to itself
 /spritewright
+/spritewright.db
+/spritewright.db-*
 
 # Overlay: dependencies and build output (dist/.gitkeep stays so go:embed works)
 overlay/node_modules/

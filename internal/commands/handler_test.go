@@ -157,3 +157,27 @@ func TestParseColor(t *testing.T) {
 		}
 	}
 }
+
+type fakeSaver struct{ looks, colors map[string]string }
+
+func (f *fakeSaver) SetLook(id, pack, sprite string, _ time.Time) error {
+	f.looks[id] = pack + "/" + sprite
+	return nil
+}
+
+func (f *fakeSaver) SetColor(id, color string, _ time.Time) error {
+	f.colors[id] = color
+	return nil
+}
+
+func TestChoicesAreSaved(t *testing.T) {
+	e, h := setup()
+	saved := &fakeSaver{looks: map[string]string{}, colors: map[string]string{}}
+	h.Saved = saved
+	send(e, chat("a", "!avatar bot"), t0)
+	send(e, chat("a", "!color gold"), t0.Add(time.Minute))
+	send(e, chat("b", "!color plaid"), t0) // not a colour: nothing saved
+	if saved.looks["twitch:a"] != "default/bot" || saved.colors["twitch:a"] != "#ffcc33" || len(saved.colors) != 1 {
+		t.Fatalf("saved = %+v", saved)
+	}
+}
