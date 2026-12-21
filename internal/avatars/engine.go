@@ -13,8 +13,9 @@ import (
 	"github.com/castwright/spritewright/internal/wire"
 )
 
-// Look is which pack and sprite a viewer's avatar uses.
-type Look struct{ Pack, Sprite string }
+// Look is which pack and sprite a viewer's avatar uses, and the name tag
+// colour they chose (empty: their platform's, or one picked for them).
+type Look struct{ Pack, Sprite, Color string }
 
 // Chooser picks a new avatar's look. #8 will remember viewers' choices;
 // until then it's a stable pick from the viewer id.
@@ -242,6 +243,9 @@ func (e *Engine) spawn(ev source.Event, now time.Time) *avatar {
 		spawned: now,
 		from:    now,
 		until:   now.Add(e.idleFor()),
+	}
+	if look.Color != "" {
+		a.Color = look.Color
 	}
 	a.target = a.X
 	e.avatars[id] = a

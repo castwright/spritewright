@@ -19,6 +19,7 @@ import (
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/server"
 	"github.com/castwright/spritewright/internal/source"
+	"github.com/castwright/spritewright/internal/store"
 	"github.com/castwright/spritewright/internal/wire"
 	"github.com/castwright/spritewright/overlay"
 )
@@ -52,6 +53,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	flags.SetOutput(stderr)
 	addr := flags.String("addr", defaultAddr, "address to serve the overlay on")
 	packsDir := flags.String("packs", defaultPacksDir(), "folder of sprite packs, one per subfolder")
+	dbPath := flags.String("db", defaultDBPath(), "where viewers' avatar choices are saved")
 	var sf sourceFlags
 	flags.StringVar(&sf.castwright, "castwright", "", "Castwright engine URL, to attach as a plugin (managed plugins get it from the engine)")
 	flags.StringVar(&sf.tokenFile, "castwright-token-file", "", "file holding the plugin token for -castwright")
@@ -72,12 +74,22 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	events := bus.New[source.Event]()
 	defer events.Close()
-	engine := avatars.New(avatars.Config{}, packChooser(packs), nil)
+	saved, err := store.Open(*dbPath)
+	if err != nil {
+		logf("viewer choices won't be saved: %v", err)
+		saved = nil
+	} else {
+		defer saved.Close()
+	}
+	engine := avatars.New(avatars.Config{}, savedChooser(saved, packs, packChooser(packs), logf), nil)
 	cmds := &commands.Handler{
 		Config:    commands.Defaults(),
 		Cooldowns: commands.NewCooldowns(),
 		Engine:    engine,
 		Choices:   packChoices(packs),
+	}
+	if saved != nil {
+		cmds.Saved = saved
 	}
 	if *verbose {
 		cmds.Log = logf
@@ -112,6 +124,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		srcErr <- src.Run(ctx, func(e source.Event) {
 			if *verbose {
 				logf("%s", describe(e))
+			}
+			if saved != nil && e.Kind == source.KindChat {
+				if err := saved.Seen(string(e.Viewer()), e.At); err != nil {
+					logf("saving viewer: %v", err)
+				}
 			}
 			events.Publish(e)
 		})

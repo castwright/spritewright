@@ -22,7 +22,20 @@ type Handler struct {
 	Cooldowns *Cooldowns
 	Engine    *avatars.Engine
 	Choices   func() []Choice // what !avatar and !avatars offer
+	Saved     Saver           // remembers choices between streams; may be nil
 	Log       func(format string, args ...any)
+}
+
+// Saver remembers a viewer's choices (store.Store).
+type Saver interface {
+	SetLook(id, pack, sprite string, t time.Time) error
+	SetColor(id, color string, t time.Time) error
+}
+
+func (h *Handler) save(what string, err error) {
+	if err != nil {
+		h.logf("saving %s: %v", what, err)
+	}
 }
 
 // Hook is the engine's Commands hook: it reads a chat event as a command,
@@ -70,12 +83,20 @@ func (h *Handler) run(call Call, viewer source.ViewerID, now time.Time) []wire.C
 		if !ok {
 			return one(e.Say(viewer, "Colours: a name like "+strings.Join(colorNames, ", ")+", or #rrggbb", now))
 		}
-		return one(e.Color(viewer, c))
+		cmd, ok := e.Color(viewer, c)
+		if ok && h.Saved != nil {
+			h.save("colour", h.Saved.SetColor(string(viewer), c, now))
+		}
+		return one(cmd, ok)
 	case Avatar:
 		want := strings.Join(call.Args, " ")
 		for _, ch := range h.choices() {
 			if strings.EqualFold(ch.Sprite, want) || strings.EqualFold(ch.Name, want) {
-				return one(e.SetLook(viewer, avatars.Look{Pack: ch.Pack, Sprite: ch.Sprite}))
+				cmd, ok := e.SetLook(viewer, avatars.Look{Pack: ch.Pack, Sprite: ch.Sprite})
+				if ok && h.Saved != nil {
+					h.save("avatar", h.Saved.SetLook(string(viewer), ch.Pack, ch.Sprite, now))
+				}
+				return one(cmd, ok)
 			}
 		}
 		return one(e.Say(viewer, h.list(), now))

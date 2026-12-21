@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/castwright/spritewright/internal/avatars"
+	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/internal/store"
 )
 
@@ -58,5 +60,45 @@ func TestViewersExportImport(t *testing.T) {
 		if err := run(context.Background(), bad, io.Discard, io.Discard); err == nil {
 			t.Errorf("%v: no error", bad)
 		}
+	}
+}
+
+func TestSavedChooser(t *testing.T) {
+	reg, err := loadPacks(t.TempDir(), func(string, ...any) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	now := time.Date(2026, 12, 20, 21, 0, 0, 0, time.UTC)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(s.SetLook("twitch:a", "default", "bot", now))
+	must(s.SetColor("twitch:a", "#ffcc33", now))
+	must(s.SetLook("twitch:gone", "retired-pack", "knight", now))
+	must(s.SetColor("twitch:gone", "#5aa0ff", now))
+
+	fallback := func(source.ViewerID) avatars.Look { return avatars.Look{Pack: "default", Sprite: "slime"} }
+	choose := savedChooser(s, reg, fallback, func(string, ...any) {})
+
+	if l := choose("twitch:a"); l != (avatars.Look{Pack: "default", Sprite: "bot", Color: "#ffcc33"}) {
+		t.Errorf("saved viewer = %+v", l)
+	}
+	if l := choose("twitch:new"); l != (avatars.Look{Pack: "default", Sprite: "slime"}) {
+		t.Errorf("new viewer = %+v", l)
+	}
+	// Their pack is gone: fall back for the look, keep the colour.
+	if l := choose("twitch:gone"); l != (avatars.Look{Pack: "default", Sprite: "slime", Color: "#5aa0ff"}) {
+		t.Errorf("viewer with a missing pack = %+v", l)
+	}
+	if l := savedChooser(nil, reg, fallback, nil)("twitch:a"); l.Sprite != "slime" {
+		t.Errorf("no store = %+v", l)
 	}
 }
