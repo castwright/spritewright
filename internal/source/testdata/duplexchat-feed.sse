@@ -1,0 +1,24 @@
+data: {"type":"hello","history":[{"type":"msg","source":"tw1","ts":1700000000000,"id":"tw:old","platform":"twitch","channel":"examplechannel","kind":"chat","author":{"name":"Old","color":null,"roles":[],"key":"old"},"parts":[{"t":"text","v":"from before"}]}],"sources":[{"id":"tw1","platform":"twitch"},{"id":"yt1","platform":"youtube"}],"viewers":{}}
+
+: heartbeat
+
+data: {"type":"msg","id":"tw:1","kind":"chat","author":{"name":"Solder_Fumes","color":"#1E90FF","roles":["sub","vip"],"key":"solder_fumes"},"parts":[{"t":"text","v":"that cap is cooked "},{"t":"emote","url":"https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0","alt":"Kappa"}],"source":"tw1","platform":"twitch","channel":"examplechannel","ts":1700000000000}
+
+data: {"type":"msg","source":"yt1","ts":1700000000000,"id":"yt:2","platform":"youtube","channel":"test","kind":"super","author":{"name":"Example Supporter","color":null,"roles":[],"key":"UCrich"},"amount":"$5.00","parts":[{"t":"text","v":"Test Super Chat — no money moved"}]}
+
+data: {"type":"msg","source":"tw1","ts":1700000000000,"id":"tw:3","platform":"twitch","channel":"test","kind":"system","author":{"name":"ExampleSub","roles":[],"key":"examplesub"},"parts":[],"system":"ExampleSub subscribed with Prime."}
+
+data: {"type":"status","sources":[{"id":"tw1","platform":"twitch"},{"id":"yt1","platform":"youtube"}]}
+
+data: {"type":"viewers","viewers":{"twitch":{"state":"none","count":null,"note":""}}}
+
+data: {"type":"remove","id":"tw:old"}
+
+data: {"type":"remove","id":"tw:never-seen"}
+
+data: {"type":"removeAuthor","source":"yt1","key":"UCrich"}
+
+data: {"type":"clear","source":"tw1"}
+
+data: {"type":"clear"}
+

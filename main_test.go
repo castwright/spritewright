@@ -34,7 +34,9 @@ func TestRunServesAndShutsDown(t *testing.T) {
 	defer cancel()
 	var out syncBuffer
 	done := make(chan error, 1)
-	go func() { done <- run(ctx, []string{"-addr", "127.0.0.1:0"}, &out, io.Discard) }()
+	go func() {
+		done <- run(ctx, []string{"-addr", "127.0.0.1:0", "-duplexchat", "http://127.0.0.1:1/events"}, &out, io.Discard)
+	}()
 
 	var url string
 	deadline := time.Now().Add(5 * time.Second)
@@ -43,8 +45,10 @@ func TestRunServesAndShutsDown(t *testing.T) {
 			t.Fatalf("run never printed its address; output: %q", out.String())
 		}
 		if _, after, ok := strings.Cut(out.String(), "overlay at "); ok {
-			url = strings.TrimSpace(after)
-			break
+			if line, _, full := strings.Cut(after, "\n"); full {
+				url = line
+				break
+			}
 		}
 		time.Sleep(10 * time.Millisecond)
 	}

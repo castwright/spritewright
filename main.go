@@ -15,12 +15,16 @@ import (
 	"time"
 
 	"github.com/castwright/spritewright/internal/server"
+	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/overlay"
 )
 
 // defaultAddr is loopback-only on purpose: the overlay is for the machine
 // running OBS or Castwright, not the network.
 const defaultAddr = "127.0.0.1:3232"
+
+// version is spritewright's version; release builds set it with -ldflags.
+var version = "0.0.0-dev"
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -36,9 +40,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet("spritewright", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	addr := flags.String("addr", defaultAddr, "address to serve the overlay on")
+	var sf sourceFlags
+	flags.StringVar(&sf.castwright, "castwright", "", "Castwright engine URL, to attach as a plugin (managed plugins get it from the engine)")
+	flags.StringVar(&sf.tokenFile, "castwright-token-file", "", "file holding the plugin token for -castwright")
+	flags.StringVar(&sf.duplexchat, "duplexchat", source.DefaultDuplexchatURL, "duplexchat's /events feed, used when Castwright isn't")
+	verbose := flags.Bool("v", false, "log every event")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
+	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "spritewright: "+format+"\n", a...) }
 
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil {
@@ -48,16 +58,41 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		Handler:           server.New(overlay.Pages()),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	fmt.Fprintf(stdout, "spritewright: overlay at http://%s/\n", ln.Addr())
+	baseURL := "http://" + ln.Addr().String()
+	src, err := pickSource(sf, getenv, baseURL, logf)
+	if err != nil {
+		ln.Close()
+		return err
+	}
+	logf("overlay at %s/", baseURL)
+	logf("reading events from %s", src.Name())
 
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
+	srcErr := make(chan error, 1)
+	go func() {
+		srcErr <- src.Run(ctx, func(e source.Event) {
+			if *verbose {
+				logf("%s", describe(e))
+			}
+		})
+	}()
 
+	var stopErr error
+	srcStopped := false
 	select {
 	case err := <-errc:
 		return err
+	case err := <-srcErr:
+		srcStopped = true
+		if !errors.Is(err, source.ErrShutdown) {
+			stopErr = err
+		}
 	case <-ctx.Done():
 	}
+	cancel()
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdown); err != nil {
@@ -66,5 +101,17 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if err := <-errc; !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
-	return nil
+	if !srcStopped {
+		select {
+		case err := <-srcErr: // nil once ctx is cancelled
+			if err != nil && !errors.Is(err, source.ErrShutdown) {
+				stopErr = err
+			}
+		case <-time.After(5 * time.Second):
+		}
+	}
+	return stopErr
 }
+
+// getenv is os.Getenv; tests replace it.
+var getenv = os.Getenv
