@@ -52,6 +52,17 @@ So `http://127.0.0.1:3232/?scale=4&ground=40` draws bigger avatars standing a li
 
 Your first message can be a command — it spawns your avatar and runs. Command messages don't show in bubbles. Moderators and the broadcaster skip cooldowns. Each command can be turned off, renamed or limited to subscribers, VIPs, mods or the broadcaster; that lands with the settings page (#9).
 
+## Saved viewers
+
+Spritewright remembers each viewer's `!avatar` and `!color` in `spritewright.db` next to the binary (`-db` moves it), so they come back looking the same next stream. It's SQLite, through a pure-Go driver, so there's nothing to install.
+
+```bash
+spritewright viewers export > viewers.json     # every saved viewer, as JSON
+spritewright viewers import viewers.json       # merge them into this machine's database
+```
+
+Import merges: choices in the file win, and each viewer keeps their earliest first-seen and latest last-seen.
+
 ## Where events come from
 
 Spritewright doesn't talk to Twitch or YouTube itself. It reads chat and stream events from one of two places:
