@@ -54,8 +54,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	flags.StringVar(&sf.tokenFile, "castwright-token-file", "", "file holding the plugin token for -castwright")
 	flags.StringVar(&sf.duplexchat, "duplexchat", source.DefaultDuplexchatURL, "duplexchat's /events feed, used when Castwright isn't")
 	verbose := flags.Bool("v", false, "log every event")
+	showVersion := flags.Bool("version", false, "print the version and exit")
 	if err := flags.Parse(args); err != nil {
 		return err
+	}
+	if *showVersion {
+		fmt.Fprintf(stdout, "spritewright %s\n", version)
+		return nil
 	}
 	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "spritewright: "+format+"\n", a...) }
 	packs, err := loadPacks(*packsDir, logf)

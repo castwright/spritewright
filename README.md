@@ -10,6 +10,10 @@
 
 Open-source chat avatars overlay for streamers — a Linux-friendly Stream Avatars replacement for OBS and Castwright
 
+## Getting started
+
+Download a release, run it, add `http://127.0.0.1:3232/` to OBS as a browser source — or drop it into Castwright as a plugin. The whole walk-through, including the Linux systemd unit, is [docs/setup.md](docs/setup.md).
+
 ## Building
 
 You need Go 1.27+ and Node 22+.

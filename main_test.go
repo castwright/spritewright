@@ -88,3 +88,13 @@ func waitURL(t *testing.T, out *syncBuffer) string {
 		time.Sleep(10 * time.Millisecond)
 	}
 }
+
+func TestVersionFlag(t *testing.T) {
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"-version"}, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if out.String() != "spritewright "+version+"\n" {
+		t.Fatalf("got %q", out.String())
+	}
+}
