@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/castwright/spritewright/internal/avatars"
+	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/pack"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
 	"github.com/castwright/spritewright/internal/source"
@@ -88,5 +89,20 @@ func packChooser(reg *pack.Registry) avatars.Chooser {
 		_, _ = h.Write([]byte(viewer))
 		a := p.Manifest.Avatars[h.Sum32()%uint32(len(p.Manifest.Avatars))]
 		return avatars.Look{Pack: p.ID, Sprite: a.ID}
+	}
+}
+
+// packChoices is what !avatar offers: the default pack's avatars.
+func packChoices(reg *pack.Registry) func() []commands.Choice {
+	return func() []commands.Choice {
+		p := reg.Get(pack.DefaultID)
+		if p == nil {
+			return nil
+		}
+		out := make([]commands.Choice, 0, len(p.Manifest.Avatars))
+		for _, a := range p.Manifest.Avatars {
+			out = append(out, commands.Choice{Pack: p.ID, Sprite: a.ID, Name: a.Name})
+		}
+		return out
 	}
 }

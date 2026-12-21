@@ -111,6 +111,20 @@ describe("apply", () => {
   });
 });
 
+describe("update", () => {
+  it("changes the look and keeps position and state", () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: slime("twitch:a", 500) });
+    apply(s, { type: "move", id: "twitch:a", state: "walk", x: 700, speed: 60 });
+    run(s, 1000);
+    apply(s, { type: "update", id: "twitch:a", avatar: { ...slime("twitch:a", 0), sprite: "bot", color: "#ff8800" } });
+    const a = s.avatars.get("twitch:a")!;
+    expect([a.sprite, a.color, a.state, a.targetX]).toEqual(["bot", "#ff8800", "walk", 700]);
+    expect(a.x).toBeGreaterThan(555); // about a second of walking at 60/s from 500
+    expect(a.x).toBeLessThan(565);
+  });
+});
+
 describe("a scripted scene", () => {
   it("matches its snapshot", () => {
     const s = newScene();

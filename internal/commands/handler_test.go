@@ -1,0 +1,159 @@
+package commands
+
+import (
+	"math/rand/v2"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/castwright/spritewright/internal/avatars"
+	"github.com/castwright/spritewright/internal/source"
+	"github.com/castwright/spritewright/internal/wire"
+)
+
+var t0 = time.Date(2026, 12, 20, 21, 0, 0, 0, time.UTC)
+
+func setup() (*avatars.Engine, *Handler) {
+	e := avatars.New(avatars.Config{}, func(source.ViewerID) avatars.Look { return avatars.Look{Pack: "default", Sprite: "slime"} },
+		rand.New(rand.NewPCG(3, 4)))
+	h := &Handler{
+		Config: Defaults(), Cooldowns: NewCooldowns(), Engine: e,
+		Choices: func() []Choice {
+			return []Choice{{"default", "slime", "Slime"}, {"default", "bot", "Bot"}}
+		},
+	}
+	e.Commands = h.Hook
+	return e, h
+}
+
+func chat(id, text string, roles ...string) source.Event {
+	return source.Event{
+		Kind: source.KindChat, Platform: "twitch", MessageID: id + text, ChatKind: "chat",
+		User:  source.User{ID: id, Login: id, Display: strings.ToUpper(id[:1]) + id[1:], Roles: roles},
+		Parts: []source.Part{{Type: "text", Text: text}},
+	}
+}
+
+// send runs one event through the hook and the engine, as Engine.Run does.
+func send(e *avatars.Engine, ev source.Event, now time.Time) []wire.Command {
+	var after func(time.Time) []wire.Command
+	ev, after = e.Commands(ev)
+	out := e.Handle(ev, now)
+	if after != nil {
+		out = append(out, after(now)...)
+	}
+	return out
+}
+
+func types(cmds []wire.Command) string {
+	var s []string
+	for _, c := range cmds {
+		s = append(s, c.Type+"/"+c.State+c.Name)
+	}
+	return strings.Join(s, " ")
+}
+
+func TestFirstMessageCommandSpawnsHiddenAndJumps(t *testing.T) {
+	e, _ := setup()
+	got := types(send(e, chat("a", "!jump"), t0))
+	if got != "spawn/ move/jump" {
+		t.Fatalf("commands = %s; want spawn then jump, no bubble", got)
+	}
+}
+
+func TestVisibleCommandsWhenNotHidden(t *testing.T) {
+	e, h := setup()
+	h.Config.Hide = false
+	if got := types(send(e, chat("a", "!jump"), t0)); got != "spawn/ say/ move/jump" {
+		t.Fatalf("commands = %s", got)
+	}
+}
+
+func TestOrdinaryChatUntouched(t *testing.T) {
+	e, _ := setup()
+	if got := types(send(e, chat("a", "hello there"), t0)); got != "spawn/ say/" {
+		t.Fatalf("commands = %s", got)
+	}
+}
+
+func TestColor(t *testing.T) {
+	e, _ := setup()
+	cmds := send(e, chat("a", "!color #F80"), t0)
+	u := cmds[len(cmds)-1]
+	if u.Type != wire.TypeUpdate || u.Avatar.Color != "#ff8800" {
+		t.Fatalf("update = %+v", u)
+	}
+	cmds = send(e, chat("a", "!color plaid"), t0.Add(time.Minute))
+	if s := cmds[len(cmds)-1]; s.Type != wire.TypeSay || !strings.Contains(s.Parts[0].Text, "#rrggbb") {
+		t.Fatalf("bad colour answer = %+v", s)
+	}
+}
+
+func TestAvatarAndAvatars(t *testing.T) {
+	e, _ := setup()
+	cmds := send(e, chat("a", "!avatar BOT"), t0)
+	u := cmds[len(cmds)-1]
+	if u.Type != wire.TypeUpdate || u.Avatar.Sprite != "bot" || u.Avatar.Pack != "default" {
+		t.Fatalf("update = %+v", u)
+	}
+	cmds = send(e, chat("b", "!avatars"), t0)
+	if s := cmds[len(cmds)-1]; s.Type != wire.TypeSay || s.Parts[0].Text != "Pick one with !avatar: slime, bot" {
+		t.Fatalf("list = %+v", s)
+	}
+	cmds = send(e, chat("a", "!avatar dragon"), t0.Add(time.Minute))
+	if s := cmds[len(cmds)-1]; s.Type != wire.TypeSay || !strings.Contains(s.Parts[0].Text, "slime, bot") {
+		t.Fatalf("unknown avatar answer = %+v", s)
+	}
+}
+
+func TestAttack(t *testing.T) {
+	e, _ := setup()
+	send(e, chat("victim", "hi"), t0)
+	cmds := send(e, chat("a", "!attack @Victim"), t0.Add(time.Second))
+	got := types(cmds)
+	if !strings.Contains(got, "act/attack") || !strings.Contains(got, "move/jump") {
+		t.Fatalf("attack = %s", got)
+	}
+	for _, c := range cmds {
+		if c.Type == wire.TypeMove && c.State == wire.StateJump && c.ID != "twitch:victim" {
+			t.Fatalf("the wrong avatar hopped: %+v", c)
+		}
+	}
+	// Nobody by that name: nothing happens.
+	if got := types(send(e, chat("b", "!attack @nobody"), t0.Add(time.Minute))); got != "spawn/" {
+		t.Fatalf("attack on nobody = %s", got)
+	}
+}
+
+func TestPermissionAndCooldownGateTheEffect(t *testing.T) {
+	e, h := setup()
+	spec := h.Config.Commands[Jump]
+	spec.Level = Subscriber
+	h.Config.Commands[Jump] = spec
+	// A non-sub's !jump still spawns them (and hides the text), but doesn't jump.
+	if got := types(send(e, chat("a", "!jump"), t0)); got != "spawn/" {
+		t.Fatalf("non-sub jump = %s", got)
+	}
+	if got := types(send(e, chat("s", "!jump", "subscriber"), t0)); got != "spawn/ move/jump" {
+		t.Fatalf("sub jump = %s", got)
+	}
+	// Inside the 5 s cooldown: refused.
+	if got := types(send(e, chat("s", "!jump", "subscriber"), t0.Add(2*time.Second))); got != "" {
+		t.Fatalf("jump in cooldown = %s", got)
+	}
+}
+
+func TestParseColor(t *testing.T) {
+	for in, want := range map[string]string{
+		"red": "#ff5a5a", "GREY": "#b0b0b0", "#abc": "#aabbcc", "ABCDEF": "#abcdef", "#00ff88": "#00ff88",
+	} {
+		if got, ok := ParseColor(in); !ok || got != want {
+			t.Errorf("ParseColor(%q) = %q %v, want %q", in, got, ok, want)
+		}
+	}
+	for _, bad := range []string{"", "plaid", "#12", "#gggggg", "#1234567"} {
+		if _, ok := ParseColor(bad); ok {
+			t.Errorf("ParseColor(%q) accepted", bad)
+		}
+	}
+}

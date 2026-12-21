@@ -40,6 +40,18 @@ The URL takes a few options:
 
 So `http://127.0.0.1:3232/?scale=4&ground=40` draws bigger avatars standing a little higher.
 
+## Chat commands
+
+| Command | What it does | Cooldown |
+|---|---|---|
+| `!jump` | your avatar jumps | 5 s each |
+| `!color <name or #hex>` | changes your name tag colour: red, orange, yellow, green, teal, blue, purple, pink, white, gray, gold, or `#rrggbb` | 10 s each |
+| `!avatar <name>` | picks a different avatar | 10 s each |
+| `!avatars` | lists the avatars in your bubble | 30 s for everyone |
+| `!attack @someone` | swings at another viewer's avatar, which gets knocked into a hop | 15 s each, 2 s for everyone |
+
+Your first message can be a command — it spawns your avatar and runs. Command messages don't show in bubbles. Moderators and the broadcaster skip cooldowns. Each command can be turned off, renamed or limited to subscribers, VIPs, mods or the broadcaster; that lands with the settings page (#9).
+
 ## Where events come from
 
 Spritewright doesn't talk to Twitch or YouTube itself. It reads chat and stream events from one of two places:

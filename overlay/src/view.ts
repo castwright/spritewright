@@ -32,6 +32,7 @@ const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 
 class AvatarView extends Container {
   sheet: Sheet | null = null;
+  look = "";
   sprite: AnimatedSprite | null = null;
   anim = "";
   readonly tag: Text;
@@ -56,6 +57,15 @@ class AvatarView extends Container {
   }
 
   update(model: AvatarModel, packs: Packs, sceneTime: number) {
+    const look = `${model.pack}/${model.sprite}`;
+    if (look !== this.look) {
+      // A new look (!avatar): drop the old sprite and load the new one.
+      this.look = look;
+      this.sheet = null;
+      this.anim = "";
+      this.sprite?.destroy();
+      this.sprite = null;
+    }
     if (!this.sheet) {
       this.sheet = packs.get(model.pack, model.sprite);
       if (this.sheet) {
@@ -80,6 +90,7 @@ class AvatarView extends Container {
       this.sprite.scale.set(model.facing * this.opts.scale, this.opts.scale);
     }
     if (this.tag.text !== model.name) this.tag.text = model.name;
+    if (this.tag.style.fill !== model.color) this.tag.style.fill = model.color;
     this.tag.y = -this.head() - 2;
     this.alpha = opacity(model, sceneTime);
     this.syncBubble(model.bubble);

@@ -33,7 +33,15 @@ func (e *Engine) Run(ctx context.Context, events <-chan source.Event, broadcast 
 			if !ok {
 				return
 			}
-			send(e.Handle(ev, now()))
+			t := now()
+			var after func(time.Time) []wire.Command
+			if e.Commands != nil && ev.Kind == source.KindChat {
+				ev, after = e.Commands(ev)
+			}
+			send(e.Handle(ev, t))
+			if after != nil {
+				send(after(t))
+			}
 		case <-tick.C:
 			send(e.Tick(now()))
 		}
