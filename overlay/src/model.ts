@@ -113,6 +113,13 @@ export function apply(scene: Scene, cmd: Command): void {
       return;
     case "effect":
       return; // stream event effects arrive with #10
+    case "update":
+      a.name = cmd.avatar.name;
+      a.color = cmd.avatar.color;
+      a.pack = cmd.avatar.pack;
+      a.sprite = cmd.avatar.sprite;
+      a.facing = cmd.avatar.facing === -1 ? -1 : 1;
+      return;
   }
 }
 
