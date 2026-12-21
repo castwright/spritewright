@@ -14,9 +14,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/bus"
 	"github.com/castwright/spritewright/internal/server"
 	"github.com/castwright/spritewright/internal/source"
+	"github.com/castwright/spritewright/internal/wire"
 	"github.com/castwright/spritewright/overlay"
 )
 
@@ -66,7 +68,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	events := bus.New[source.Event]()
 	defer events.Close()
-	hub := server.NewHub(nil)
+	engine := avatars.New(avatars.Config{}, nil, nil)
+	hub := server.NewHub(func() []wire.Avatar { return engine.Snapshot(time.Now()) })
 	mux := http.NewServeMux()
 	mux.Handle("GET /packs/", packs)
 	mux.Handle("/", server.New(overlay.Pages(), hub))
@@ -87,6 +90,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	defer cancel()
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
+	engineEvents, stopEngine := events.Subscribe(1024)
+	defer stopEngine()
+	go engine.Run(ctx, engineEvents, hub.Broadcast, nil)
 	srcErr := make(chan error, 1)
 	go func() {
 		srcErr <- src.Run(ctx, func(e source.Event) {

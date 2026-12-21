@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
 )
@@ -98,21 +97,4 @@ func TestRunServesPacks(t *testing.T) {
 	}
 	cancel()
 	<-done
-}
-
-// waitURL waits for run to print its address and returns it, ending in /.
-func waitURL(t *testing.T, out *syncBuffer) string {
-	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		if time.Now().After(deadline) {
-			t.Fatalf("run never printed its address; output: %q", out.String())
-		}
-		if _, after, ok := strings.Cut(out.String(), "overlay at "); ok {
-			if line, _, full := strings.Cut(after, "\n"); full {
-				return line
-			}
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
 }

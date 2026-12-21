@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/castwright/spritewright/compare/v0.1.0...v0.2.0) (2026-12-21)
+
+
+### Features
+
+* read events from Castwright and duplexchat ([0c849a5](https://github.com/castwright/spritewright/commit/0c849a5e94e7c164bfe0f266672207616f93f919))
+
 ## 0.1.0 (2026-12-21)
 
 
