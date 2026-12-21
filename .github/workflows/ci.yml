@@ -112,3 +112,9 @@ jobs:
           CGO_ENABLED: "0"
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
+      # The release archive, as release.yml makes it, for one target.
+      - name: Package (linux/amd64)
+        if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
+        run: |
+          scripts/package.sh 0.0.0-ci linux amd64
+          tar -tzf dist/spritewright_0.0.0-ci_linux_amd64.tar.gz | sort
