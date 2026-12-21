@@ -1,0 +1,118 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/castwright/spritewright/internal/pack/defaultpack"
+)
+
+func copyDefaultPack(t *testing.T, to string) {
+	t.Helper()
+	files, err := defaultpack.Generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(to, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, b := range files {
+		if err := os.WriteFile(filepath.Join(to, name), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestPackCheckCommand(t *testing.T) {
+	dir := t.TempDir()
+	good := filepath.Join(dir, "good")
+	copyDefaultPack(t, good)
+	bad := filepath.Join(dir, "bad")
+	copyDefaultPack(t, bad)
+	if err := os.Remove(filepath.Join(bad, "bot.png")); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"pack", "check", good}, &out, io.Discard); err != nil {
+		t.Fatalf("good pack: %v\n%s", err, out.String())
+	}
+	if !strings.Contains(out.String(), "ok — \"Spritewright default\"") {
+		t.Errorf("output = %s", out.String())
+	}
+
+	out.Reset()
+	err := run(context.Background(), []string{"pack", "check", good, bad}, &out, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "1 of 2 packs") {
+		t.Fatalf("err = %v", err)
+	}
+	if !strings.Contains(out.String(), "avatar bot: sheet \"bot.png\"") {
+		t.Errorf("output = %s", out.String())
+	}
+
+	if err := run(context.Background(), []string{"pack"}, io.Discard, io.Discard); err == nil {
+		t.Error("pack with no subcommand should fail")
+	}
+}
+
+func TestRunServesPacks(t *testing.T) {
+	dir := t.TempDir()
+	copyDefaultPack(t, filepath.Join(dir, "extra"))
+	if err := os.MkdirAll(filepath.Join(dir, "broken"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var out syncBuffer
+	done := make(chan error, 1)
+	go func() {
+		done <- run(ctx, []string{"-addr", "127.0.0.1:0", "-packs", dir}, &out, io.Discard)
+	}()
+	url := waitURL(t, &out)
+
+	for path, want := range map[string]int{
+		"packs/default/pack.json": 200,
+		"packs/default/slime.png": 200,
+		"packs/extra/bot.png":     200,
+		"packs/broken/pack.json":  404,
+	} {
+		resp, err := http.Get(url + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Errorf("GET %s = %d, want %d", path, resp.StatusCode, want)
+		}
+	}
+	if !strings.Contains(out.String(), "pack broken: skipped") || !strings.Contains(out.String(), "pack extra: loaded") {
+		t.Errorf("log = %s", out.String())
+	}
+	cancel()
+	<-done
+}
+
+// waitURL waits for run to print its address and returns it, ending in /.
+func waitURL(t *testing.T, out *syncBuffer) string {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if time.Now().After(deadline) {
+			t.Fatalf("run never printed its address; output: %q", out.String())
+		}
+		if _, after, ok := strings.Cut(out.String(), "overlay at "); ok {
+			if line, _, full := strings.Cut(after, "\n"); full {
+				return line
+			}
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}

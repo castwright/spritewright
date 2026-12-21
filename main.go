@@ -32,11 +32,21 @@ func main() {
 }
 
 // run parses flags, serves until ctx ends, then shuts down cleanly.
+// `spritewright pack ...` runs the pack tools instead.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
+	if len(args) > 0 && args[0] == "pack" {
+		return packCommand(args[1:], stdout)
+	}
 	flags := flag.NewFlagSet("spritewright", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	addr := flags.String("addr", defaultAddr, "address to serve the overlay on")
+	packsDir := flags.String("packs", defaultPacksDir(), "folder of sprite packs, one per subfolder")
 	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "spritewright: "+format+"\n", a...) }
+	packs, err := loadPacks(*packsDir, logf)
+	if err != nil {
 		return err
 	}
 
@@ -44,8 +54,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	mux := http.NewServeMux()
+	mux.Handle("GET /packs/", packs)
+	mux.Handle("/", server.New(overlay.Pages()))
 	srv := &http.Server{
-		Handler:           server.New(overlay.Pages()),
+		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	fmt.Fprintf(stdout, "spritewright: overlay at http://%s/\n", ln.Addr())
