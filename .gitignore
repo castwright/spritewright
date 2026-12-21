@@ -22,6 +22,14 @@ profile.cov
 # Dependency directories (remove the comment below to include it)
 # vendor/
 
+# Built binary
+/spritewright
+
+# Overlay: dependencies and build output (dist/.gitkeep stays so go:embed works)
+overlay/node_modules/
+overlay/dist/*
+!overlay/dist/.gitkeep
+
 # Go workspace file
 go.work
 go.work.sum
