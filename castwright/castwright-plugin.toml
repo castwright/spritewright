@@ -1,0 +1,31 @@
+# Spritewright as a Castwright plugin (plugin API v1). OBS users can ignore
+# this file. To use it, put the release archive's files in
+#   <config>/castwright/plugins/spritewright/
+# (~/.config on Linux, ~/Library/Application Support on macOS, %APPDATA% on
+# Windows) and enable Spritewright in the booth's plugin manager. See
+# docs/setup.md.
+#
+# `version` is stamped with spritewright's own version when a release is
+# built; it has nothing to do with `api`.
+id = "spritewright"
+name = "Spritewright"
+version = "0.0.0-dev"
+api = "1"
+licence = "AGPL-3.0-only"
+homepage = "https://github.com/castwright/spritewright"
+description = "Chat avatars that walk along the bottom of the stream."
+
+# Chat and stream events in, an overlay source out. Nothing else.
+permissions = [
+  "chat:read",
+  "events:read",
+  "sources:provide",
+]
+
+[run]
+command = "spritewright"
+args = []
+health = "/healthz"
+
+[provides]
+sources = [{ id = "overlay", name = "Chat avatars", path = "/", size = [1920, 300] }]

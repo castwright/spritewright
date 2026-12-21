@@ -1,0 +1,23 @@
+# A systemd user unit for spritewright. Install with:
+#
+#   mkdir -p ~/.local/share/spritewright ~/.config/systemd/user
+#   cp spritewright ~/.local/share/spritewright/
+#   cp spritewright.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now spritewright
+#
+# config.json, spritewright.db and packs/ live next to the binary, in
+# ~/.local/share/spritewright. Logs: journalctl --user -u spritewright -f
+[Unit]
+Description=spritewright chat avatars overlay
+Documentation=https://github.com/castwright/spritewright
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=%h/.local/share/spritewright/spritewright
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
