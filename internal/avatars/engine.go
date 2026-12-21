@@ -162,10 +162,7 @@ func (e *Engine) mayChat(ev source.Event) bool {
 		return false // a platform notice, not a viewer talking
 	}
 	u := ev.User
-	if e.cfg.ignored(u.Login, u.ID, u.Display) {
-		return false
-	}
-	return true
+	return !e.cfg.ignored(u.Login, u.ID, u.Display)
 }
 
 func (e *Engine) maySpawn(ev source.Event) bool {

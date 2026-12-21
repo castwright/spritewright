@@ -149,8 +149,8 @@ func TestModerationRemovesBubbleOrAvatar(t *testing.T) {
 		t.Fatalf("second delete = %s", types(cmds))
 	}
 
-	clear := source.Event{Kind: source.KindClear, Platform: "youtube"}
-	if cmds := e.Handle(clear, t0); types(cmds) != "unsay" || cmds[0].ID != "youtube:b" {
+	clearYT := source.Event{Kind: source.KindClear, Platform: "youtube"}
+	if cmds := e.Handle(clearYT, t0); types(cmds) != "unsay" || cmds[0].ID != "youtube:b" {
 		t.Fatalf("clear youtube = %s", types(cmds))
 	}
 
@@ -178,13 +178,13 @@ func TestClearAllPlatforms(t *testing.T) {
 func TestBubbleTrimming(t *testing.T) {
 	e := newEngine(Config{BubbleText: 10})
 	ev := chat("twitch", "a", "A", "1", "")
-	ev.Parts = []source.Part{{Type: "text", Text: "hello there friend"}, {Type: "text", Text: "more"}}
+	ev.Parts = []source.Part{{Type: "text", Text: "0123456789abcdef"}, {Type: "text", Text: "more"}}
 	for range 10 {
 		ev.Parts = append(ev.Parts, source.Part{Type: "emote", URL: "https://e/1.png", Alt: "Kappa"})
 	}
 	cmds := e.Handle(ev, t0)
 	say := cmds[len(cmds)-1]
-	if say.Parts[0].Text != "hello ther…" {
+	if say.Parts[0].Text != "0123456789…" {
 		t.Fatalf("text = %q", say.Parts[0].Text)
 	}
 	emotes := 0
@@ -283,7 +283,13 @@ func TestNameColour(t *testing.T) {
 	if c := nameColor("twitch:a", "#1E90FF"); c != "#1E90FF" {
 		t.Fatalf("given colour not kept: %s", c)
 	}
-	if nameColor("youtube:UCx", "") != nameColor("youtube:UCx", "") {
-		t.Fatal("picked colour isn't stable")
+	first := nameColor("youtube:UCx", "")
+	for range 3 {
+		if nameColor("youtube:UCx", "") != first {
+			t.Fatal("picked colour isn't stable")
+		}
+	}
+	if !strings.HasPrefix(first, "#") {
+		t.Fatalf("picked colour %q", first)
 	}
 }
