@@ -1,0 +1,72 @@
+# Sprite packs
+
+A sprite pack is a folder: a `pack.json` manifest and one PNG sprite sheet per avatar. Spritewright ships with one built in (`default`) and loads more from a `packs/` folder next to the binary — one subfolder per pack, named with the pack's id (lowercase letters, digits and dashes). A folder named `default` replaces the built-in pack.
+
+Check a pack before you share it:
+
+```bash
+spritewright pack check packs/my-pack
+```
+
+It reads the manifest strictly, opens every sheet, and tells you about anything off: a sheet too small for its animations, an empty frame, a missing license. Errors stop a pack loading; warnings don't. Spritewright runs the same check on start and skips a pack with errors.
+
+## The sheet
+
+Every avatar in a pack uses the same layout:
+
+- **One animation per row, frames left to right.** A row's frames don't have to fill the width; the sheet just has to be wide enough for the longest animation.
+- **Every frame is the same size** — the pack's `frame` width and height.
+- **Characters face right.** The overlay mirrors them when they walk left.
+- **Transparent background.** A frame that's entirely transparent is an error; it's almost always a layout mistake.
+- **Pixel art scales with nearest-neighbour**, so draw at the size you mean and let the overlay scale it up.
+
+The **anchor** is the pixel in a frame where the feet touch the ground. The overlay lines it up with the ground line, so a character can float in a jump frame without anything moving.
+
+## Animations
+
+| Name | Needed | Played when |
+|---|---|---|
+| `idle` | yes | standing around |
+| `walk` | yes | wandering |
+| `jump` | no | `!jump`, a raid arrival; falls back to `idle` |
+| `fall` | no | coming back down; falls back to `jump`, then `idle` |
+| `attack` | no | `!attack`; falls back to `idle` |
+
+Each has a `row`, a number of `frames`, a speed in `fps` and whether it `loop`s. Two animations can share a row.
+
+## pack.json
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/castwright/spritewright/main/schemas/pack.schema.json",
+  "format": 0,
+  "name": "My pack",
+  "author": "Your name",
+  "license": "CC-BY-4.0",
+  "homepage": "https://example.com",
+  "frame": { "width": 32, "height": 32 },
+  "anchor": { "x": 16, "y": 31 },
+  "animations": {
+    "idle":   { "row": 0, "frames": 4, "fps": 4,  "loop": true },
+    "walk":   { "row": 1, "frames": 6, "fps": 10, "loop": true },
+    "jump":   { "row": 2, "frames": 4, "fps": 10 },
+    "fall":   { "row": 3, "frames": 2, "fps": 6,  "loop": true },
+    "attack": { "row": 4, "frames": 4, "fps": 12 }
+  },
+  "avatars": [
+    { "id": "knight", "name": "Knight", "sheet": "knight.png" },
+    { "id": "wizard", "name": "Wizard", "sheet": "wizard.png" }
+  ]
+}
+```
+
+- `format` is `0`. A later format gets a new number, and a spritewright that doesn't know it says so instead of guessing.
+- `license` is an SPDX id. The built-in pack is `CC0-1.0`; anything you're allowed to share works for your own.
+- Unknown keys are errors, so a typo doesn't quietly do nothing. [`schemas/pack.schema.json`](../schemas/pack.schema.json) is the same rules as a JSON Schema, for editors.
+- Limits: frames up to 512×512, 64 frames per animation, 60 fps, 200 avatars, 4 MiB per sheet.
+
+Only `pack.json` and the sheets it names are served to the overlay; anything else in the folder stays put.
+
+## The built-in pack
+
+`internal/pack/defaultpack` draws the built-in characters in code, so they're CC0 by construction and anyone can change them: edit `draw.go`, run `go generate ./internal/pack/defaultpack`, and commit the PNGs with it. A test fails if they drift apart. They're placeholders until someone who draws makes a better set — see [#14](https://github.com/castwright/spritewright/issues/14).

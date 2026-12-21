@@ -24,3 +24,7 @@ The binary embeds the overlay page, so build the overlay first. Plain `go build`
 `make test` runs the Go and overlay tests.
 
 Add `http://127.0.0.1:3232/` to OBS as a browser source. The background is transparent. It's loopback-only by default; `-addr` changes that.
+
+## Sprite packs
+
+Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. One ships built in; drop more into a `packs/` folder next to the binary (`-packs` moves it) and check them with `spritewright pack check <folder>`. The format is in [docs/sprite-packs.md](docs/sprite-packs.md).
