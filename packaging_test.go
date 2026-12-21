@@ -17,7 +17,7 @@ func TestPluginManifest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := string(b)
+	m := strings.ReplaceAll(string(b), "\r\n", "\n") // Windows checkouts
 	for _, want := range []*regexp.Regexp{
 		regexp.MustCompile(`(?m)^version = "0\.0\.0-dev"$`),
 		regexp.MustCompile(`(?m)^id = "` + source.PluginID + `"$`),
@@ -47,6 +47,7 @@ func TestSystemdUnit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	b = []byte(strings.ReplaceAll(string(b), "\r\n", "\n"))
 	for _, want := range []string{"[Service]", "ExecStart=%h/.local/share/spritewright/spritewright", "Restart=on-failure", "WantedBy=default.target"} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("unit lacks %q", want)
