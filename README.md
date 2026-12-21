@@ -52,6 +52,16 @@ So `http://127.0.0.1:3232/?scale=4&ground=40` draws bigger avatars standing a li
 
 Your first message can be a command — it spawns your avatar and runs. Command messages don't show in bubbles. Moderators and the broadcaster skip cooldowns. Each command can be turned off, renamed or limited to subscribers, VIPs, mods or the broadcaster; that lands with the settings page (#9).
 
+## Stream events
+
+Under Castwright, stream events land on the avatars too:
+
+- **Follows, subs, resubs, gifts, memberships, cheers, Super Chats and donations** play an effect on that viewer's avatar — confetti, sparkles, coins or hearts — and bring it on screen if they haven't chatted yet. Anonymous gifts have nobody to celebrate, so they're skipped.
+- **A raid** walks the raider in from the left with up to 8 of their viewers behind them. The party has no name tags and leaves after two minutes; the raider stays like anyone who chatted.
+- **Channel-point redemptions** do whatever their reward title is mapped to: `jump`, `attack`, or an effect by name. Nothing is mapped out of the box; the settings page (#9) is where you do it.
+
+Effects are data, not code: each is a particle burst (how many, colours, shape, size, speed, gravity, lifetime) the server sends with the event, so new ones and changes don't need a new overlay. Standalone with duplexchat there are no stream events — duplexchat's feed carries chat only.
+
 ## Saved viewers
 
 Spritewright remembers each viewer's `!avatar` and `!color` in `spritewright.db` next to the binary (`-db` moves it), so they come back looking the same next stream. It's SQLite, through a pure-Go driver, so there's nothing to install.
