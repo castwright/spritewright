@@ -25,6 +25,21 @@ The binary embeds the overlay page, so build the overlay first. Plain `go build`
 
 Add `http://127.0.0.1:3232/` to OBS as a browser source. The background is transparent. It's loopback-only by default; `-addr` changes that.
 
+## The overlay
+
+Add `http://127.0.0.1:3232/` as a browser source, as wide as your canvas and as tall as you want avatars to be able to jump and talk — the bottom 300 px of a 1920×1080 scene is plenty. Under Castwright it's `plugin://spritewright/overlay`.
+
+The URL takes a few options:
+
+| Option | Default | |
+|---|---|---|
+| `scale` | `3` | how many screen pixels per sprite pixel, 1–10 |
+| `ground` | `8` | where the ground line is, in pixels up from the bottom |
+| `names` | on | `names=0` hides name tags |
+| `bubbles` | on | `bubbles=0` hides chat bubbles |
+
+So `http://127.0.0.1:3232/?scale=4&ground=40` draws bigger avatars standing a little higher.
+
 ## Where events come from
 
 Spritewright doesn't talk to Twitch or YouTube itself. It reads chat and stream events from one of two places:
