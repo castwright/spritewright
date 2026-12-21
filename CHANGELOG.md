@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/castwright/spritewright/compare/v0.4.0...v0.4.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **release:** upload only the platform archives and checksums ([2bc771a](https://github.com/castwright/spritewright/commit/2bc771a58629227d16ecfda5c3946681d674c35d))
+* **release:** upload only the platform archives and checksums ([82098d4](https://github.com/castwright/spritewright/commit/82098d46ad729757568e9862e958b2cef87daf80))
+
 ## [0.4.0](https://github.com/castwright/spritewright/compare/v0.3.0...v0.4.0) (2026-12-21)
 
 
