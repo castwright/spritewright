@@ -1,0 +1,272 @@
+// Package settings is spritewright's config.json: where events come from,
+// how avatars behave, and the chat commands. The settings page edits it and
+// changes apply without a restart.
+package settings
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/castwright/spritewright/internal/avatars"
+	"github.com/castwright/spritewright/internal/commands"
+)
+
+// Settings is config.json. Durations are whole seconds or minutes so the
+// file reads easily.
+type Settings struct {
+	Source   Source   `json:"source"`
+	Avatars  Avatars  `json:"avatars"`
+	Commands Commands `json:"commands"`
+}
+
+// Source is where events come from. Castwright wins when it's set.
+// Command-line flags and a managed plugin's environment win over both.
+type Source struct {
+	Castwright string `json:"castwright"`            // engine URL, to attach as a plugin; "" for none
+	TokenFile  string `json:"castwright_token_file"` // the plugin token's file
+	Duplexchat string `json:"duplexchat"`            // duplexchat's /events feed
+}
+
+// Avatars is how avatars behave.
+type Avatars struct {
+	Spawn         string            `json:"spawn"` // everyone or subscribers
+	IdleMinutes   int               `json:"idle_minutes"`
+	MaxAvatars    int               `json:"max_avatars"`
+	Ignore        []string          `json:"ignore"`
+	WalkSpeed     int               `json:"walk_speed"` // px/s
+	BubbleSeconds int               `json:"bubble_seconds"`
+	RaidParty     int               `json:"raid_party"`
+	RaidMinutes   int               `json:"raid_minutes"`
+	EventEffects  map[string]string `json:"event_effects"` // stream event kind → effect ("" for none)
+	Redemptions   map[string]string `json:"redemptions"`   // reward title → jump, attack or an effect
+}
+
+// Commands is the chat commands.
+type Commands struct {
+	Prefix   string                 `json:"prefix"`
+	Hide     bool                   `json:"hide"`
+	Commands map[string]CommandSpec `json:"commands"`
+}
+
+// CommandSpec is one command.
+type CommandSpec struct {
+	Word           string `json:"word"`
+	Enabled        bool   `json:"enabled"`
+	Level          string `json:"level"`
+	UserCooldown   int    `json:"user_cooldown"`   // seconds
+	GlobalCooldown int    `json:"global_cooldown"` // seconds
+}
+
+// Defaults is a fresh install's settings.
+func Defaults() Settings {
+	cmd := commands.Defaults()
+	specs := map[string]CommandSpec{}
+	for id, c := range cmd.Commands {
+		specs[id] = CommandSpec{
+			Word: c.Word, Enabled: c.Enabled, Level: c.Level,
+			UserCooldown: int(c.UserCooldown / time.Second), GlobalCooldown: int(c.GlobalCooldown / time.Second),
+		}
+	}
+	effects := map[string]string{}
+	for k, v := range avatars.DefaultEventEffects {
+		effects[k] = v
+	}
+	return Settings{
+		Source: Source{Duplexchat: "http://127.0.0.1:3131/events"},
+		Avatars: Avatars{
+			Spawn: avatars.SpawnEveryone, IdleMinutes: 10, MaxAvatars: 50,
+			Ignore: slices.Clone(avatars.DefaultIgnore), WalkSpeed: 60, BubbleSeconds: 5,
+			RaidParty: 8, RaidMinutes: 2, EventEffects: effects, Redemptions: map[string]string{},
+		},
+		Commands: Commands{Prefix: cmd.Prefix, Hide: cmd.Hide, Commands: specs},
+	}
+}
+
+// Validate reports everything wrong, one message per problem.
+func (s Settings) Validate() []string {
+	var errs []string
+	bad := func(f string, a ...any) { errs = append(errs, fmt.Sprintf(f, a...)) }
+
+	for name, u := range map[string]string{"source.castwright": s.Source.Castwright, "source.duplexchat": s.Source.Duplexchat} {
+		if u == "" {
+			continue
+		}
+		p, err := url.Parse(u)
+		if err != nil || (p.Scheme != "http" && p.Scheme != "https") || p.Host == "" {
+			bad("%s: %q isn't an http URL", name, u)
+		}
+	}
+	if s.Source.Castwright != "" && s.Source.TokenFile == "" {
+		bad("source.castwright_token_file: Castwright needs the plugin token's file")
+	}
+	if s.Source.Castwright == "" && s.Source.Duplexchat == "" {
+		bad("source: set Castwright or duplexchat")
+	}
+
+	a := s.Avatars
+	if a.Spawn != avatars.SpawnEveryone && a.Spawn != avatars.SpawnSubscribers {
+		bad("avatars.spawn: %q; use everyone or subscribers", a.Spawn)
+	}
+	inRange := func(name string, v, lo, hi int) {
+		if v < lo || v > hi {
+			bad("%s: %d; must be %d to %d", name, v, lo, hi)
+		}
+	}
+	inRange("avatars.idle_minutes", a.IdleMinutes, 1, 240)
+	inRange("avatars.max_avatars", a.MaxAvatars, 1, 300)
+	inRange("avatars.walk_speed", a.WalkSpeed, 5, 600)
+	inRange("avatars.bubble_seconds", a.BubbleSeconds, 1, 60)
+	inRange("avatars.raid_party", a.RaidParty, 0, 50)
+	inRange("avatars.raid_minutes", a.RaidMinutes, 1, 60)
+	for kind, effect := range a.EventEffects {
+		if effect != "" && !isEffect(effect) {
+			bad("avatars.event_effects.%s: no effect called %q", kind, effect)
+		}
+	}
+	for title, action := range a.Redemptions {
+		if strings.TrimSpace(title) == "" {
+			bad("avatars.redemptions: a reward title is empty")
+		}
+		if action != avatars.ActionJump && action != avatars.ActionAttack && !isEffect(action) {
+			bad("avatars.redemptions.%q: %q isn't jump, attack or an effect", title, action)
+		}
+	}
+
+	c := s.Commands
+	if c.Prefix == "" || strings.ContainsAny(c.Prefix, " \t") || len(c.Prefix) > 3 {
+		bad("commands.prefix: %q; use one to three characters, no spaces", c.Prefix)
+	}
+	words := map[string]string{}
+	for _, id := range slices.Sorted(mapKeys(c.Commands)) {
+		spec := c.Commands[id]
+		w := strings.ToLower(spec.Word)
+		if w == "" || strings.ContainsAny(w, " \t") {
+			bad("commands.%s.word: %q; one word", id, spec.Word)
+		}
+		if other, ok := words[w]; ok && spec.Enabled {
+			bad("commands.%s.word: %q is also %s's", id, spec.Word, other)
+		}
+		if spec.Enabled {
+			words[w] = id
+		}
+		if _, ok := levels[spec.Level]; !ok {
+			bad("commands.%s.level: %q", id, spec.Level)
+		}
+		inRange("commands."+id+".user_cooldown", spec.UserCooldown, 0, 3600)
+		inRange("commands."+id+".global_cooldown", spec.GlobalCooldown, 0, 3600)
+	}
+	return errs
+}
+
+var levels = map[string]bool{
+	commands.Everyone: true, commands.Subscriber: true, commands.VIP: true,
+	commands.Moderator: true, commands.Broadcaster: true,
+}
+
+func isEffect(name string) bool {
+	_, ok := avatars.DefaultEffects[name]
+	return ok
+}
+
+func mapKeys[V any](m map[string]V) func(func(string) bool) {
+	return func(yield func(string) bool) {
+		for k := range m {
+			if !yield(k) {
+				return
+			}
+		}
+	}
+}
+
+// AvatarConfig is the engine's config for these settings.
+func (s Settings) AvatarConfig() avatars.Config {
+	a := s.Avatars
+	effects := map[string]string{}
+	for k, v := range a.EventEffects {
+		if v != "" {
+			effects[k] = v
+		}
+	}
+	return avatars.Config{
+		Spawn:        a.Spawn,
+		IdleTimeout:  time.Duration(a.IdleMinutes) * time.Minute,
+		MaxAvatars:   a.MaxAvatars,
+		Ignore:       slices.Clone(a.Ignore),
+		WalkSpeed:    float64(a.WalkSpeed),
+		BubbleTTL:    time.Duration(a.BubbleSeconds) * time.Second,
+		EventEffects: effects,
+		Redemptions:  a.Redemptions,
+		RaidParty:    max(a.RaidParty, 0),
+		RaidStay:     time.Duration(a.RaidMinutes) * time.Minute,
+	}
+}
+
+// CommandConfig is the command handler's config for these settings.
+func (s Settings) CommandConfig() commands.Config {
+	out := commands.Config{Prefix: s.Commands.Prefix, Hide: s.Commands.Hide, Commands: map[string]commands.Spec{}}
+	for id, c := range s.Commands.Commands {
+		out.Commands[id] = commands.Spec{
+			Word: c.Word, Enabled: c.Enabled, Level: c.Level,
+			UserCooldown:   time.Duration(c.UserCooldown) * time.Second,
+			GlobalCooldown: time.Duration(c.GlobalCooldown) * time.Second,
+		}
+	}
+	return out
+}
+
+// Load reads path over the defaults: keys the file leaves out keep their
+// default, so an old config.json gains new settings as they're added. A
+// missing file is the defaults.
+func Load(path string) (Settings, error) {
+	s := Defaults()
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return s, nil
+	}
+	if err != nil {
+		return s, err
+	}
+	if err := Decode(b, &s); err != nil {
+		return Defaults(), fmt.Errorf("%s: %w", path, err)
+	}
+	if errs := s.Validate(); len(errs) > 0 {
+		return Defaults(), fmt.Errorf("%s: %s", path, strings.Join(errs, "; "))
+	}
+	return s, nil
+}
+
+// Decode reads JSON strictly into s (unknown keys are errors).
+func Decode(b []byte, s *Settings) error {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	return dec.Decode(s)
+}
+
+// Save writes s to path atomically: a crash mid-write leaves the old file.
+func Save(path string, s Settings) error {
+	b, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".config-*.json")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(append(b, '\n')); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}

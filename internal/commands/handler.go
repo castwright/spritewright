@@ -3,6 +3,7 @@ package commands
 import (
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/castwright/spritewright/internal/avatars"
@@ -18,7 +19,8 @@ type Choice struct {
 // Handler runs commands against the avatar engine. Set it as the engine's
 // Commands hook with Hook.
 type Handler struct {
-	Config    Config
+	mu        sync.Mutex
+	Config    Config // set before use; change it later with SetConfig
 	Cooldowns *Cooldowns
 	Engine    *avatars.Engine
 	Choices   func() []Choice // what !avatar and !avatars offer
@@ -42,22 +44,23 @@ func (h *Handler) save(what string, err error) {
 // hides it from the bubble when the config says to, and returns what the
 // command does once the sender's avatar exists.
 func (h *Handler) Hook(ev source.Event) (source.Event, func(time.Time) []wire.Command) {
-	call, ok := h.Config.Parse(plainText(ev.Parts))
+	cfg := h.config()
+	call, ok := cfg.Parse(plainText(ev.Parts))
 	if !ok {
 		return ev, nil
 	}
-	if h.Config.Hide {
+	if cfg.Hide {
 		ev.Parts = nil
 	}
 	viewer := ev.Viewer()
 	roles := ev.User.Roles
 	return ev, func(now time.Time) []wire.Command {
-		spec := h.Config.Commands[call.ID]
+		spec := cfg.Commands[call.ID]
 		if why := h.Cooldowns.Try(spec, call.ID, string(viewer), roles, now); why != OK {
 			h.logf("%s %s: refused (%s)", viewer, call.ID, why)
 			return nil
 		}
-		return h.run(call, viewer, now)
+		return h.run(cfg, call, viewer, now)
 	}
 }
 
@@ -67,7 +70,20 @@ func (h *Handler) logf(format string, args ...any) {
 	}
 }
 
-func (h *Handler) run(call Call, viewer source.ViewerID, now time.Time) []wire.Command {
+// SetConfig changes the commands from now on.
+func (h *Handler) SetConfig(cfg Config) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.Config = cfg
+}
+
+func (h *Handler) config() Config {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.Config
+}
+
+func (h *Handler) run(cfg Config, call Call, viewer source.ViewerID, now time.Time) []wire.Command {
 	e := h.Engine
 	one := func(c wire.Command, ok bool) []wire.Command {
 		if !ok {
@@ -99,9 +115,9 @@ func (h *Handler) run(call Call, viewer source.ViewerID, now time.Time) []wire.C
 				return one(cmd, ok)
 			}
 		}
-		return one(e.Say(viewer, h.list(), now))
+		return one(e.Say(viewer, h.list(cfg), now))
 	case Avatars:
-		return one(e.Say(viewer, h.list(), now))
+		return one(e.Say(viewer, h.list(cfg), now))
 	case Attack:
 		if len(call.Args) == 0 {
 			return nil
@@ -119,7 +135,7 @@ func (h *Handler) choices() []Choice {
 	return h.Choices()
 }
 
-func (h *Handler) list() string {
+func (h *Handler) list(cfg Config) string {
 	var names []string
 	for _, ch := range h.choices() {
 		names = append(names, ch.Sprite)
@@ -127,8 +143,8 @@ func (h *Handler) list() string {
 	if len(names) == 0 {
 		return "No avatars to pick from"
 	}
-	word := h.Config.Commands[Avatar].Word
-	return "Pick one with " + h.Config.Prefix + word + ": " + strings.Join(names, ", ")
+	word := cfg.Commands[Avatar].Word
+	return "Pick one with " + cfg.Prefix + word + ": " + strings.Join(names, ", ")
 }
 
 // plainText is a message's text parts joined.

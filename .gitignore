@@ -26,6 +26,7 @@ profile.cov
 /spritewright
 /spritewright.db
 /spritewright.db-*
+/config.json
 
 # Overlay: dependencies and build output (dist/.gitkeep stays so go:embed works)
 overlay/node_modules/

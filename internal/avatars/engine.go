@@ -61,6 +61,15 @@ func New(cfg Config, choose Chooser, rng *rand.Rand) *Engine {
 	return &Engine{cfg: cfg.withDefaults(), choose: choose, rng: rng, avatars: map[source.ViewerID]*avatar{}}
 }
 
+// SetConfig changes how the engine behaves from now on. Live avatars stay;
+// a lower cap trims the oldest on the next spawn, a shorter idle timeout on
+// the next tick.
+func (e *Engine) SetConfig(cfg Config) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.cfg = cfg.withDefaults()
+}
+
 // Len is how many avatars are live.
 func (e *Engine) Len() int {
 	e.mu.Lock()
