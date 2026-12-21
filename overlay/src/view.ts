@@ -51,7 +51,7 @@ class AvatarView extends Container {
   }
 
   /** height of the art above the ground, in screen pixels */
-  private head(): number {
+  head(): number {
     if (!this.sheet) return 24 * this.opts.scale;
     return this.sheet.height * this.opts.scale;
   }
@@ -170,13 +170,14 @@ function drawBubble(b: Bubble): Container {
 export class View {
   private readonly views = new Map<string, AvatarView>();
   private readonly layer = new Container();
+  private readonly sparks = new Graphics();
 
   constructor(
     private readonly app: Application,
     private readonly packs: Packs,
     private readonly opts: Options,
   ) {
-    app.stage.addChild(this.layer);
+    app.stage.addChild(this.layer, this.sparks);
     this.layer.sortableChildren = true;
   }
 
@@ -200,6 +201,20 @@ export class View {
       v.x = toScreen(a.x, width);
       v.y = groundY;
       v.zIndex = a.bubble ? 2 : a.leaving === null ? 1 : 0; // talkers on top
+    }
+
+    // Particles: one Graphics, redrawn each frame.
+    const g = this.sparks.clear();
+    const k = this.opts.scale / 2; // effect sizes and speeds are for scale 2
+    for (const p of scene.particles) {
+      const fade = 1 - (scene.time - p.born) / p.life;
+      const head = this.views.get(p.avatar)?.head() ?? 24 * this.opts.scale;
+      const x = toScreen(p.stageX, width) + p.x * k;
+      const y = groundY - head + p.y * k;
+      const size = p.size * k;
+      if (p.shape === "circle") g.circle(x, y, size / 2);
+      else g.rect(x - size / 2, y - size / 2, size, size);
+      g.fill({ color: p.color, alpha: Math.max(0, Math.min(1, fade * 1.5)) });
     }
   }
 

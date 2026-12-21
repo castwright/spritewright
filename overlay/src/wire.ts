@@ -21,6 +21,17 @@ export interface Avatar {
   state: AvatarState;
 }
 
+/** A particle burst, sent with each effect so effects are data, not code. */
+export interface EffectSpec {
+  particles: number;
+  colors: string[];
+  shape: "square" | "circle";
+  size: number;
+  speed: number; // px/s
+  gravity: number; // px/s²
+  life_ms: number;
+}
+
 export type Command =
   | { type: "snapshot"; avatars?: Avatar[] } // absent when there are none
   | { type: "spawn"; avatar: Avatar }
@@ -29,7 +40,7 @@ export type Command =
   | { type: "say"; id: string; message_id?: string; parts?: Part[]; ttl_ms?: number }
   | { type: "unsay"; id: string; message_id?: string }
   | { type: "act"; id: string; name: string }
-  | { type: "effect"; id: string; name: string }
+  | { type: "effect"; id: string; name: string; effect_spec?: EffectSpec }
   | { type: "update"; id: string; avatar: Avatar }; // name, colour or look; keeps position and state
 
 /** parseCommand reads one message, or returns null for anything that isn't a command. */
