@@ -1,0 +1,73 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	"github.com/castwright/spritewright/internal/pack"
+	"github.com/castwright/spritewright/internal/pack/defaultpack"
+)
+
+// packCommand is `spritewright pack check <dir>...`: it checks each pack
+// folder and prints what's wrong. It fails when any pack has an error.
+func packCommand(args []string, stdout io.Writer) error {
+	if len(args) < 2 || args[0] != "check" {
+		return errors.New("usage: spritewright pack check <pack folder> [<pack folder> ...]")
+	}
+	failed := 0
+	for _, dir := range args[1:] {
+		rep := pack.Check(os.DirFS(dir))
+		for _, p := range rep.Problems {
+			fmt.Fprintf(stdout, "%s: %s\n", dir, p)
+		}
+		if rep.OK() {
+			m := rep.Manifest
+			fmt.Fprintf(stdout, "%s: ok — %q by %s (%s), %d avatars\n", dir, m.Name, m.Author, m.License, len(m.Avatars))
+		} else {
+			failed++
+		}
+	}
+	if failed > 0 {
+		return fmt.Errorf("%d of %d packs have errors", failed, len(args)-1)
+	}
+	return nil
+}
+
+// defaultPacksDir is the packs/ folder next to the binary.
+func defaultPacksDir() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return "packs"
+	}
+	return filepath.Join(filepath.Dir(exe), "packs")
+}
+
+// loadPacks builds the registry: the built-in default, then every pack in
+// dir (which may replace it). A missing dir is fine; a bad pack is logged
+// and skipped.
+func loadPacks(dir string, logf func(string, ...any)) (*pack.Registry, error) {
+	reg := pack.NewRegistry()
+	if rep := reg.Add(pack.DefaultID, defaultpack.Files()); !rep.OK() {
+		return nil, fmt.Errorf("built-in pack: %v", rep.Problems) // a build that ships a broken pack is a bug
+	}
+	if _, err := os.Stat(dir); errors.Is(err, os.ErrNotExist) {
+		return reg, nil
+	}
+	err := reg.LoadDir(os.DirFS(dir), func(id string, rep pack.Report) {
+		for _, p := range rep.Problems {
+			logf("pack %s: %s", id, p)
+		}
+		if rep.OK() {
+			logf("pack %s: loaded %q, %d avatars", id, rep.Manifest.Name, len(rep.Manifest.Avatars))
+		} else {
+			logf("pack %s: skipped (run `spritewright pack check %s`)", id, filepath.Join(dir, id))
+		}
+	})
+	if err != nil {
+		return nil, fmt.Errorf("packs folder %s: %w", dir, err)
+	}
+	return reg, nil
+}
