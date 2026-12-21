@@ -1,0 +1,71 @@
+// Package wire is what the server sends the overlay over /ws: JSON
+// commands, one per WebSocket text message. The overlay's copy of these
+// types is overlay/src/wire.ts; change both together.
+//
+// The server owns all state. The overlay draws what it's told and keeps
+// nothing it couldn't rebuild from a snapshot, which is the first command
+// every connection gets.
+package wire
+
+import "github.com/castwright/spritewright/internal/source"
+
+// Command types.
+const (
+	TypeSnapshot = "snapshot" // every live avatar; sent first on each connection
+	TypeSpawn    = "spawn"    // a new avatar
+	TypeDespawn  = "despawn"  // an avatar leaves
+	TypeMove     = "move"     // an avatar changes state or heads somewhere
+	TypeSay      = "say"      // a chat bubble
+	TypeUnsay    = "unsay"    // a bubble removed early (a moderator's delete)
+	TypeAct      = "act"      // a one-off animation: jump, attack
+	TypeEffect   = "effect"   // a visual effect on an avatar (stream events)
+)
+
+// Avatar states. Walk and jump move the avatar; fall brings it back to the
+// ground.
+const (
+	StateIdle = "idle"
+	StateWalk = "walk"
+	StateJump = "jump"
+	StateFall = "fall"
+)
+
+// Command is one message to the overlay. Only the fields for its Type are
+// set.
+type Command struct {
+	Type string `json:"type"`
+
+	// snapshot; absent when there are none
+	Avatars []Avatar `json:"avatars,omitempty"`
+	// spawn
+	Avatar *Avatar `json:"avatar,omitempty"`
+
+	// despawn, move, say, unsay, act, effect
+	ID string `json:"id,omitempty"`
+
+	// move: where it's going and how fast, in stage pixels and pixels per
+	// second. The overlay tweens; the server already knows when it arrives.
+	State string  `json:"state,omitempty"`
+	X     float64 `json:"x,omitempty"`
+	Speed float64 `json:"speed,omitempty"`
+
+	// say
+	MessageID string        `json:"message_id,omitempty"`
+	Parts     []source.Part `json:"parts,omitempty"`
+	TTLMillis int           `json:"ttl_ms,omitempty"`
+
+	// act, effect
+	Name string `json:"name,omitempty"`
+}
+
+// Avatar is one viewer's avatar as the overlay draws it.
+type Avatar struct {
+	ID     string  `json:"id"`     // the viewer: platform:user id
+	Name   string  `json:"name"`   // display name for the name tag
+	Color  string  `json:"color"`  // name tag colour, #rrggbb
+	Pack   string  `json:"pack"`   // sprite pack
+	Sprite string  `json:"sprite"` // avatar within the pack
+	X      float64 `json:"x"`      // stage pixels from the left
+	Facing int     `json:"facing"` // 1 right, -1 left
+	State  string  `json:"state"`
+}
