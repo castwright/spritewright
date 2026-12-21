@@ -21,6 +21,10 @@ const (
 	TypeEffect   = "effect"   // a visual effect on an avatar (stream events)
 )
 
+// StageWidth is the width positions are given in. The overlay scales them
+// to however wide it's drawn.
+const StageWidth = 1920
+
 // Avatar states. Walk and jump move the avatar; fall brings it back to the
 // ground.
 const (
@@ -65,7 +69,7 @@ type Avatar struct {
 	Color  string  `json:"color"`  // name tag colour, #rrggbb
 	Pack   string  `json:"pack"`   // sprite pack
 	Sprite string  `json:"sprite"` // avatar within the pack
-	X      float64 `json:"x"`      // stage pixels from the left
+	X      float64 `json:"x"`      // from the left, in a StageWidth-wide stage
 	Facing int     `json:"facing"` // 1 right, -1 left
 	State  string  `json:"state"`
 }

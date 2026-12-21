@@ -3,12 +3,15 @@ package main
 import (
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"os"
 	"path/filepath"
 
+	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/pack"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
+	"github.com/castwright/spritewright/internal/source"
 )
 
 // packCommand is `spritewright pack check <dir>...`: it checks each pack
@@ -70,4 +73,20 @@ func loadPacks(dir string, logf func(string, ...any)) (*pack.Registry, error) {
 		return nil, fmt.Errorf("packs folder %s: %w", dir, err)
 	}
 	return reg, nil
+}
+
+// packChooser gives each new viewer an avatar from the default pack, picked
+// from their id so they get the same one every time. #8 will remember
+// choices made with !avatar.
+func packChooser(reg *pack.Registry) avatars.Chooser {
+	return func(viewer source.ViewerID) avatars.Look {
+		p := reg.Get(pack.DefaultID)
+		if p == nil || len(p.Manifest.Avatars) == 0 {
+			return avatars.Look{Pack: pack.DefaultID}
+		}
+		h := fnv.New32a()
+		_, _ = h.Write([]byte(viewer))
+		a := p.Manifest.Avatars[h.Sum32()%uint32(len(p.Manifest.Avatars))]
+		return avatars.Look{Pack: p.ID, Sprite: a.ID}
+	}
 }

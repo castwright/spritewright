@@ -7,6 +7,8 @@ package avatars
 import (
 	"strings"
 	"time"
+
+	"github.com/castwright/spritewright/internal/wire"
 )
 
 // Who may spawn an avatar by chatting.
@@ -22,7 +24,7 @@ type Config struct {
 	MaxAvatars  int           // at most this many on screen; the oldest leaves first
 	Ignore      []string      // chatters who never spawn (bots), by login, id or name
 
-	StageWidth float64 // overlay width in pixels
+	StageWidth float64 // stage width positions are given in; wire.StageWidth
 	Margin     float64 // avatars keep this far from each edge
 	WalkSpeed  float64 // pixels per second
 
@@ -50,7 +52,7 @@ func (c Config) withDefaults() Config {
 		c.Ignore = DefaultIgnore
 	}
 	if c.StageWidth <= 0 {
-		c.StageWidth = 1920
+		c.StageWidth = wire.StageWidth
 	}
 	if c.Margin <= 0 {
 		c.Margin = 40

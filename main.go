@@ -68,7 +68,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	events := bus.New[source.Event]()
 	defer events.Close()
-	engine := avatars.New(avatars.Config{}, nil, nil)
+	engine := avatars.New(avatars.Config{}, packChooser(packs), nil)
 	hub := server.NewHub(func() []wire.Avatar { return engine.Snapshot(time.Now()) })
 	mux := http.NewServeMux()
 	mux.Handle("GET /packs/", packs)
