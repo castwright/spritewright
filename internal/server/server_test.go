@@ -21,7 +21,7 @@ func get(t *testing.T, h http.Handler, path string) (int, string) {
 }
 
 func TestHealthz(t *testing.T) {
-	code, body := get(t, New(fstest.MapFS{}), "/healthz")
+	code, body := get(t, New(fstest.MapFS{}, nil), "/healthz")
 	if code != http.StatusOK || body != "ok\n" {
 		t.Fatalf("got %d %q, want 200 \"ok\\n\"", code, body)
 	}
@@ -32,7 +32,7 @@ func TestServesOverlayPage(t *testing.T) {
 		"index.html":    {Data: []byte("<!doctype html><title>overlay</title>")},
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	}
-	h := New(pages)
+	h := New(pages, nil)
 
 	code, body := get(t, h, "/")
 	if code != http.StatusOK || !strings.Contains(body, "<title>overlay</title>") {
@@ -49,7 +49,7 @@ func TestServesOverlayPage(t *testing.T) {
 
 func TestOverlayNotBuilt(t *testing.T) {
 	// A fresh clone built without `make overlay` embeds only .gitkeep.
-	code, body := get(t, New(fstest.MapFS{".gitkeep": {}}), "/")
+	code, body := get(t, New(fstest.MapFS{".gitkeep": {}}, nil), "/")
 	if code != http.StatusServiceUnavailable || !strings.Contains(body, "make overlay") {
 		t.Fatalf("got %d %q, want 503 pointing at make overlay", code, body)
 	}
@@ -57,7 +57,7 @@ func TestOverlayNotBuilt(t *testing.T) {
 
 func TestRejectsWrites(t *testing.T) {
 	rec := httptest.NewRecorder()
-	New(fstest.MapFS{}).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/", nil))
+	New(fstest.MapFS{}, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/", nil))
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("POST /: got %d, want 405", rec.Code)
 	}

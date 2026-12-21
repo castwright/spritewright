@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/castwright/spritewright/internal/bus"
 	"github.com/castwright/spritewright/internal/server"
 	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/overlay"
@@ -63,9 +64,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	events := bus.New[source.Event]()
+	defer events.Close()
+	hub := server.NewHub(nil)
 	mux := http.NewServeMux()
 	mux.Handle("GET /packs/", packs)
-	mux.Handle("/", server.New(overlay.Pages()))
+	mux.Handle("/", server.New(overlay.Pages(), hub))
 	srv := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
@@ -89,6 +93,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			if *verbose {
 				logf("%s", describe(e))
 			}
+			events.Publish(e)
 		})
 	}()
 
