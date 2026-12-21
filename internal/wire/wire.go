@@ -19,6 +19,7 @@ const (
 	TypeUnsay    = "unsay"    // a bubble removed early (a moderator's delete)
 	TypeAct      = "act"      // a one-off animation: jump, attack
 	TypeEffect   = "effect"   // a visual effect on an avatar (stream events)
+	TypeUpdate   = "update"   // an avatar's name, colour or look changed
 )
 
 // Avatar states. Walk and jump move the avatar; fall brings it back to the
@@ -37,7 +38,7 @@ type Command struct {
 
 	// snapshot; absent when there are none
 	Avatars []Avatar `json:"avatars,omitempty"`
-	// spawn
+	// spawn, update (update keeps the overlay's position and state)
 	Avatar *Avatar `json:"avatar,omitempty"`
 
 	// despawn, move, say, unsay, act, effect

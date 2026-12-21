@@ -24,6 +24,11 @@ type Chooser func(viewer source.ViewerID) Look
 // the overlay; Snapshot is what a newly connected page gets. Its methods
 // are safe to call from different goroutines.
 type Engine struct {
+	// Commands, when set, sees each chat event before the engine does. It
+	// returns the event to handle (a hidden command's text taken out) and,
+	// optionally, what to do once the sender's avatar exists.
+	Commands func(source.Event) (source.Event, func(time.Time) []wire.Command)
+
 	cfg    Config
 	choose Chooser
 	rng    *rand.Rand
@@ -420,4 +425,85 @@ func nameColor(id source.ViewerID, given string) string {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(id))
 	return nameColors[h.Sum32()%uint32(len(nameColors))]
+}
+
+// Color sets a viewer's name tag colour.
+func (e *Engine) Color(viewer source.ViewerID, color string) (wire.Command, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	a := e.avatars[viewer]
+	if a == nil {
+		return wire.Command{}, false
+	}
+	a.Color = color
+	return e.update(a), true
+}
+
+// SetLook changes a viewer's pack and sprite.
+func (e *Engine) SetLook(viewer source.ViewerID, look Look) (wire.Command, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	a := e.avatars[viewer]
+	if a == nil {
+		return wire.Command{}, false
+	}
+	a.Pack, a.Sprite = look.Pack, look.Sprite
+	return e.update(a), true
+}
+
+func (e *Engine) update(a *avatar) wire.Command {
+	w := a.Avatar
+	return wire.Command{Type: wire.TypeUpdate, ID: a.ID, Avatar: &w}
+}
+
+// Attack has a viewer's avatar swing at another's, found by login or name
+// on the same platform: the attacker turns to face them and attacks, and
+// the target is knocked into a hop.
+func (e *Engine) Attack(attacker source.ViewerID, target string, now time.Time) ([]wire.Command, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	a := e.avatars[attacker]
+	if a == nil {
+		return nil, false
+	}
+	var victim *avatar
+	for _, v := range e.ordered() {
+		if v == a || platformOf(v.ID) != platformOf(a.ID) {
+			continue
+		}
+		user := v.ID[len(platformOf(v.ID))+1:]
+		if strings.EqualFold(user, target) || strings.EqualFold(v.Name, target) {
+			victim = v
+			break
+		}
+	}
+	if victim == nil {
+		return nil, false
+	}
+	a.X = a.posAt(now)
+	victim.X = victim.posAt(now)
+	if victim.X < a.X {
+		a.Facing = -1
+	} else {
+		a.Facing = 1
+	}
+	out := []wire.Command{e.idle(a, now), e.update(a), {Type: wire.TypeAct, ID: a.ID, Name: "attack"}}
+	if victim.State != wire.StateJump && victim.State != wire.StateFall {
+		out = append(out, e.jump(victim, now))
+	}
+	return out, true
+}
+
+// Say puts text in a viewer's bubble, as the engine itself (!avatars'
+// answer). It reports whether they have an avatar.
+func (e *Engine) Say(viewer source.ViewerID, text string, now time.Time) (wire.Command, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	a := e.avatars[viewer]
+	if a == nil {
+		return wire.Command{}, false
+	}
+	parts := e.bubbleParts([]source.Part{{Type: "text", Text: text}})
+	a.bubble, a.bubbled = "", now
+	return wire.Command{Type: wire.TypeSay, ID: a.ID, Parts: parts, TTLMillis: int(e.bubbleTTL(parts) / time.Millisecond)}, true
 }
