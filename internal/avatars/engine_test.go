@@ -13,7 +13,7 @@ import (
 var t0 = time.Date(2026, 12, 20, 20, 0, 0, 0, time.UTC)
 
 func newEngine(cfg Config) *Engine {
-	return New(cfg, func(source.ViewerID) Look { return Look{"default", "slime"} }, rand.New(rand.NewPCG(1, 2)))
+	return New(cfg, func(source.ViewerID) Look { return Look{Pack: "default", Sprite: "slime"} }, rand.New(rand.NewPCG(1, 2)))
 }
 
 func chat(platform, id, name, msgID, text string, roles ...string) source.Event {
@@ -291,5 +291,15 @@ func TestNameColour(t *testing.T) {
 	}
 	if !strings.HasPrefix(first, "#") {
 		t.Fatalf("picked colour %q", first)
+	}
+}
+
+func TestChosenColourWinsOverPlatformColour(t *testing.T) {
+	e := New(Config{}, func(source.ViewerID) Look { return Look{Pack: "default", Sprite: "bot", Color: "#ffcc33"} }, rand.New(rand.NewPCG(1, 2)))
+	ev := chat("twitch", "a", "A", "1", "hi")
+	ev.User.Color = "#1E90FF"
+	cmds := e.Handle(ev, t0)
+	if a := cmds[0].Avatar; a.Color != "#ffcc33" || a.Sprite != "bot" {
+		t.Fatalf("spawned %+v", a)
 	}
 }
