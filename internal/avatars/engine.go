@@ -1,0 +1,426 @@
+package avatars
+
+import (
+	"hash/fnv"
+	"math/rand/v2"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+
+	"github.com/castwright/spritewright/internal/source"
+	"github.com/castwright/spritewright/internal/wire"
+)
+
+// Look is which pack and sprite a viewer's avatar uses.
+type Look struct{ Pack, Sprite string }
+
+// Chooser picks a new avatar's look. #8 will remember viewers' choices;
+// until then it's a stable pick from the viewer id.
+type Chooser func(viewer source.ViewerID) Look
+
+// Engine owns every live avatar. Handle and Tick return the commands for
+// the overlay; Snapshot is what a newly connected page gets. Its methods
+// are safe to call from different goroutines.
+type Engine struct {
+	cfg    Config
+	choose Chooser
+	rng    *rand.Rand
+
+	mu      sync.Mutex
+	avatars map[source.ViewerID]*avatar
+}
+
+type avatar struct {
+	wire.Avatar
+	spawned  time.Time
+	lastChat time.Time
+
+	// Movement: x is where it was at from; it reaches target at until
+	// (walk), or until is when the current state ends (idle, jump, fall).
+	from   time.Time
+	target float64
+	until  time.Time
+
+	bubble  string // message id of the bubble showing, "" for none
+	bubbled time.Time
+}
+
+// New returns an engine. rng drives wandering; pass a seeded one in tests.
+func New(cfg Config, choose Chooser, rng *rand.Rand) *Engine {
+	if rng == nil {
+		rng = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))
+	}
+	return &Engine{cfg: cfg.withDefaults(), choose: choose, rng: rng, avatars: map[source.ViewerID]*avatar{}}
+}
+
+// Len is how many avatars are live.
+func (e *Engine) Len() int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return len(e.avatars)
+}
+
+// Snapshot is every live avatar, oldest first, where it is at now.
+func (e *Engine) Snapshot(now time.Time) []wire.Avatar {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := make([]wire.Avatar, 0, len(e.avatars))
+	for _, a := range e.ordered() {
+		w := a.Avatar
+		w.X = a.posAt(now)
+		out = append(out, w)
+	}
+	return out
+}
+
+// ordered is the avatars oldest first. Callers hold mu.
+func (e *Engine) ordered() []*avatar {
+	all := make([]*avatar, 0, len(e.avatars))
+	for _, a := range e.avatars {
+		all = append(all, a)
+	}
+	slices.SortFunc(all, func(a, b *avatar) int {
+		if c := a.spawned.Compare(b.spawned); c != 0 {
+			return c
+		}
+		return compareStrings(a.ID, b.ID)
+	})
+	return all
+}
+
+func compareStrings(a, b string) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	}
+	return 0
+}
+
+// posAt is where the avatar is at t: part way along a walk, or where it
+// stands.
+func (a *avatar) posAt(t time.Time) float64 {
+	if a.State != wire.StateWalk || !t.Before(a.until) {
+		if a.State == wire.StateWalk {
+			return a.target
+		}
+		return a.X
+	}
+	total := a.until.Sub(a.from).Seconds()
+	if total <= 0 {
+		return a.target
+	}
+	f := t.Sub(a.from).Seconds() / total
+	return a.X + (a.target-a.X)*f
+}
+
+// Handle applies one event and returns the overlay commands it causes.
+func (e *Engine) Handle(ev source.Event, now time.Time) []wire.Command {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	switch ev.Kind {
+	case source.KindChat:
+		return e.chat(ev, now)
+	case source.KindDelete:
+		for _, a := range e.avatars {
+			if a.bubble != "" && a.bubble == ev.MessageID {
+				a.bubble = ""
+				return []wire.Command{{Type: wire.TypeUnsay, ID: a.ID, MessageID: ev.MessageID}}
+			}
+		}
+	case source.KindDeleteUser:
+		if a := e.avatars[ev.Viewer()]; a != nil {
+			return []wire.Command{e.despawn(a)}
+		}
+	case source.KindClear:
+		var out []wire.Command
+		for _, a := range e.ordered() {
+			if a.bubble != "" && (ev.Platform == "" || platformOf(a.ID) == ev.Platform) {
+				out = append(out, wire.Command{Type: wire.TypeUnsay, ID: a.ID, MessageID: a.bubble})
+				a.bubble = ""
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+func platformOf(id string) string {
+	for i := 0; i < len(id); i++ {
+		if id[i] == ':' {
+			return id[:i]
+		}
+	}
+	return ""
+}
+
+func (e *Engine) mayChat(ev source.Event) bool {
+	if ev.ChatKind == "system" {
+		return false // a platform notice, not a viewer talking
+	}
+	u := ev.User
+	if e.cfg.ignored(u.Login, u.ID, u.Display) {
+		return false
+	}
+	return true
+}
+
+func (e *Engine) maySpawn(ev source.Event) bool {
+	if e.cfg.Spawn != SpawnSubscribers {
+		return true
+	}
+	for _, r := range ev.User.Roles {
+		switch r {
+		case "subscriber", "member", "vip", "moderator", "broadcaster":
+			return true
+		}
+	}
+	return false
+}
+
+// chat spawns the viewer's avatar if it isn't live and shows the message.
+func (e *Engine) chat(ev source.Event, now time.Time) []wire.Command {
+	if !e.mayChat(ev) {
+		return nil
+	}
+	id := ev.Viewer()
+	var out []wire.Command
+	a := e.avatars[id]
+	if a == nil {
+		if !e.maySpawn(ev) {
+			return nil
+		}
+		for len(e.avatars) >= e.cfg.MaxAvatars {
+			out = append(out, e.despawn(e.ordered()[0]))
+		}
+		a = e.spawn(ev, now)
+		out = append(out, wire.Command{Type: wire.TypeSpawn, Avatar: &a.Avatar})
+	} else if ev.User.Display != "" && ev.User.Display != a.Name {
+		a.Name = ev.User.Display // a rename shows on the next spawn; keep it current
+	}
+	a.lastChat = now
+
+	parts := e.bubbleParts(ev.Parts)
+	if len(parts) == 0 {
+		return out
+	}
+	a.bubble = ev.MessageID
+	a.bubbled = now
+	out = append(out, wire.Command{
+		Type: wire.TypeSay, ID: a.ID, MessageID: ev.MessageID, Parts: parts,
+		TTLMillis: int(e.bubbleTTL(parts) / time.Millisecond),
+	})
+	return out
+}
+
+func (e *Engine) spawn(ev source.Event, now time.Time) *avatar {
+	id := ev.Viewer()
+	look := Look{Pack: "default", Sprite: ""}
+	if e.choose != nil {
+		look = e.choose(id)
+	}
+	facing := 1
+	if e.rng.IntN(2) == 0 {
+		facing = -1
+	}
+	a := &avatar{
+		Avatar: wire.Avatar{
+			ID:     string(id),
+			Name:   ev.User.Display,
+			Color:  nameColor(id, ev.User.Color),
+			Pack:   look.Pack,
+			Sprite: look.Sprite,
+			X:      e.randomX(),
+			Facing: facing,
+			State:  wire.StateIdle,
+		},
+		spawned: now,
+		from:    now,
+		until:   now.Add(e.idleFor()),
+	}
+	a.target = a.X
+	e.avatars[id] = a
+	return a
+}
+
+func (e *Engine) despawn(a *avatar) wire.Command {
+	delete(e.avatars, source.ViewerID(a.ID))
+	return wire.Command{Type: wire.TypeDespawn, ID: a.ID}
+}
+
+// bubbleParts trims a message for a bubble: text to BubbleText characters,
+// at most 8 emotes.
+func (e *Engine) bubbleParts(parts []source.Part) []source.Part {
+	var out []source.Part
+	budget := e.cfg.BubbleText
+	emotes := 0
+	for _, p := range parts {
+		switch p.Type {
+		case "text":
+			if budget <= 0 || p.Text == "" {
+				continue
+			}
+			t := p.Text
+			if n := utf8.RuneCountInString(t); n > budget {
+				t = string([]rune(t)[:budget]) + "…"
+				budget = 0
+			} else {
+				budget -= n
+			}
+			out = append(out, source.Part{Type: "text", Text: t})
+		case "emote":
+			if emotes < 8 && p.URL != "" {
+				emotes++
+				out = append(out, p)
+			}
+		}
+	}
+	// A message of only spaces says nothing.
+	for _, p := range out {
+		if p.Type == "emote" || strings.TrimSpace(p.Text) != "" {
+			return out
+		}
+	}
+	return nil
+}
+
+// bubbleTTL is BubbleTTL plus a little per character, at most 3× it.
+func (e *Engine) bubbleTTL(parts []source.Part) time.Duration {
+	n := 0
+	for _, p := range parts {
+		n += utf8.RuneCountInString(p.Text)
+		if p.Type == "emote" {
+			n += 3
+		}
+	}
+	ttl := e.cfg.BubbleTTL + time.Duration(n)*60*time.Millisecond
+	return min(ttl, 3*e.cfg.BubbleTTL)
+}
+
+// Tick moves the avatars on: idle ones may set off, walks and jumps finish,
+// quiet viewers' avatars leave. Call it a few times a second.
+func (e *Engine) Tick(now time.Time) []wire.Command {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	var out []wire.Command
+	for _, a := range e.ordered() {
+		if now.Sub(a.lastChat) >= e.cfg.IdleTimeout {
+			out = append(out, e.despawn(a))
+			continue
+		}
+		if a.bubble != "" && now.Sub(a.bubbled) > 3*e.cfg.BubbleTTL {
+			a.bubble = "" // the overlay has dropped it by now
+		}
+		if now.Before(a.until) {
+			continue
+		}
+		if cmd, ok := e.next(a, now); ok {
+			out = append(out, cmd)
+		}
+	}
+	return out
+}
+
+// next is an avatar's next state once its current one has run out.
+func (e *Engine) next(a *avatar, now time.Time) (wire.Command, bool) {
+	switch a.State {
+	case wire.StateWalk:
+		a.X = a.target
+		return e.idle(a, now), true
+	case wire.StateJump:
+		a.State = wire.StateFall
+		a.from, a.until = now, now.Add(400*time.Millisecond)
+		return wire.Command{Type: wire.TypeMove, ID: a.ID, State: wire.StateFall, X: a.X}, true
+	case wire.StateFall:
+		return e.idle(a, now), true
+	}
+	// Idle has run out: mostly wander, sometimes hop, sometimes stay.
+	switch r := e.rng.Float64(); {
+	case r < 0.65:
+		return e.walk(a, now), true
+	case r < 0.75:
+		return e.jump(a, now), true
+	default:
+		a.until = now.Add(e.idleFor())
+		return wire.Command{}, false
+	}
+}
+
+func (e *Engine) idle(a *avatar, now time.Time) wire.Command {
+	a.State = wire.StateIdle
+	a.from, a.until = now, now.Add(e.idleFor())
+	a.target = a.X
+	return wire.Command{Type: wire.TypeMove, ID: a.ID, State: wire.StateIdle, X: a.X}
+}
+
+func (e *Engine) walk(a *avatar, now time.Time) wire.Command {
+	target := e.randomX()
+	dist := target - a.X
+	if dist < 0 {
+		dist = -dist
+	}
+	if dist < 1 {
+		return e.idle(a, now)
+	}
+	speed := e.cfg.WalkSpeed * (0.8 + 0.4*e.rng.Float64())
+	a.State = wire.StateWalk
+	a.target = target
+	if target < a.X {
+		a.Facing = -1
+	} else {
+		a.Facing = 1
+	}
+	a.from = now
+	a.until = now.Add(time.Duration(dist / speed * float64(time.Second)))
+	return wire.Command{Type: wire.TypeMove, ID: a.ID, State: wire.StateWalk, X: target, Speed: speed}
+}
+
+func (e *Engine) jump(a *avatar, now time.Time) wire.Command {
+	a.State = wire.StateJump
+	a.from, a.until = now, now.Add(500*time.Millisecond)
+	return wire.Command{Type: wire.TypeMove, ID: a.ID, State: wire.StateJump, X: a.X}
+}
+
+// Jump makes a viewer's avatar jump now, as !jump will (#7). It reports
+// whether the viewer has a live avatar that isn't mid-air.
+func (e *Engine) Jump(viewer source.ViewerID, now time.Time) (wire.Command, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	a := e.avatars[viewer]
+	if a == nil || a.State == wire.StateJump || a.State == wire.StateFall {
+		return wire.Command{}, false
+	}
+	a.X = a.posAt(now)
+	return e.jump(a, now), true
+}
+
+func (e *Engine) idleFor() time.Duration {
+	return time.Duration(2000+e.rng.IntN(5000)) * time.Millisecond
+}
+
+func (e *Engine) randomX() float64 {
+	span := e.cfg.StageWidth - 2*e.cfg.Margin
+	if span <= 0 {
+		return e.cfg.StageWidth / 2
+	}
+	return float64(int(e.cfg.Margin + e.rng.Float64()*span))
+}
+
+// nameColors are name tag colours for viewers whose platform gives none
+// (YouTube), picked by viewer so each keeps theirs.
+var nameColors = []string{
+	"#ff7a7a", "#ffb35c", "#ffe066", "#8ee66a", "#5ce0c6",
+	"#66b8ff", "#a78bff", "#ff85d6", "#c9c9c9", "#ffd1a1",
+}
+
+func nameColor(id source.ViewerID, given string) string {
+	if given != "" {
+		return given
+	}
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(id))
+	return nameColors[h.Sum32()%uint32(len(nameColors))]
+}
