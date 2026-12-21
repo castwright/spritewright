@@ -79,5 +79,6 @@ Run `spritewright.exe`. Windows may warn that it's from an unknown publisher; **
 | `-duplexchat` | `http://127.0.0.1:3131/events` | chatwright's feed |
 | `-castwright`, `-castwright-token-file` | | attach to Castwright by hand |
 | `-v` | off | log every event |
+| `-version` | | print the version and exit |
 
 Making your own avatars: [sprite-packs.md](sprite-packs.md).
