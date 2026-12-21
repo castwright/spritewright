@@ -61,6 +61,20 @@ type Command struct {
 
 	// act, effect
 	Name string `json:"name,omitempty"`
+	// effect: what to draw. Effects are data, not overlay code, so a
+	// streamer can change them in settings.
+	Effect *EffectSpec `json:"effect_spec,omitempty"`
+}
+
+// EffectSpec is a particle burst around an avatar.
+type EffectSpec struct {
+	Particles  int      `json:"particles"` // how many
+	Colors     []string `json:"colors"`    // #rrggbb, picked at random per particle
+	Shape      string   `json:"shape"`     // square or circle
+	Size       float64  `json:"size"`      // px
+	Speed      float64  `json:"speed"`     // initial px/s, in a random upward direction
+	Gravity    float64  `json:"gravity"`   // px/s², positive pulls down
+	LifeMillis int      `json:"life_ms"`   // how long each lasts
 }
 
 // Avatar is one viewer's avatar as the overlay draws it.

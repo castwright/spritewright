@@ -1,7 +1,7 @@
 // The scene as plain data: commands from the server change it, step() moves
 // it on. No PixiJS here, so it's tested without a browser; view.ts draws it.
 
-import type { Avatar, AvatarState, Command, Part } from "./wire";
+import type { Avatar, AvatarState, Command, EffectSpec, Part } from "./wire";
 
 /** Positions from the server are in a stage this wide (wire.StageWidth). */
 export const STAGE_WIDTH = 1920;
@@ -32,18 +32,64 @@ export interface AvatarModel {
   leaving: number | null; // scene time the fade-out started
 }
 
+export interface Particle {
+  avatar: string; // whose head it burst from; the view knows how tall they are
+  stageX: number; // the avatar's stage x when it burst; particles don't follow it
+  x: number; // screen px from there
+  y: number; // screen px up from the ground (negative is up)
+  vx: number;
+  vy: number;
+  gravity: number;
+  color: string;
+  shape: "square" | "circle";
+  size: number;
+  born: number;
+  life: number;
+}
+
 export interface Scene {
   time: number; // ms since the scene started, advanced by step()
   avatars: Map<string, AvatarModel>;
+  particles: Particle[];
+  random: () => number; // Math.random outside tests
 }
+
+/** At most this many particles live at once; a burst past it is trimmed. */
+export const MAX_PARTICLES = 1500;
 
 /** How long a despawning avatar fades. */
 export const FADE_MS = 400;
 /** How long a one-off action plays when the pack doesn't say. */
 export const ACTION_MS = 400;
 
-export function newScene(): Scene {
-  return { time: 0, avatars: new Map() };
+export function newScene(random: () => number = Math.random): Scene {
+  return { time: 0, avatars: new Map(), particles: [], random };
+}
+
+/** burst adds an effect's particles, rising from just above the avatar's head. */
+export function burst(scene: Scene, a: AvatarModel, spec: EffectSpec): void {
+  const room = MAX_PARTICLES - scene.particles.length;
+  const n = Math.max(0, Math.min(spec.particles, room));
+  const colors = spec.colors.length ? spec.colors : ["#ffffff"];
+  for (let i = 0; i < n; i++) {
+    // Upward cone, ±70° from straight up, at 50–100% of the speed.
+    const angle = -Math.PI / 2 + (scene.random() - 0.5) * (Math.PI * 7) / 9;
+    const speed = spec.speed * (0.5 + scene.random() * 0.5);
+    scene.particles.push({
+      stageX: a.x,
+      avatar: a.id,
+      x: (scene.random() - 0.5) * 16,
+      y: 0, // the view puts 0 at the top of the avatar's head
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      gravity: spec.gravity,
+      color: colors[Math.floor(scene.random() * colors.length)]!,
+      shape: spec.shape === "circle" ? "circle" : "square",
+      size: spec.size,
+      born: scene.time,
+      life: spec.life_ms,
+    });
+  }
 }
 
 function fromWire(a: Avatar): AvatarModel {
@@ -112,7 +158,8 @@ export function apply(scene: Scene, cmd: Command): void {
       a.actionUntil = scene.time + ACTION_MS;
       return;
     case "effect":
-      return; // stream event effects arrive with #10
+      if (cmd.effect_spec) burst(scene, a, cmd.effect_spec);
+      return;
     case "update":
       a.name = cmd.avatar.name;
       a.color = cmd.avatar.color;
@@ -126,6 +173,16 @@ export function apply(scene: Scene, cmd: Command): void {
 /** step moves the scene on by one fixed step. */
 export function step(scene: Scene, dt: number = STEP_MS): void {
   scene.time += dt;
+  const s = dt / 1000;
+  let keep = 0;
+  for (const p of scene.particles) {
+    if (scene.time - p.born >= p.life) continue;
+    p.vy += p.gravity * s;
+    p.x += p.vx * s;
+    p.y += p.vy * s;
+    scene.particles[keep++] = p;
+  }
+  scene.particles.length = keep;
   for (const [id, a] of scene.avatars) {
     if (a.leaving !== null && scene.time - a.leaving >= FADE_MS) {
       scene.avatars.delete(id);

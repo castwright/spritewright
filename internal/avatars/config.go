@@ -30,6 +30,12 @@ type Config struct {
 
 	BubbleTTL  time.Duration // how long a short message stays up; longer ones get more
 	BubbleText int           // characters of text kept in a bubble
+
+	Effects      map[string]wire.EffectSpec // particle effects by name
+	EventEffects map[string]string          // stream event kind → effect name
+	Redemptions  map[string]string          // channel-point reward title (any case) → jump, attack or an effect name
+	RaidParty    int                        // at most this many walk in behind a raider
+	RaidStay     time.Duration              // how long the raid party stays
 }
 
 // DefaultIgnore are chat bots that shouldn't get avatars.
@@ -65,6 +71,27 @@ func (c Config) withDefaults() Config {
 	}
 	if c.BubbleText <= 0 {
 		c.BubbleText = 140
+	}
+	if c.Effects == nil {
+		c.Effects = DefaultEffects
+	}
+	if c.EventEffects == nil {
+		c.EventEffects = DefaultEventEffects
+	}
+	if c.Redemptions == nil {
+		c.Redemptions = map[string]string{}
+	} else {
+		lower := make(map[string]string, len(c.Redemptions))
+		for title, action := range c.Redemptions {
+			lower[strings.ToLower(strings.TrimSpace(title))] = action
+		}
+		c.Redemptions = lower
+	}
+	if c.RaidParty <= 0 {
+		c.RaidParty = 8
+	}
+	if c.RaidStay <= 0 {
+		c.RaidStay = 2 * time.Minute
 	}
 	return c
 }
