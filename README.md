@@ -25,6 +25,21 @@ The binary embeds the overlay page, so build the overlay first. Plain `go build`
 
 Add `http://127.0.0.1:3232/` to OBS as a browser source. The background is transparent. It's loopback-only by default; `-addr` changes that.
 
+## The overlay
+
+Add `http://127.0.0.1:3232/` as a browser source, as wide as your canvas and as tall as you want avatars to be able to jump and talk — the bottom 300 px of a 1920×1080 scene is plenty. Under Castwright it's `plugin://spritewright/overlay`.
+
+The URL takes a few options:
+
+| Option | Default | |
+|---|---|---|
+| `scale` | `3` | how many screen pixels per sprite pixel, 1–10 |
+| `ground` | `8` | where the ground line is, in pixels up from the bottom |
+| `names` | on | `names=0` hides name tags |
+| `bubbles` | on | `bubbles=0` hides chat bubbles |
+
+So `http://127.0.0.1:3232/?scale=4&ground=40` draws bigger avatars standing a little higher.
+
 ## Where events come from
 
 Spritewright doesn't talk to Twitch or YouTube itself. It reads chat and stream events from one of two places:
@@ -35,3 +50,6 @@ Spritewright doesn't talk to Twitch or YouTube itself. It reads chat and stream 
 Castwright wins when both are around: under Castwright, duplexchat is the chat client and its chat already comes through the engine, so reading both would double every message.
 
 A viewer is `platform + user id`, never a display name. `-v` logs every event as it arrives.
+## Sprite packs
+
+Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. One ships built in; drop more into a `packs/` folder next to the binary (`-packs` moves it) and check them with `spritewright pack check <folder>`. The format is in [docs/sprite-packs.md](docs/sprite-packs.md).
