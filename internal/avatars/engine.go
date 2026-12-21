@@ -61,6 +61,15 @@ func New(cfg Config, choose Chooser, rng *rand.Rand) *Engine {
 	return &Engine{cfg: cfg.withDefaults(), choose: choose, rng: rng, avatars: map[source.ViewerID]*avatar{}}
 }
 
+// SetConfig changes how the engine behaves from now on. Live avatars stay;
+// a lower cap trims the oldest on the next spawn, a shorter idle timeout on
+// the next tick.
+func (e *Engine) SetConfig(cfg Config) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.cfg = cfg.withDefaults()
+}
+
 // Len is how many avatars are live.
 func (e *Engine) Len() int {
 	e.mu.Lock()
@@ -141,6 +150,8 @@ func (e *Engine) Handle(ev source.Event, now time.Time) []wire.Command {
 		if a := e.avatars[ev.Viewer()]; a != nil {
 			return []wire.Command{e.despawn(a)}
 		}
+	case source.KindStream:
+		return e.stream(ev, now)
 	case source.KindClear:
 		var out []wire.Command
 		for _, a := range e.ordered() {
@@ -363,7 +374,11 @@ func (e *Engine) idle(a *avatar, now time.Time) wire.Command {
 }
 
 func (e *Engine) walk(a *avatar, now time.Time) wire.Command {
-	target := e.randomX()
+	return e.walkFromTo(a, e.randomX(), now)
+}
+
+// walkFromTo sends a walking from where it is to target.
+func (e *Engine) walkFromTo(a *avatar, target float64, now time.Time) wire.Command {
 	dist := target - a.X
 	if dist < 0 {
 		dist = -dist

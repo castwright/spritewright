@@ -197,3 +197,34 @@ describe("toScreen", () => {
     expect(toScreen(1920, 800)).toBe(800);
   });
 });
+
+describe("effects", () => {
+  const spec = { particles: 10, colors: ["#ff0000"], shape: "square" as const, size: 3, speed: 100, gravity: 200, life_ms: 500 };
+
+  it("burst above the avatar, fall under gravity, and expire", () => {
+    let seed = 1;
+    const s = newScene(() => ((seed = (seed * 16807) % 2147483647) / 2147483647));
+    apply(s, { type: "spawn", avatar: slime("twitch:a", 800) });
+    apply(s, { type: "effect", id: "twitch:a", name: "confetti", effect_spec: spec });
+    expect(s.particles).toHaveLength(10);
+    for (const p of s.particles) {
+      expect(p.stageX).toBe(800);
+      expect(p.avatar).toBe("twitch:a");
+      expect(p.vy).toBeLessThan(0); // all start going up
+    }
+    const vy0 = s.particles[0]!.vy;
+    run(s, 100);
+    expect(s.particles[0]!.vy).toBeGreaterThan(vy0); // gravity pulls down
+    run(s, 450);
+    expect(s.particles).toHaveLength(0);
+  });
+
+  it("ignores effects without a spec, and caps the total", () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: slime("twitch:a", 800) });
+    apply(s, { type: "effect", id: "twitch:a", name: "mystery" });
+    expect(s.particles).toHaveLength(0);
+    for (let i = 0; i < 200; i++) apply(s, { type: "effect", id: "twitch:a", name: "x", effect_spec: { ...spec, particles: 50 } });
+    expect(s.particles.length).toBe(1500);
+  });
+});

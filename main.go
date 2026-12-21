@@ -18,6 +18,7 @@ import (
 	"github.com/castwright/spritewright/internal/bus"
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/server"
+	"github.com/castwright/spritewright/internal/settings"
 	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/internal/store"
 	"github.com/castwright/spritewright/internal/wire"
@@ -54,6 +55,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	addr := flags.String("addr", defaultAddr, "address to serve the overlay on")
 	packsDir := flags.String("packs", defaultPacksDir(), "folder of sprite packs, one per subfolder")
 	dbPath := flags.String("db", defaultDBPath(), "where viewers' avatar choices are saved")
+	configPath := flags.String("config", defaultConfigPath(), "settings file; the settings page edits it")
 	var sf sourceFlags
 	flags.StringVar(&sf.castwright, "castwright", "", "Castwright engine URL, to attach as a plugin (managed plugins get it from the engine)")
 	flags.StringVar(&sf.tokenFile, "castwright-token-file", "", "file holding the plugin token for -castwright")
@@ -68,6 +70,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return nil
 	}
 	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "spritewright: "+format+"\n", a...) }
+	duplexchatFlagSet := false
+	flags.Visit(func(f *flag.Flag) { duplexchatFlagSet = duplexchatFlagSet || f.Name == "duplexchat" })
+	conf, err := settings.Load(*configPath)
+	if err != nil {
+		logf("settings: %v; using defaults until the settings page saves new ones", err)
+	}
+	sf, sourceNote := sourceFromSettings(sf, getenv, conf.Source, duplexchatFlagSet)
 	packs, err := loadPacks(*packsDir, logf)
 	if err != nil {
 		return err
@@ -86,9 +95,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	} else {
 		defer saved.Close()
 	}
-	engine := avatars.New(avatars.Config{}, savedChooser(saved, packs, packChooser(packs), logf), nil)
+	engine := avatars.New(conf.AvatarConfig(), savedChooser(saved, packs, packChooser(packs), logf), nil)
 	cmds := &commands.Handler{
-		Config:    commands.Defaults(),
+		Config:    conf.CommandConfig(),
 		Cooldowns: commands.NewCooldowns(),
 		Engine:    engine,
 		Choices:   packChoices(packs),
@@ -103,6 +112,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	hub := server.NewHub(func() []wire.Avatar { return engine.Snapshot(time.Now()) })
 	mux := http.NewServeMux()
 	mux.Handle("GET /packs/", packs)
+	mux.Handle("GET /settings", http.RedirectHandler("/settings.html", http.StatusFound))
+	settingsAPI := settings.NewService(*configPath, conf)
+	settingsAPI.SourceNote = sourceNote
+	settingsAPI.Register(mux)
 	mux.Handle("/", server.New(overlay.Pages(), hub))
 	srv := &http.Server{
 		Handler:           mux,
@@ -115,6 +128,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	logf("overlay at %s/", baseURL)
+	logf("settings at %s/settings", baseURL)
 	logf("reading events from %s", src.Name())
 
 	ctx, cancel := context.WithCancel(ctx)
@@ -124,20 +138,42 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	engineEvents, stopEngine := events.Subscribe(1024)
 	defer stopEngine()
 	go engine.Run(ctx, engineEvents, hub.Broadcast, nil)
+	emit := func(e source.Event) {
+		if *verbose {
+			logf("%s", describe(e))
+		}
+		if saved != nil && e.Kind == source.KindChat {
+			if err := saved.Seen(string(e.Viewer()), e.At); err != nil {
+				logf("saving viewer: %v", err)
+			}
+		}
+		events.Publish(e)
+	}
+	nextSource := make(chan source.Source, 1)
+	settingsAPI.Apply = func(s settings.Settings) error {
+		engine.SetConfig(s.AvatarConfig())
+		cmds.SetConfig(s.CommandConfig())
+		if sourceNote != "" || s.Source == conf.Source {
+			return nil
+		}
+		next, err := pickSource(sourceFlags{castwright: s.Source.Castwright, tokenFile: s.Source.TokenFile, duplexchat: s.Source.Duplexchat}, func(string) string { return "" }, baseURL, logf)
+		if err != nil {
+			return err
+		}
+		conf.Source = s.Source
+		select {
+		case <-nextSource: // a switch nobody picked up yet: this one replaces it
+		default:
+		}
+		nextSource <- next
+		return nil
+	}
+	settingsAPI.Test = func(kind string) error {
+		events.Publish(testEvent(kind, settingsAPI.Current(), time.Now()))
+		return nil
+	}
 	srcErr := make(chan error, 1)
-	go func() {
-		srcErr <- src.Run(ctx, func(e source.Event) {
-			if *verbose {
-				logf("%s", describe(e))
-			}
-			if saved != nil && e.Kind == source.KindChat {
-				if err := saved.Seen(string(e.Viewer()), e.At); err != nil {
-					logf("saving viewer: %v", err)
-				}
-			}
-			events.Publish(e)
-		})
-	}()
+	go func() { srcErr <- runSources(ctx, src, nextSource, emit, logf) }()
 
 	var stopErr error
 	srcStopped := false

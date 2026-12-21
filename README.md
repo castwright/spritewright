@@ -29,6 +29,12 @@ The binary embeds the overlay page, so build the overlay first. Plain `go build`
 
 Add `http://127.0.0.1:3232/` to OBS as a browser source. The background is transparent. It's loopback-only by default; `-addr` changes that.
 
+## Settings
+
+Open `http://127.0.0.1:3232/settings`. Everything there applies the moment you save — who gets an avatar, how long they stay, the cap, which effect each stream event plays, channel-point rewards, the chat commands, even where events come from — with no restart. The buttons at the bottom send a fake chat line, follow, sub, cheer, raid or redemption so you can see it on the overlay before you go live.
+
+Settings live in `config.json` next to the binary (`-config` moves it). The page only takes changes from this machine, from itself: other sites, other computers and anything behind a proxy get turned away. Command-line flags, or Castwright starting spritewright as a plugin, decide the source over the settings file, and the page says so.
+
 ## The overlay
 
 Add `http://127.0.0.1:3232/` as a browser source, as wide as your canvas and as tall as you want avatars to be able to jump and talk — the bottom 300 px of a 1920×1080 scene is plenty. Under Castwright it's `plugin://spritewright/overlay`.
@@ -54,7 +60,17 @@ So `http://127.0.0.1:3232/?scale=4&ground=40` draws bigger avatars standing a li
 | `!avatars` | lists the avatars in your bubble | 30 s for everyone |
 | `!attack @someone` | swings at another viewer's avatar, which gets knocked into a hop | 15 s each, 2 s for everyone |
 
-Your first message can be a command — it spawns your avatar and runs. Command messages don't show in bubbles. Moderators and the broadcaster skip cooldowns. Each command can be turned off, renamed or limited to subscribers, VIPs, mods or the broadcaster; that lands with the settings page (#9).
+Your first message can be a command — it spawns your avatar and runs. Command messages don't show in bubbles. Moderators and the broadcaster skip cooldowns. Each command can be turned off, renamed or limited to subscribers, VIPs, mods or the broadcaster on the settings page.
+
+## Stream events
+
+Under Castwright, stream events land on the avatars too:
+
+- **Follows, subs, resubs, gifts, memberships, cheers, Super Chats and donations** play an effect on that viewer's avatar — confetti, sparkles, coins or hearts — and bring it on screen if they haven't chatted yet. Anonymous gifts have nobody to celebrate, so they're skipped.
+- **A raid** walks the raider in from the left with up to 8 of their viewers behind them. The party has no name tags and leaves after two minutes; the raider stays like anyone who chatted.
+- **Channel-point redemptions** do whatever their reward title is mapped to: `jump`, `attack`, or an effect by name. Nothing is mapped out of the box; the settings page is where you do it.
+
+Effects are data, not code: each is a particle burst (how many, colours, shape, size, speed, gravity, lifetime) the server sends with the event, so new ones and changes don't need a new overlay. Standalone with duplexchat there are no stream events — duplexchat's feed carries chat only.
 
 ## Saved viewers
 
