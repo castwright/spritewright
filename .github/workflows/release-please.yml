@@ -3,10 +3,8 @@ name: release-please
 # Releases run entirely on the workflow token, as in castwright/castwright and
 # questwright — no PAT. That token's own events start no workflows, so this job
 # does what events would have: it dispatches the release PR's checks, reports
-# them as commit statuses, merges the PR, then tags and publishes.
-#
-# Release binaries come with #11, which adds release.yml and a step here that
-# dispatches it on the new tag.
+# them as commit statuses, merges the PR, tags and publishes, then dispatches
+# the binary build (release.yml) on the tag.
 
 on:
   push:
@@ -18,7 +16,7 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
-  actions: write # dispatch CI and commit checks on the release PR
+  actions: write # dispatch CI on the release PR, and the build on the tag
   checks: read
   statuses: write # report the dispatched checks on the release PR
 
@@ -129,3 +127,13 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # The tag was pushed with this token, which starts no workflows, so dispatch the build
+      # on it. Either release-please run may have cut the release (the merge above, or a
+      # release PR merged by hand).
+      - name: Build the binaries for the release
+        if: steps.rp.outputs.release_created == 'true' || steps.publish.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.publish.outputs.tag_name || steps.rp.outputs.tag_name }}
+        run: gh workflow run release.yml -R "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG"

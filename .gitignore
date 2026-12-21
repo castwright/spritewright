@@ -22,6 +22,9 @@ profile.cov
 # Dependency directories (remove the comment below to include it)
 # vendor/
 
+# Release archives from scripts/package.sh
+/dist/
+
 # Built binary, and the viewer database it keeps next to itself
 /spritewright
 /spritewright.db
