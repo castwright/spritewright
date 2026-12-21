@@ -77,7 +77,7 @@ func TestClose(t *testing.T) {
 	b.Publish(1)
 }
 
-func TestConcurrentPublishAndSubscribe(t *testing.T) {
+func TestConcurrentPublishAndSubscribe(_ *testing.T) {
 	b := New[int]()
 	var wg sync.WaitGroup
 	for range 8 {

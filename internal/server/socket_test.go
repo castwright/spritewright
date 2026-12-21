@@ -26,7 +26,7 @@ func dial(t *testing.T, srv *httptest.Server) (*websocket.Conn, context.Context)
 	return c, ctx
 }
 
-func read(t *testing.T, ctx context.Context, c *websocket.Conn) wire.Command {
+func read(ctx context.Context, t *testing.T, c *websocket.Conn) wire.Command {
 	t.Helper()
 	_, b, err := c.Read(ctx)
 	if err != nil {
@@ -56,7 +56,7 @@ func TestSocketSnapshotThenBroadcasts(t *testing.T) {
 	defer srv.Close()
 
 	c, ctx := dial(t, srv)
-	snap := read(t, ctx, c)
+	snap := read(ctx, t, c)
 	if snap.Type != wire.TypeSnapshot || len(snap.Avatars) != 1 || snap.Avatars[0].ID != "twitch:a" {
 		t.Fatalf("first command = %+v, want the snapshot", snap)
 	}
@@ -64,10 +64,10 @@ func TestSocketSnapshotThenBroadcasts(t *testing.T) {
 
 	hub.Broadcast(wire.Command{Type: wire.TypeMove, ID: "twitch:a", State: wire.StateWalk, X: 300, Speed: 40})
 	hub.Broadcast(wire.Command{Type: wire.TypeDespawn, ID: "twitch:a"})
-	if m := read(t, ctx, c); m.Type != wire.TypeMove || m.X != 300 || m.Speed != 40 {
+	if m := read(ctx, t, c); m.Type != wire.TypeMove || m.X != 300 || m.Speed != 40 {
 		t.Fatalf("got %+v, want the move", m)
 	}
-	if d := read(t, ctx, c); d.Type != wire.TypeDespawn || d.ID != "twitch:a" {
+	if d := read(ctx, t, c); d.Type != wire.TypeDespawn || d.ID != "twitch:a" {
 		t.Fatalf("got %+v, want the despawn", d)
 	}
 }
@@ -91,8 +91,8 @@ func TestSocketEveryPageGetsEveryCommand(t *testing.T) {
 	defer srv.Close()
 	a, ctxA := dial(t, srv)
 	b, ctxB := dial(t, srv)
-	read(t, ctxA, a)
-	read(t, ctxB, b)
+	read(ctxA, t, a)
+	read(ctxB, t, b)
 	waitClients(t, hub, 2)
 
 	hub.Broadcast(wire.Command{Type: wire.TypeAct, ID: "x", Name: "jump"})
@@ -100,7 +100,7 @@ func TestSocketEveryPageGetsEveryCommand(t *testing.T) {
 		c   *websocket.Conn
 		ctx context.Context
 	}{{a, ctxA}, {b, ctxB}} {
-		if got := read(t, p.ctx, p.c); got.Type != wire.TypeAct || got.Name != "jump" {
+		if got := read(p.ctx, t, p.c); got.Type != wire.TypeAct || got.Name != "jump" {
 			t.Fatalf("got %+v", got)
 		}
 	}
@@ -111,7 +111,7 @@ func TestSocketPageLeaving(t *testing.T) {
 	srv := httptest.NewServer(New(fstest.MapFS{}, hub))
 	defer srv.Close()
 	c, ctx := dial(t, srv)
-	read(t, ctx, c)
+	read(ctx, t, c)
 	waitClients(t, hub, 1)
 	c.Close(websocket.StatusNormalClosure, "bye")
 	waitClients(t, hub, 0)
