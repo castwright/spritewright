@@ -6,7 +6,6 @@
 ### Bug Fixes
 
 * **release:** upload only the platform archives and checksums ([2bc771a](https://github.com/castwright/spritewright/commit/2bc771a58629227d16ecfda5c3946681d674c35d))
-* **release:** upload only the platform archives and checksums ([82098d4](https://github.com/castwright/spritewright/commit/82098d46ad729757568e9862e958b2cef87daf80))
 
 ## [0.4.0](https://github.com/castwright/spritewright/compare/v0.3.0...v0.4.0) (2026-12-21)
 
@@ -14,6 +13,12 @@
 ### Features
 
 * add sprite packs, a checker and a built-in pack ([4370999](https://github.com/castwright/spritewright/commit/4370999a355bb2d326a809bf8adc3049e2ab700a))
+* draw avatars, name tags and bubbles in the overlay ([9d4728f](https://github.com/castwright/spritewright/commit/9d4728f0839c78280a1c4b726e98e22adc2e03bf))
+* add chat commands with cooldowns and permissions ([faf3dec](https://github.com/castwright/spritewright/commit/faf3deced5afd49e830d5db70222302b2ef04c0b))
+* save viewers' avatars and colours in SQLite ([1d0f0e8](https://github.com/castwright/spritewright/commit/1d0f0e8d05bba13c09f6dd6921354e1c5ccaa509))
+* play stream event effects and bring raid parties ([0f744b8](https://github.com/castwright/spritewright/commit/0f744b8b17928be410c6fb01de5adbe1f02d7266))
+* add a settings page that applies changes live ([96a77d1](https://github.com/castwright/spritewright/commit/96a77d192c7300fd826480bf40828084d18dc6cc))
+* ship release binaries, the plugin manifest and a setup guide ([9842b97](https://github.com/castwright/spritewright/commit/9842b9736b63008e10395977dbe21efcac497326))
 
 ## [0.3.0](https://github.com/castwright/spritewright/compare/v0.2.0...v0.3.0) (2026-12-21)
 
