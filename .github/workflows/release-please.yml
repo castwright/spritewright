@@ -29,6 +29,7 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7 # for scripts/wait-for-run.sh
       - uses: googleapis/release-please-action@v5
         id: rp
         with:
@@ -86,31 +87,6 @@ jobs:
           gh workflow run commit-checks.yml -R "$GITHUB_REPOSITORY" --ref "$BRANCH" -f title="$(jq -r .title <<<"$pr")"
           echo "number=$(jq -r .number <<<"$pr")" >> "$GITHUB_OUTPUT"
           echo "head=$head" >> "$GITHUB_OUTPUT"
-          # Wait for a run to pass. GitHub sometimes has no Mac free and fails a job that
-          # never started, which would leave the release sitting there: run those again, up
-          # to three times. A job that ran and failed (it has steps) stops the release.
-          passes() {
-            local id=$1 reruns=0 state ran
-            while :; do
-              gh run watch "$id" -R "$GITHUB_REPOSITORY" --interval 15 >/dev/null || true
-              state=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json status,conclusion --jq '.status + " " + .conclusion')
-              [[ "$state" == "completed success" ]] && return 0
-              if [[ "$state" != completed* ]]; then # the watch dropped, not the run
-                sleep 15
-                continue
-              fi
-              ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" \
-                --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and (.steps | length) > 0)] | length')
-              if [[ "$ran" != 0 || "$reruns" -ge 3 ]]; then
-                echo "Run $id: $state, $ran job(s) ran and didn't pass, $reruns rerun(s)"
-                return 1
-              fi
-              reruns=$((reruns + 1))
-              echo "Run $id: no runner picked up a job; rerun $reruns"
-              gh run rerun "$id" -R "$GITHUB_REPOSITORY" --failed
-              sleep 15
-            done
-          }
           # Wait for both runs to start, then for them to finish.
           for wf in ci.yml commit-checks.yml; do
             id=
@@ -121,7 +97,7 @@ jobs:
               sleep 5
             done
             [[ -n "$id" ]] || { echo "$wf never started on $head (the branch is now at $(tip))"; exit 1; }
-            passes "$id"
+            scripts/wait-for-run.sh "$id"
             [[ "$wf" == ci.yml ]] && run_ci=$id || run_commits=$id
           done
           # Check runs from dispatched workflows don't count toward a PR's required checks;
@@ -161,4 +137,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.publish.outputs.tag_name || steps.rp.outputs.tag_name }}
-        run: gh workflow run release.yml -R "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG"
+        run: |
+          gh workflow run release.yml -R "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG"
+          # See it through: without this, a build that never got a Mac leaves a release
+          # with no files on it.
+          id=
+          for _ in $(seq 1 30); do
+            sleep 5
+            id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow release.yml --branch "$TAG" \
+              --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            [[ -n "$id" ]] && break
+          done
+          [[ -n "$id" ]] || { echo "release.yml never started on $TAG"; exit 1; }
+          scripts/wait-for-run.sh "$id"
