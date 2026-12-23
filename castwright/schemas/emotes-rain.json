@@ -15,11 +15,11 @@
     },
     "channel": {
       "type": "string",
-      "description": "The raiding channel's id. Not used yet; the rain is chat's own emotes for now."
+      "description": "The raiding channel's Twitch id, {user_id}. The rain is then made of its BTTV, FFZ and 7TV emotes."
     },
     "login": {
       "type": "string",
-      "description": "The raiding channel's login. Not used yet."
+      "description": "The raider's login, {user_login}. If their channel has no emotes to use, the rain is ones they've sent in chat."
     }
   },
   "additionalProperties": false,

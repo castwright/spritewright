@@ -121,7 +121,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	// Emote effects have their own socket, so they never reach the avatar page
 	// and avatar commands never reach /emotes.
 	emoteHub := server.NewHub(nil)
-	show := &emotes.Show{Pool: &emotes.Pool{}, Pages: emoteHub.Clients, Send: emoteHub.Broadcast}
+	show := &emotes.Show{Pool: &emotes.Pool{}, Pages: emoteHub.Clients, Send: emoteHub.Broadcast, Lookup: emotes.NewChannels().URLs}
 	mux := http.NewServeMux()
 	mux.Handle("GET /ws/emotes", emoteHub)
 	mux.Handle("GET /packs/", packs)

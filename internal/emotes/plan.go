@@ -1,12 +1,15 @@
 package emotes
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"slices"
 	"strings"
 
+	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/internal/wire"
 )
 
@@ -40,6 +43,10 @@ type Request struct {
 	Count int `json:"count"`
 	// Text is what Spell writes; the others ignore it.
 	Text string `json:"text"`
+	// Channel is a raider's Twitch channel id, and Login their login. Rain
+	// falls in their emotes when it has them; the others ignore it.
+	Channel string `json:"channel"`
+	Login   string `json:"login"`
 }
 
 // Plan turns a request into what the page draws. It scales with the log of
@@ -92,6 +99,9 @@ type Show struct {
 	Pool  *Pool
 	Pages func() int         // how many pages are connected
 	Send  func(wire.Command) // to all of them
+	// Lookup finds the emotes a Twitch channel has added, by its id. nil
+	// means don't.
+	Lookup func(ctx context.Context, channel string) []string
 }
 
 // Fire plans an effect and sends it. An empty pool is fine: the page has
@@ -104,7 +114,35 @@ func (s *Show) Fire(r Request) error {
 	if s.Pages() == 0 {
 		return ErrNoPage
 	}
-	b.URLs = slices.Clip(s.Pool.URLs(maxURLs))
-	s.Send(wire.Command{Type: wire.TypeEmotes, Burst: &b})
+	send := func(urls []string) {
+		b.URLs = slices.Clip(urls)
+		s.Send(wire.Command{Type: wire.TypeEmotes, Burst: &b})
+	}
+	if r.Preset == Rain && (r.Channel != "" || r.Login != "") {
+		// Finding the raider's emotes takes a moment, and whoever asked for the
+		// effect shouldn't wait for it.
+		go func() { send(s.raid(r)) }()
+		return nil
+	}
+	send(s.Pool.URLs(maxURLs))
 	return nil
+}
+
+// raid picks the emotes for a raid: ones the raider's channel has added, else
+// ones the raider has used in this chat, else everyone's.
+func (s *Show) raid(r Request) []string {
+	if s.Lookup != nil && r.Channel != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), lookupBudget)
+		defer cancel()
+		if urls := slices.Clone(s.Lookup(ctx, r.Channel)); len(urls) > 0 {
+			rand.Shuffle(len(urls), func(i, j int) { urls[i], urls[j] = urls[j], urls[i] })
+			return urls[:min(len(urls), maxURLs)]
+		}
+	}
+	// Chat through Chatwright is keyed by login, other chat by id.
+	if urls := s.Pool.From(maxURLs,
+		source.NewViewerID("twitch", r.Channel), source.NewViewerID("twitch", strings.ToLower(r.Login))); len(urls) > 0 {
+		return urls
+	}
+	return s.Pool.URLs(maxURLs)
 }
