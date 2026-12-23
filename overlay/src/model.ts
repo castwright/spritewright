@@ -122,6 +122,7 @@ export function apply(scene: Scene, cmd: Command): void {
       scene.avatars.set(cmd.avatar.id, fromWire(cmd.avatar));
       return;
     case "emotes": // the /emotes page's
+    case "emotes_drop":
       return;
   }
   const a = scene.avatars.get(cmd.id);

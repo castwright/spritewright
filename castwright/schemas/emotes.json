@@ -7,7 +7,7 @@
       "type": "number",
       "minimum": 0,
       "default": 1,
-      "description": "How big the moment was: subs, bits or raiders. More means more emotes, bigger and for longer."
+      "description": "How big the moment was: subs, bits or raiders. More means more and bigger emotes, and most effects last longer."
     },
     "tier": {
       "type": "string",

@@ -39,6 +39,10 @@ func TestChatwrightFeed(t *testing.T) {
 	}
 
 	evs := got.all()
+	if len(evs) == 0 || evs[0].Kind != KindConnected {
+		t.Fatalf("events = %+v, want connected first", evs)
+	}
+	evs = evs[1:]
 	want := []struct {
 		kind   Kind
 		viewer ViewerID
@@ -48,6 +52,7 @@ func TestChatwrightFeed(t *testing.T) {
 		{KindChat, "youtube:UCrich", "highlight"},
 		{KindChat, "twitch:examplesub", "system"},
 		{KindDelete, "twitch:", ""}, // tw:old, learned from hello's history
+		{KindDelete, ":", ""},       // tw:never-seen: from longer ago than the history
 		{KindDeleteUser, "youtube:UCrich", ""},
 		{KindClear, "twitch:", ""},
 		{KindClear, ":", ""},
@@ -60,8 +65,8 @@ func TestChatwrightFeed(t *testing.T) {
 			t.Errorf("event %d = %s %s %q, want %s %s %q", i, evs[i].Kind, evs[i].Viewer(), evs[i].ChatKind, w.kind, w.viewer, w.chat)
 		}
 	}
-	if evs[3].MessageID != "tw:old" {
-		t.Errorf("delete = %+v, want tw:old", evs[3])
+	if evs[3].MessageID != "tw:old" || evs[4].MessageID != "tw:never-seen" {
+		t.Errorf("deletes = %+v, want tw:old and tw:never-seen", evs[3:5])
 	}
 	u := evs[0].User
 	if u.Display != "Solder_Fumes" || u.Login != "solder_fumes" || u.Color != "#1E90FF" ||

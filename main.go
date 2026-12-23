@@ -178,7 +178,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 				logf("saving viewer: %v", err)
 			}
 		}
-		show.Pool.Handle(e)
+		show.Handle(e, time.Now())
 		show.Chat(e, time.Now())
 		events.Publish(e)
 	}

@@ -94,6 +94,7 @@ func (c *Chatwright) session(ctx context.Context, emit func(Event)) (greeted boo
 				if m.hello(data.Bytes()) {
 					if !greeted {
 						c.logf("chatwright: connected to %s", c.URL)
+						emit(Event{Kind: KindConnected, At: time.Now()})
 					}
 					greeted = true
 				} else {
@@ -232,8 +233,9 @@ func (m *feedMapper) mapFrame(raw []byte) []Event {
 			return []Event{ev}
 		}
 	case "remove":
-		if p := m.recent[f.ID]; p != "" {
-			return []Event{{Kind: KindDelete, Platform: p, MessageID: f.ID, At: now}}
+		// One from before this connection, or long ago, has no platform here.
+		if f.ID != "" {
+			return []Event{{Kind: KindDelete, Platform: m.recent[f.ID], MessageID: f.ID, At: now}}
 		}
 	case "removeAuthor":
 		if p := m.sources[f.Source]; p != "" && f.Key != "" {

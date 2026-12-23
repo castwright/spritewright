@@ -105,9 +105,47 @@ type Show struct {
 	// means don't.
 	Lookup func(ctx context.Context, channel string) []string
 
-	mu   sync.Mutex
-	chat ChatConfig
-	last time.Time // the last burst chat set off
+	// mu also keeps sends in order: a burst never follows the command that
+	// takes its emotes away.
+	mu    sync.Mutex
+	chat  ChatConfig
+	last  time.Time // the last burst chat set off
+	raids []*raid
+}
+
+// raid is a rain that's looking for its emotes, or was sent lately.
+type raid struct {
+	viewers []source.ViewerID // the raider: by id, and by login
+	banned  bool
+	urls    []string  // their channel's emotes, once sent
+	until   time.Time // when the rain is over; zero while looking
+}
+
+// rainFor is longer than the longest rain stays up.
+const rainFor = 30 * time.Second
+
+// Handle keeps up with chat and its moderation. What a moderator removes
+// leaves the pool, and any effect that's playing. It's meant for every event.
+func (s *Show) Handle(e source.Event, now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	gone := s.Pool.Handle(e)
+	if e.Kind == source.KindClear && e.Platform == "" {
+		s.Send(wire.Command{Type: wire.TypeEmotesDrop})
+		return
+	}
+	s.raids = slices.DeleteFunc(s.raids, func(r *raid) bool { return !r.until.IsZero() && now.After(r.until) })
+	if e.Kind == source.KindDeleteUser {
+		for _, r := range s.raids {
+			if slices.Contains(r.viewers, e.Viewer()) {
+				r.banned = true
+				gone = append(gone, r.urls...)
+			}
+		}
+	}
+	if len(gone) > 0 {
+		s.Send(wire.Command{Type: wire.TypeEmotesDrop, URLs: gone})
+	}
 }
 
 // Fire plans an effect and sends it. An empty pool is fine: the page has
@@ -120,35 +158,56 @@ func (s *Show) Fire(r Request) error {
 	if s.Pages() == 0 {
 		return ErrNoPage
 	}
-	send := func(urls []string) {
-		b.URLs = slices.Clip(urls)
-		s.Send(wire.Command{Type: wire.TypeEmotes, Burst: &b})
-	}
 	if r.Preset == Rain && (r.Channel != "" || r.Login != "") {
 		// Finding the raider's emotes takes a moment, and whoever asked for the
 		// effect shouldn't wait for it.
-		go func() { send(s.raid(r)) }()
+		go s.raid(r, b)
 		return nil
 	}
-	send(s.Pool.URLs(maxURLs))
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.send(b, s.Pool.URLs(maxURLs))
 	return nil
 }
 
-// raid picks the emotes for a raid: ones the raider's channel has added, else
-// ones the raider has used in this chat, else everyone's.
-func (s *Show) raid(r Request) []string {
+func (s *Show) send(b wire.EmoteBurst, urls []string) {
+	b.URLs = slices.Clip(urls)
+	s.Send(wire.Command{Type: wire.TypeEmotes, Burst: &b})
+}
+
+// raid sends a raid's rain in the emotes the raider's channel has added, else
+// ones the raider has used in this chat, else everyone's. A raider who's
+// banned before it's ready gets everyone's.
+func (s *Show) raid(r Request, b wire.EmoteBurst) {
+	// Chat through Chatwright is keyed by login, other chat by id.
+	this := &raid{viewers: []source.ViewerID{
+		source.NewViewerID("twitch", r.Channel), source.NewViewerID("twitch", strings.ToLower(r.Login)),
+	}}
+	s.mu.Lock()
+	s.raids = append(s.raids, this)
+	s.mu.Unlock()
+
+	var urls []string
 	if s.Lookup != nil && r.Channel != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), lookupBudget)
 		defer cancel()
-		if urls := slices.Clone(s.Lookup(ctx, r.Channel)); len(urls) > 0 {
-			rand.Shuffle(len(urls), func(i, j int) { urls[i], urls[j] = urls[j], urls[i] })
-			return urls[:min(len(urls), maxURLs)]
-		}
+		urls = slices.Clone(s.Lookup(ctx, r.Channel))
+		rand.Shuffle(len(urls), func(i, j int) { urls[i], urls[j] = urls[j], urls[i] })
+		urls = urls[:min(len(urls), maxURLs)]
 	}
-	// Chat through Chatwright is keyed by login, other chat by id.
-	if urls := s.Pool.From(maxURLs,
-		source.NewViewerID("twitch", r.Channel), source.NewViewerID("twitch", strings.ToLower(r.Login))); len(urls) > 0 {
-		return urls
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	this.until = time.Now().Add(rainFor)
+	if this.banned {
+		urls = nil
 	}
-	return s.Pool.URLs(maxURLs)
+	this.urls = urls
+	if len(urls) == 0 {
+		urls = s.Pool.From(maxURLs, this.viewers...)
+	}
+	if len(urls) == 0 {
+		urls = s.Pool.URLs(maxURLs)
+	}
+	s.send(b, urls)
 }

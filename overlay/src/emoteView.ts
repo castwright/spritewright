@@ -2,6 +2,7 @@
 
 import { Container, Graphics, Sprite, Texture, type Application } from "pixi.js";
 import { STAGE_WIDTH, launch, pose, prune, type Flyer } from "./emoteModel";
+import { EmoteImages } from "./emoteImages";
 import { emoteTexture } from "./emoteTexture";
 import type { EmoteBurst } from "./wire";
 
@@ -10,7 +11,7 @@ const LOAD_WAIT = 800;
 
 export class EmoteView {
   private flyers: Flyer[] = [];
-  private readonly textures = new WeakMap<EmoteBurst, Texture[]>();
+  private readonly playing = new Map<EmoteBurst, { images: EmoteImages<Texture>; until: number }>();
   private readonly sprites: Sprite[] = [];
   private readonly layer = new Container();
   private readonly shapes: Texture[];
@@ -29,13 +30,21 @@ export class EmoteView {
 
   /** play starts a burst once its emotes have loaded, or without the slow ones. */
   async play(burst: EmoteBurst): Promise<void> {
-    const ready: Texture[] = [];
-    this.textures.set(burst, ready);
-    const loads = (burst.urls ?? []).map((u) => emoteTexture(u).then((t) => t && ready.push(t)));
+    const images = new EmoteImages<Texture>();
+    const playing = { images, until: Infinity };
+    this.playing.set(burst, playing);
+    const loads = (burst.urls ?? []).map((u) => emoteTexture(u).then((t) => t && images.add(u, t)));
     await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, LOAD_WAIT))]);
     const now = this.now();
     this.flyers = prune(this.flyers, now);
     launch(this.flyers, burst, now, this.app.screen.height / this.scale);
+    playing.until = this.flyers.reduce((end, f) => (f.burst === burst ? Math.max(end, f.born + f.life) : end), now);
+    for (const [b, p] of this.playing) if (p.until < now) this.playing.delete(b);
+  }
+
+  /** drop takes images out of whatever's playing; with no list, everything. */
+  drop(urls?: string[]): void {
+    for (const { images } of this.playing.values()) images.drop(urls);
   }
 
   sync(): void {
@@ -46,11 +55,10 @@ export class EmoteView {
     for (const f of this.flyers) {
       const p = pose(f, now);
       if (!p) continue;
+      const tex = this.playing.get(f.burst)?.images.pick(f.image, this.shapes);
+      if (!tex) continue;
       const s = this.sprites[used] ?? this.addSprite();
       used++;
-      const loaded = this.textures.get(f.burst);
-      const from = loaded?.length ? loaded : this.shapes;
-      const tex = from[f.image % from.length]!;
       if (s.texture !== tex) s.texture = tex;
       s.visible = true;
       s.position.set(p.x * k, p.y * k);
