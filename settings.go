@@ -24,14 +24,14 @@ func defaultConfigPath() string {
 // sourceFromSettings fills in what flags left empty from config.json.
 // Flags and a managed plugin's environment win, so it reports whether they
 // decided, and why, for the settings page.
-func sourceFromSettings(f sourceFlags, getenv func(string) string, s settings.Source, duplexchatFlagSet bool) (sourceFlags, string) {
+func sourceFromSettings(f sourceFlags, getenv func(string) string, s settings.Source, chatwrightFlagSet bool) (sourceFlags, string) {
 	if getenv("CASTWRIGHT_API") != "" {
 		return f, "Castwright started spritewright as a plugin, so it's the source."
 	}
-	if f.castwright != "" || duplexchatFlagSet {
+	if f.castwright != "" || chatwrightFlagSet {
 		return f, "Command-line flags set the source; the settings below apply once they're gone."
 	}
-	return sourceFlags{castwright: s.Castwright, tokenFile: s.TokenFile, duplexchat: s.Duplexchat}, ""
+	return sourceFlags{castwright: s.Castwright, tokenFile: s.TokenFile, chatwright: s.Chatwright}, ""
 }
 
 // runSources runs the current source until ctx ends or it stops on its

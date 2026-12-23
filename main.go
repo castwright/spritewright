@@ -59,7 +59,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	var sf sourceFlags
 	flags.StringVar(&sf.castwright, "castwright", "", "Castwright engine URL, to attach as a plugin (managed plugins get it from the engine)")
 	flags.StringVar(&sf.tokenFile, "castwright-token-file", "", "file holding the plugin token for -castwright")
-	flags.StringVar(&sf.duplexchat, "duplexchat", source.DefaultDuplexchatURL, "duplexchat's /events feed, used when Castwright isn't")
+	flags.StringVar(&sf.chatwright, "chatwright", source.DefaultChatwrightURL, "Chatwright's /events feed, used when Castwright isn't")
+	oldFeed := flags.String("duplexchat", "", "deprecated: use -chatwright")
 	verbose := flags.Bool("v", false, "log every event")
 	showVersion := flags.Bool("version", false, "print the version and exit")
 	if err := flags.Parse(args); err != nil {
@@ -70,13 +71,19 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return nil
 	}
 	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "spritewright: "+format+"\n", a...) }
-	duplexchatFlagSet := false
-	flags.Visit(func(f *flag.Flag) { duplexchatFlagSet = duplexchatFlagSet || f.Name == "duplexchat" })
+	set := map[string]bool{}
+	flags.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	if set["duplexchat"] {
+		logf("-duplexchat is deprecated and will go away; use -chatwright")
+		if !set["chatwright"] {
+			sf.chatwright = *oldFeed
+		}
+	}
 	conf, err := settings.Load(*configPath)
 	if err != nil {
 		logf("settings: %v; using defaults until the settings page saves new ones", err)
 	}
-	sf, sourceNote := sourceFromSettings(sf, getenv, conf.Source, duplexchatFlagSet)
+	sf, sourceNote := sourceFromSettings(sf, getenv, conf.Source, set["chatwright"] || set["duplexchat"])
 	packs, err := loadPacks(*packsDir, logf)
 	if err != nil {
 		return err
@@ -156,7 +163,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		if sourceNote != "" || s.Source == conf.Source {
 			return nil
 		}
-		next, err := pickSource(sourceFlags{castwright: s.Source.Castwright, tokenFile: s.Source.TokenFile, duplexchat: s.Source.Duplexchat}, func(string) string { return "" }, baseURL, logf)
+		next, err := pickSource(sourceFlags{castwright: s.Source.Castwright, tokenFile: s.Source.TokenFile, chatwright: s.Source.Chatwright}, func(string) string { return "" }, baseURL, logf)
 		if err != nil {
 			return err
 		}

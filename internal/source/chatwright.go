@@ -12,15 +12,15 @@ import (
 	"time"
 )
 
-// DefaultDuplexchatURL is duplexchat's feed on its default port.
-const DefaultDuplexchatURL = "http://127.0.0.1:3131/events"
+// DefaultChatwrightURL is Chatwright's feed on its default port.
+const DefaultChatwrightURL = "http://127.0.0.1:3131/events"
 
-// Duplexchat reads chat from a standalone duplexchat's /events feed
+// Chatwright reads chat from a standalone Chatwright's /events feed
 // (server-sent events). It's the source when spritewright runs next to OBS
 // without Castwright. The feed carries chat and its removals, not stream
 // events: under Castwright those come from the engine.
-type Duplexchat struct {
-	URL    string // the feed, e.g. DefaultDuplexchatURL
+type Chatwright struct {
+	URL    string // the feed, e.g. DefaultChatwrightURL
 	Client *http.Client
 	Log    func(format string, args ...any)
 
@@ -29,17 +29,17 @@ type Duplexchat struct {
 }
 
 // Name implements Source.
-func (d *Duplexchat) Name() string { return "duplexchat" }
+func (c *Chatwright) Name() string { return "chatwright" }
 
 // Run implements Source.
-func (d *Duplexchat) Run(ctx context.Context, emit func(Event)) error {
-	backoff := d.Backoff
+func (c *Chatwright) Run(ctx context.Context, emit func(Event)) error {
+	backoff := c.Backoff
 	if backoff == nil {
 		backoff = Backoff
 	}
 	attempt := 0
 	for {
-		greeted, err := d.session(ctx, emit)
+		greeted, err := c.session(ctx, emit)
 		if ctx.Err() != nil {
 			return nil
 		}
@@ -48,28 +48,28 @@ func (d *Duplexchat) Run(ctx context.Context, emit func(Event)) error {
 		}
 		wait := backoff(attempt)
 		attempt++
-		d.logf("duplexchat: %v; retrying in %s", err, wait)
+		c.logf("chatwright: %v; retrying in %s", err, wait)
 		if !sleep(ctx, wait) {
 			return nil
 		}
 	}
 }
 
-func (d *Duplexchat) logf(format string, args ...any) {
-	if d.Log != nil {
-		d.Log(format, args...)
+func (c *Chatwright) logf(format string, args ...any) {
+	if c.Log != nil {
+		c.Log(format, args...)
 	}
 }
 
 // session reads one connection to the feed until it ends. greeted reports
 // whether the feed's hello arrived.
-func (d *Duplexchat) session(ctx context.Context, emit func(Event)) (greeted bool, err error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.URL, nil)
+func (c *Chatwright) session(ctx context.Context, emit func(Event)) (greeted bool, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL, nil)
 	if err != nil {
 		return false, err
 	}
 	req.Header.Set("Accept", "text/event-stream")
-	client := d.Client
+	client := c.Client
 	if client == nil {
 		client = http.DefaultClient
 	}
@@ -93,7 +93,7 @@ func (d *Duplexchat) session(ctx context.Context, emit func(Event)) (greeted boo
 			if data.Len() > 0 {
 				if m.hello(data.Bytes()) {
 					if !greeted {
-						d.logf("duplexchat: connected to %s", d.URL)
+						c.logf("chatwright: connected to %s", c.URL)
 					}
 					greeted = true
 				} else {
@@ -117,7 +117,7 @@ func (d *Duplexchat) session(ctx context.Context, emit func(Event)) (greeted boo
 	return greeted, fmt.Errorf("feed closed")
 }
 
-// feedFrame is one frame of duplexchat's feed (its hub and app.BuildMsg).
+// feedFrame is one frame of Chatwright's feed (its hub and app.BuildMsg).
 type feedFrame struct {
 	Type     string      `json:"type"`
 	ID       string      `json:"id"`
@@ -152,7 +152,7 @@ type feedSrc struct {
 	Platform string `json:"platform"`
 }
 
-// feedRoles maps duplexchat's role names to Castwright's, as duplexchat's
+// feedRoles maps Chatwright's role names to Castwright's, as Chatwright's
 // own Castwright adapter does.
 var feedRoles = map[string]string{
 	"owner": "broadcaster", "mod": "moderator", "vip": "vip", "sub": "subscriber",

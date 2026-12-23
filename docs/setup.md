@@ -1,6 +1,6 @@
 # Setting up spritewright
 
-Spritewright is one program. It reads chat from Castwright or chatwright (duplexchat), and serves the avatar overlay and its settings page on `127.0.0.1:3232`. Nothing to install alongside it — no Node, no database server.
+Spritewright is one program. It reads chat from Castwright or Chatwright, and serves the avatar overlay and its settings page on `127.0.0.1:3232`. Nothing to install alongside it — no Node, no database server.
 
 ## Get it
 
@@ -14,7 +14,7 @@ Put the folder wherever you like. Spritewright keeps its settings (`config.json`
 
 ## With OBS (standalone)
 
-You need chatwright (duplexchat) running for chat — spritewright reads its feed at `http://127.0.0.1:3131/events`.
+You need [Chatwright](https://github.com/castwright/chatwright) (duplexchat before its 2.0) running for chat — spritewright reads its feed at `http://127.0.0.1:3131/events`.
 
 1. Run `spritewright`. It prints the overlay and settings addresses.
 2. In OBS, add a **Browser** source: URL `http://127.0.0.1:3232/`, width your canvas width, height about 300. Put it along the bottom of the scene.
@@ -76,7 +76,7 @@ Run `spritewright.exe`. Windows may warn that it's from an unknown publisher; **
 | `-config` | `config.json` next to the binary | settings file |
 | `-db` | `spritewright.db` next to the binary | saved viewers |
 | `-packs` | `packs/` next to the binary | extra sprite packs |
-| `-duplexchat` | `http://127.0.0.1:3131/events` | chatwright's feed |
+| `-chatwright` | `http://127.0.0.1:3131/events` | Chatwright's feed; `-duplexchat` is the old name |
 | `-castwright`, `-castwright-token-file` | | attach to Castwright by hand |
 | `-v` | off | log every event |
 | `-version` | | print the version and exit |

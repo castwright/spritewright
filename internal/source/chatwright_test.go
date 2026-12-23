@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-func TestDuplexchatFeed(t *testing.T) {
-	feed, err := os.ReadFile("testdata/duplexchat-feed.sse")
+func TestChatwrightFeed(t *testing.T) {
+	feed, err := os.ReadFile("testdata/chatwright-feed.sse")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestDuplexchatFeed(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var got collector
-	d := &Duplexchat{URL: srv.URL + "/events", Backoff: func(int) time.Duration {
+	d := &Chatwright{URL: srv.URL + "/events", Backoff: func(int) time.Duration {
 		cancel() // the feed ended once; that's the whole fixture
 		return time.Millisecond
 	}}
@@ -82,7 +82,7 @@ func TestDuplexchatFeed(t *testing.T) {
 	}
 }
 
-func TestDuplexchatRetriesWhenDown(t *testing.T) {
+func TestChatwrightRetriesWhenDown(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "nope", http.StatusServiceUnavailable)
 	}))
@@ -90,7 +90,7 @@ func TestDuplexchatRetriesWhenDown(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	var waits []int
-	d := &Duplexchat{URL: srv.URL, Backoff: func(a int) time.Duration {
+	d := &Chatwright{URL: srv.URL, Backoff: func(a int) time.Duration {
 		waits = append(waits, a)
 		if len(waits) == 3 {
 			cancel()

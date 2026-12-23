@@ -70,7 +70,7 @@ Under Castwright, stream events land on the avatars too:
 - **A raid** walks the raider in from the left with up to 8 of their viewers behind them. The party has no name tags and leaves after two minutes; the raider stays like anyone who chatted.
 - **Channel-point redemptions** do whatever their reward title is mapped to: `jump`, `attack`, or an effect by name. Nothing is mapped out of the box; the settings page is where you do it.
 
-Effects are data, not code: each is a particle burst (how many, colours, shape, size, speed, gravity, lifetime) the server sends with the event, so new ones and changes don't need a new overlay. Standalone with duplexchat there are no stream events — duplexchat's feed carries chat only.
+Effects are data, not code: each is a particle burst (how many, colours, shape, size, speed, gravity, lifetime) the server sends with the event, so new ones and changes don't need a new overlay. Standalone with Chatwright there are no stream events — Chatwright's feed carries chat only.
 
 ## Saved viewers
 
@@ -88,9 +88,9 @@ Import merges: choices in the file win, and each viewer keeps their earliest fir
 Spritewright doesn't talk to Twitch or YouTube itself. It reads chat and stream events from one of two places:
 
 - **Castwright** — as a plugin. Managed by the engine, it gets the engine's address and token from the environment. Attached by hand, pass `-castwright http://127.0.0.1:4466 -castwright-token-file <file>`.
-- **duplexchat** — standalone, next to OBS. It reads duplexchat's feed at `http://127.0.0.1:3131/events`; `-duplexchat` points it somewhere else.
+- **[Chatwright](https://github.com/castwright/chatwright)** (duplexchat before its 2.0) — standalone, next to OBS. It reads Chatwright's feed at `http://127.0.0.1:3131/events`; `-chatwright` points it somewhere else. The old `-duplexchat` flag still works for now and says it's deprecated.
 
-Castwright wins when both are around: under Castwright, duplexchat is the chat client and its chat already comes through the engine, so reading both would double every message.
+Castwright wins when both are around: under Castwright, Chatwright is the chat client and its chat already comes through the engine, so reading both would double every message.
 
 A viewer is `platform + user id`, never a display name. `-v` logs every event as it arrives.
 ## Sprite packs
