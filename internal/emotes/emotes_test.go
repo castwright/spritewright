@@ -1,6 +1,7 @@
 package emotes
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -152,5 +153,53 @@ func TestFire(t *testing.T) {
 	}
 	if err := s.Fire(Request{Preset: "nuke"}); err == nil || len(sent) != 1 {
 		t.Fatalf("bad preset: %v, sent %d", err, len(sent))
+	}
+}
+
+func TestRaidRainPicksTheRaidersEmotes(t *testing.T) {
+	sent := make(chan []string, 1)
+	var asked string
+	var theirs []string
+	s := &Show{
+		Pool: &Pool{}, Pages: func() int { return 1 },
+		Send:   func(c wire.Command) { sent <- c.Burst.URLs },
+		Lookup: func(_ context.Context, id string) []string { asked = id; return theirs },
+	}
+	s.Pool.Handle(chat("twitch", "solder_fumes", "1", "raider"))
+	s.Pool.Handle(chat("twitch", "someone", "2", "chat"))
+	fire := func(r Request) []string {
+		t.Helper()
+		asked = ""
+		if err := s.Fire(r); err != nil {
+			t.Fatal(err)
+		}
+		return <-sent
+	}
+
+	raid := Request{Preset: Rain, Count: 12, Channel: "41245072", Login: "Solder_Fumes"}
+	theirs = []string{"channel"}
+	if got := fire(raid); !slices.Equal(got, theirs) || asked != "41245072" {
+		t.Errorf("channel emotes: got %v, asked for %q", got, asked)
+	}
+	theirs = nil
+	if got := fire(raid); !slices.Equal(got, []string{"raider"}) {
+		t.Errorf("no channel emotes: got %v, want the raider's own", got)
+	}
+	raid.Login = "quiet"
+	if got := fire(raid); !slices.Equal(got, []string{"chat", "raider"}) {
+		t.Errorf("raider never chatted: got %v, want everyone's", got)
+	}
+	theirs = make([]string, 500)
+	for i := range theirs {
+		theirs[i] = fmt.Sprint(i)
+	}
+	if got := fire(raid); len(got) != maxURLs || theirs[0] != "0" || theirs[499] != "499" {
+		t.Errorf("a big set: got %d emotes, or the remembered set was shuffled", len(got))
+	}
+	// Nobody is asked about a channel unless it's rain with one.
+	for _, r := range []Request{{Preset: Rain}, {Preset: Explode, Channel: "41245072"}} {
+		if fire(r); asked != "" {
+			t.Errorf("%+v looked a channel up", r)
+		}
 	}
 }

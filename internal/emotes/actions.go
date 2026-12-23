@@ -35,6 +35,9 @@ func (s *Show) Act(action string, params json.RawMessage) (any, error) {
 		Count float64 `json:"count"` // a number, not an int: {amount} can be 5.5
 		Tier  string  `json:"tier"`
 		Text  string  `json:"text"`
+		// For rain on a raid.
+		Channel string `json:"channel"`
+		Login   string `json:"login"`
 	}
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &p); err != nil {
@@ -42,9 +45,11 @@ func (s *Show) Act(action string, params json.RawMessage) (any, error) {
 		}
 	}
 	err := s.Fire(Request{
-		Preset: preset,
-		Count:  int(min(max(p.Count, 1), math.MaxInt32)) * tierWeight(p.Tier),
-		Text:   fit(p.Text),
+		Preset:  preset,
+		Count:   int(min(max(p.Count, 1), math.MaxInt32)) * tierWeight(p.Tier),
+		Text:    fit(p.Text),
+		Channel: p.Channel,
+		Login:   p.Login,
 	})
 	if errors.Is(err, ErrNoPage) {
 		return nil, &source.ActionError{Code: http.StatusConflict, Message: err.Error()}

@@ -56,13 +56,20 @@ func (p *Pool) Handle(e source.Event) {
 func (p *Pool) drop(gone func(use) bool) { p.uses = slices.DeleteFunc(p.uses, gone) }
 
 // URLs is up to n different emote images, the latest used first.
-func (p *Pool) URLs(n int) []string {
+func (p *Pool) URLs(n int) []string { return p.urls(n, func(use) bool { return true }) }
+
+// From is URLs for emotes these viewers sent.
+func (p *Pool) From(n int, viewers ...source.ViewerID) []string {
+	return p.urls(n, func(u use) bool { return slices.Contains(viewers, u.viewer) })
+}
+
+func (p *Pool) urls(n int, want func(use) bool) []string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	var out []string
 	for i := len(p.uses) - 1; i >= 0 && len(out) < n; i-- {
-		if u := p.uses[i].url; !slices.Contains(out, u) {
-			out = append(out, u)
+		if u := p.uses[i]; want(u) && !slices.Contains(out, u.url) {
+			out = append(out, u.url)
 		}
 	}
 	return out

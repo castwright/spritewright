@@ -38,8 +38,14 @@ func TestAct(t *testing.T) {
 	if tier3.Count <= tier1.Count {
 		t.Errorf("tier 3 throws %d, tier 1 %d", tier3.Count, tier1.Count)
 	}
-	if code, _ := act("emotes.rain", `{"channel":"41245072","login":"solder_fumes","count":12}`); code != 0 {
-		t.Errorf("raid rain = %d", code)
+	// A raid's rain is sent once the raider's emotes are found, after the answer.
+	sent := make(chan wire.Command, 1)
+	raid := &Show{Pool: &Pool{}, Pages: s.Pages, Send: func(c wire.Command) { sent <- c }}
+	if _, err := raid.Act("emotes.rain", json.RawMessage(`{"channel":"41245072","login":"solder_fumes","count":12}`)); err != nil {
+		t.Errorf("raid rain = %v", err)
+	}
+	if c := <-sent; c.Burst.Preset != Rain || c.Burst.Count <= 50 {
+		t.Errorf("raid rain sent %+v", c.Burst)
 	}
 	for _, params := range []string{"", "{}", `{"count":0}`, `{"count":5.5}`, `{"count":1e300,"tier":"3000"}`} {
 		if code, b := act("emotes.fountain", params); code != 0 || b.Count < 40 {
