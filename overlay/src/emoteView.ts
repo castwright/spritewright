@@ -67,7 +67,10 @@ export class EmoteView {
       // By the longer side, so wide emotes keep their shape.
       s.scale.set((p.size * k) / Math.max(tex.width, tex.height, 1));
     }
-    for (let i = used; i < this.sprites.length; i++) this.sprites[i]!.visible = false;
+    for (const s of this.sprites.slice(used)) {
+      s.visible = false;
+      s.texture = Texture.EMPTY; // or a spare sprite keeps an old emote in memory
+    }
   }
 
   /** How many emotes are in the air or waiting to go up. */

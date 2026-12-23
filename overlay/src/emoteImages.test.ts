@@ -8,7 +8,20 @@ it("throws what's loaded, and shapes until something has", () => {
   expect([0, 1, 2].map((n) => e.pick(n, spare))).toEqual(["heart", "star", "heart"]);
   e.add("u1", "one");
   e.add("u2", "two");
-  expect([0, 1, 2].map((n) => e.pick(n, spare))).toEqual(["one", "two", "one"]);
+  expect([4, 5, 6].map((n) => e.pick(n, spare))).toEqual(["one", "two", "one"]);
+});
+
+it("keeps an emote's picture once it's been drawn", () => {
+  const e = new EmoteImages<string>();
+  const drawn = () => [0, 1, 2, 3].map((n) => e.pick(n, spare));
+  expect(e.pick(0, spare)).toBe("heart");
+  e.add("u1", "one");
+  expect(drawn()).toEqual(["heart", "one", "one", "one"]);
+  e.add("u2", "two");
+  expect(drawn()).toEqual(["heart", "one", "one", "one"]);
+  expect(e.pick(5, spare)).toBe("two");
+  e.drop(["u1"]);
+  expect(drawn()).toEqual(["heart", null, null, null]);
 });
 
 it("drops an image without moving the others", () => {
