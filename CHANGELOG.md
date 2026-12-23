@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/castwright/spritewright/compare/v0.5.0...v0.6.0) (2026-12-23)
+
+
+### Features
+
+* **emotes:** add the /emotes page with five effect presets and test buttons ([353b395](https://github.com/castwright/spritewright/commit/353b39505e61842b7918a8f317b92f8a38e42121))
+
 ## [0.5.0](https://github.com/castwright/spritewright/compare/v0.4.1...v0.5.0) (2026-12-23)
 
 
