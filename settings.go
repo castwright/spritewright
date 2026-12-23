@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/castwright/spritewright/internal/settings"
@@ -31,7 +32,19 @@ func sourceFromSettings(f sourceFlags, getenv func(string) string, s settings.So
 	if f.castwright != "" || chatwrightFlagSet {
 		return f, "Command-line flags set the source; the settings below apply once they're gone."
 	}
-	return sourceFlags{castwright: s.Castwright, tokenFile: s.TokenFile, chatwright: s.Chatwright}, ""
+	return configSource(s), ""
+}
+
+// configSource is config.json's source as flags. No shell has been near it, so
+// a leading ~/ in the token's path is expanded here.
+func configSource(s settings.Source) sourceFlags {
+	token := s.TokenFile
+	if rest, ok := strings.CutPrefix(token, "~/"); ok {
+		if home, err := os.UserHomeDir(); err == nil {
+			token = filepath.Join(home, rest)
+		}
+	}
+	return sourceFlags{castwright: s.Castwright, tokenFile: token, chatwright: s.Chatwright}
 }
 
 // runSources runs the current source until ctx ends or it stops on its

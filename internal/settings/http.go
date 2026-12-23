@@ -21,6 +21,9 @@ import (
 type Service struct {
 	Path string // config.json
 
+	// Check says why valid settings still can't work here, such as a token file
+	// that isn't there. Settings it refuses are neither saved nor applied.
+	Check func(Settings) error
 	// Apply puts settings into effect. It's called with the lock held, after
 	// they've been validated and saved.
 	Apply func(Settings) error
@@ -108,6 +111,12 @@ func (sv *Service) put(w http.ResponseWriter, r *http.Request) {
 	}
 	sv.mu.Lock()
 	defer sv.mu.Unlock()
+	if sv.Check != nil {
+		if err := sv.Check(s); err != nil {
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"errors": []string{err.Error()}})
+			return
+		}
+	}
 	if err := Save(sv.Path, s); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"errors": []string{"saving: " + err.Error()}})
 		return
