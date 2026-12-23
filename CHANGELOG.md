@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/castwright/spritewright/compare/v0.9.0...v0.10.0) (2026-12-23)
+
+
+### Features
+
+* **heroes:** show chatters as their questwright heroes ([#50](https://github.com/castwright/spritewright/issues/50)) ([c11500b](https://github.com/castwright/spritewright/commit/c11500bbdcab21e058af08ad07fe4524d5e06b12))
+
 ## [0.9.0](https://github.com/castwright/spritewright/compare/v0.8.0...v0.9.0) (2026-12-23)
 
 
