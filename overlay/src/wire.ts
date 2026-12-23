@@ -53,6 +53,7 @@ export type Command =
   | { type: "act"; id: string; name: string }
   | { type: "effect"; id: string; name: string; effect_spec?: EffectSpec }
   | { type: "emotes"; burst: EmoteBurst } // only sent to /emotes
+  | { type: "emotes_drop"; urls?: string[] } // so is this; absent: everything
   | { type: "update"; id: string; avatar: Avatar }; // name, colour or look; keeps position and state
 
 /** parseCommand reads one message, or returns null for anything that isn't a command. */

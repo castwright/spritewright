@@ -22,7 +22,9 @@ const (
 	TypeEffect   = "effect"   // a visual effect on an avatar (stream events)
 	TypeUpdate   = "update"   // an avatar's name, colour or look changed
 
-	TypeEmotes = "emotes" // an emote effect; only ever sent to /emotes pages
+	// Only ever sent to /emotes pages.
+	TypeEmotes     = "emotes"      // an emote effect
+	TypeEmotesDrop = "emotes_drop" // a moderator removed emotes: take them out of what's playing
 )
 
 // StageWidth is the width positions are given in. The overlay scales them
@@ -70,6 +72,8 @@ type Command struct {
 
 	// emotes
 	Burst *EmoteBurst `json:"burst,omitempty"`
+	// emotes_drop: which images; absent means everything
+	URLs []string `json:"urls,omitempty"`
 }
 
 // EffectSpec is a particle burst around an avatar.

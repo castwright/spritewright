@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/internal/wire"
@@ -201,5 +202,79 @@ func TestRaidRainPicksTheRaidersEmotes(t *testing.T) {
 		if fire(r); asked != "" {
 			t.Errorf("%+v looked a channel up", r)
 		}
+	}
+}
+
+// show is a Show whose commands land in a channel.
+func show(lookup func(context.Context, string) []string) (*Show, chan wire.Command) {
+	sent := make(chan wire.Command, 8)
+	return &Show{Pool: &Pool{}, Pages: func() int { return 1 }, Send: func(c wire.Command) { sent <- c }, Lookup: lookup}, sent
+}
+
+func TestModerationReachesWhatsPlaying(t *testing.T) {
+	s, sent := show(nil)
+	now := time.Now()
+	s.Handle(chat("twitch", "bad", "1", "rude", "shared"), now)
+	s.Handle(chat("twitch", "good", "2", "shared"), now)
+	s.Handle(source.Event{Kind: source.KindDelete, Platform: "twitch", MessageID: "1"}, now)
+	if c := <-sent; c.Type != wire.TypeEmotesDrop || !slices.Equal(c.URLs, []string{"rude"}) {
+		t.Errorf("sent %+v, want only the emote nobody else used dropped", c)
+	}
+	// The feed can't name the platform of a message from before it connected.
+	s.Handle(source.Event{Kind: source.KindDelete, MessageID: "2"}, now)
+	if c := <-sent; !slices.Equal(c.URLs, []string{"shared"}) {
+		t.Errorf("sent %+v", c)
+	}
+	s.Handle(source.Event{Kind: source.KindDelete, Platform: "twitch", MessageID: "nothing"}, now)
+	s.Handle(source.Event{Kind: source.KindClear}, now)
+	if c := <-sent; c.Type != wire.TypeEmotesDrop || c.URLs != nil {
+		t.Errorf("a full clear sent %+v, want everything dropped", c)
+	}
+}
+
+func TestReconnectingEmptiesThePool(t *testing.T) {
+	s, sent := show(nil)
+	s.Handle(chat("twitch", "a", "1", "x"), time.Now())
+	s.Handle(source.Event{Kind: source.KindConnected}, time.Now())
+	if got := s.Pool.URLs(9); len(got) != 0 || len(sent) != 0 {
+		t.Errorf("pool = %v, %d commands; want both empty", got, len(sent))
+	}
+}
+
+func TestBannedRaider(t *testing.T) {
+	ban := func(id string) source.Event {
+		return source.Event{Kind: source.KindDeleteUser, Platform: "twitch", User: source.User{ID: id}}
+	}
+	raid := Request{Preset: Rain, Channel: "41245072", Login: "Solder_Fumes"}
+	asked, answer := make(chan bool), make(chan []string)
+	s, sent := show(func(context.Context, string) []string { asked <- true; return <-answer })
+	s.Handle(chat("twitch", "someone", "1", "chat"), time.Now())
+
+	fire := func() {
+		t.Helper()
+		if err := s.Fire(raid); err != nil {
+			t.Fatal(err)
+		}
+		<-asked
+	}
+	fire()
+	s.Handle(ban("solder_fumes"), time.Now()) // while it's looking
+	answer <- []string{"theirs"}
+	if c := <-sent; c.Type != wire.TypeEmotes || !slices.Equal(c.Burst.URLs, []string{"chat"}) {
+		t.Errorf("banned before the rain: sent %+v", c.Burst)
+	}
+
+	fire()
+	answer <- []string{"theirs"}
+	if c := <-sent; !slices.Equal(c.Burst.URLs, []string{"theirs"}) {
+		t.Fatalf("sent %+v", c.Burst)
+	}
+	s.Handle(ban("41245072"), time.Now()) // while it's falling
+	if c := <-sent; c.Type != wire.TypeEmotesDrop || !slices.Equal(c.URLs, []string{"theirs"}) {
+		t.Errorf("banned during the rain: sent %+v", c)
+	}
+	s.Handle(ban("41245072"), time.Now().Add(time.Hour)) // long over
+	if len(sent) != 0 {
+		t.Errorf("sent %+v for a rain that's over", <-sent)
 	}
 }

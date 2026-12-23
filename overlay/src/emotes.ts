@@ -20,6 +20,7 @@ connect({
   url: socketURL(location, "/ws/emotes"),
   onCommand: (cmd) => {
     if (cmd.type === "emotes") void view.play({ ...cmd.burst, size: cmd.burst.size * scale });
+    if (cmd.type === "emotes_drop") view.drop(cmd.urls);
   },
 });
 

@@ -44,15 +44,11 @@ func (s *Show) Chat(e source.Event, now time.Time) {
 		return
 	}
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	ready := s.chat.On && (s.last.IsZero() || now.Sub(s.last) >= s.chat.Cooldown) && (s.chat.Ignore == nil || !s.chat.Ignore(e))
-	if ready {
-		s.last = now
-	}
-	s.mu.Unlock()
 	if !ready {
 		return
 	}
-	s.Send(wire.Command{Type: wire.TypeEmotes, Burst: &wire.EmoteBurst{
-		Preset: Fountain, URLs: urls, Count: min(4+2*n, 16), Size: 48, SpreadMillis: 600,
-	}})
+	s.last = now
+	s.send(wire.EmoteBurst{Preset: Fountain, Count: min(4+2*n, 16), Size: 48, SpreadMillis: 600}, urls)
 }

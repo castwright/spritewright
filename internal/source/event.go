@@ -18,6 +18,7 @@ const (
 	KindDeleteUser Kind = "delete_user" // a ban or timeout: everything from one user
 	KindClear      Kind = "clear"       // chat cleared, on one platform or all
 	KindStream     Kind = "stream"      // a follow, sub, raid, …: see Stream
+	KindConnected  Kind = "connected"   // the source is (back) on: anything before it may have been missed
 )
 
 // Event is one thing that happened in chat or on the stream, from either

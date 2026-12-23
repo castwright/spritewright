@@ -101,3 +101,36 @@ func TestChannelEmotesOddAnswers(t *testing.T) {
 		}
 	}
 }
+
+// Two raids at once: the same channel shares one lookup, cut short or not,
+// and another channel doesn't wait for it.
+func TestChannelLookupsDontBlockEachOther(t *testing.T) {
+	started, release := make(chan bool), make(chan bool)
+	c, hits := services(t, func(_ http.ResponseWriter, r *http.Request) {
+		started <- true
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	})
+	got := make(chan []string, 2)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		got <- c.URLs(ctx, "41245072")
+	}()
+	<-started
+	if other := c.URLs(context.Background(), "7"); len(other) != 0 { // unknown to all three
+		t.Errorf("another channel = %v", other)
+	}
+	go func() { got <- c.URLs(context.Background(), "41245072") }()
+	time.Sleep(20 * time.Millisecond) // let it join
+	close(release)
+	a, b := <-got, <-got
+	if len(a) != 4 || !slices.Equal(a, b) {
+		t.Errorf("got %v and %v, want the same four", a, b)
+	}
+	if n := hits.Load(); n != 2 {
+		t.Errorf("%d BTTV and FFZ requests, want 2: one lookup shared", n)
+	}
+}

@@ -33,8 +33,15 @@ type Channels struct {
 	BTTV, FFZ, SevenTV string // API roots; tests point them at a fake
 	Client             *http.Client
 
-	mu    sync.Mutex
-	known map[string]channelSet
+	mu      sync.Mutex
+	known   map[string]channelSet
+	looking map[string]*lookup
+}
+
+// lookup is one in progress; urls are there once done is closed.
+type lookup struct {
+	done chan struct{}
+	urls []string
 }
 
 type channelSet struct {
@@ -59,26 +66,35 @@ func (c *Channels) URLs(ctx context.Context, id string) []string {
 	if !twitchID.MatchString(id) {
 		return nil
 	}
-	c.mu.Lock() // a second raid from the same channel waits for the first's answer
-	defer c.mu.Unlock()
+	c.mu.Lock()
 	if s, ok := c.known[id]; ok && time.Since(s.at) < keepFor {
+		c.mu.Unlock()
 		return s.urls
 	}
-
-	loads := []func(context.Context, string) ([]string, error){c.bttv, c.ffz, c.sevenTV}
-	found := make([][]string, len(loads))
-	errs := make([]error, len(loads))
-	var wg sync.WaitGroup
-	for i, load := range loads {
-		wg.Go(func() { found[i], errs[i] = load(ctx, id) })
+	if l := c.looking[id]; l != nil { // share the answer that's on its way
+		c.mu.Unlock()
+		select {
+		case <-l.done:
+			return l.urls
+		case <-ctx.Done():
+			return nil
+		}
 	}
-	wg.Wait()
-
-	var urls []string
-	for _, f := range found {
-		urls = append(urls, f...)
+	l := &lookup{done: make(chan struct{})}
+	if c.looking == nil {
+		c.looking = map[string]*lookup{}
 	}
-	if errors.Join(errs...) == nil { // an incomplete answer isn't worth remembering
+	c.looking[id] = l
+	c.mu.Unlock()
+
+	urls, whole := c.load(ctx, id)
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.looking, id)
+	l.urls = urls
+	close(l.done)
+	if whole { // an incomplete answer isn't worth remembering
 		for k, s := range c.known {
 			if time.Since(s.at) >= keepFor {
 				delete(c.known, k)
@@ -90,6 +106,24 @@ func (c *Channels) URLs(ctx context.Context, id string) []string {
 		c.known[id] = channelSet{urls, time.Now()}
 	}
 	return urls
+}
+
+// load asks all three services. whole is false when any of them failed or
+// ran out of time.
+func (c *Channels) load(ctx context.Context, id string) (urls []string, whole bool) {
+	loads := []func(context.Context, string) ([]string, error){c.bttv, c.ffz, c.sevenTV}
+	found := make([][]string, len(loads))
+	errs := make([]error, len(loads))
+	var wg sync.WaitGroup
+	for i, load := range loads {
+		wg.Go(func() { found[i], errs[i] = load(ctx, id) })
+	}
+	wg.Wait()
+
+	for _, f := range found {
+		urls = append(urls, f...)
+	}
+	return urls, errors.Join(errs...) == nil
 }
 
 // get opens url. A channel the service doesn't know is nil, nil.

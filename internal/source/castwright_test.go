@@ -129,6 +129,10 @@ func TestCastwrightSession(t *testing.T) {
 	}
 
 	evs := got.all()
+	if len(evs) == 0 || evs[0].Kind != KindConnected {
+		t.Fatalf("events = %+v, want connected first", evs)
+	}
+	evs = evs[1:]
 	want := []struct {
 		kind   Kind
 		viewer ViewerID
@@ -344,9 +348,9 @@ func TestCastwrightAnswersActions(t *testing.T) {
 
 // Effects that weren't approved don't take the avatars down with them.
 func TestCastwrightFallsBackToAvatars(t *testing.T) {
-	eng := &fakeEngine{t: t, token: "tok", hellos: make(chan map[string]any, 2)}
+	eng := &fakeEngine{t: t, token: "tok", hellos: make(chan map[string]any, 3)}
 	eng.script = func(n int32, ctx context.Context, c *websocket.Conn) {
-		if n == 1 {
+		if n <= 2 {
 			send(ctx, c, `{"id":1,"error":{"code":409,"message":"offering actions needs `+"`actions:provide`"+`, which wasn't granted"}}`)
 			return
 		}
@@ -360,7 +364,38 @@ func TestCastwrightFallsBackToAvatars(t *testing.T) {
 	cw := &Castwright{
 		API: srv.URL, Token: "tok", BaseURL: "http://127.0.0.1:3232", Actions: []string{"emotes.rain"},
 		Act:     func(string, json.RawMessage) (any, error) { return nil, nil },
-		Backoff: func(int) time.Duration { t.Error("should retry at once, not back off"); return 0 },
+		Backoff: func(int) time.Duration { return time.Millisecond },
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := cw.Run(ctx, func(Event) {}); !errors.Is(err, ErrShutdown) {
+		t.Fatalf("Run = %v", err)
+	}
+	<-eng.hellos
+	<-eng.hellos // the engine may just not have noticed the last connection end
+	provides, _ := json.Marshal((<-eng.hellos)["provides"])
+	if string(provides) != `{"sources":["overlay"]}` {
+		t.Errorf("third hello provides %s, want the avatars only", provides)
+	}
+}
+
+func TestCastwrightKeepsEffectsThroughAPassingConflict(t *testing.T) {
+	eng := &fakeEngine{t: t, token: "tok", hellos: make(chan map[string]any, 2)}
+	eng.script = func(n int32, ctx context.Context, c *websocket.Conn) {
+		if n == 1 {
+			send(ctx, c, `{"id":1,"error":{"code":409,"message":"already connected"}}`)
+			return
+		}
+		send(ctx, c, helloOK)
+		send(ctx, c, `{"event":"plugin.shutdown","data":{}}`)
+		_, _, _ = c.Read(ctx)
+	}
+	srv := httptest.NewServer(eng)
+	defer srv.Close()
+	cw := &Castwright{
+		API: srv.URL, Token: "tok", BaseURL: "http://127.0.0.1:3232", Actions: []string{"emotes.rain"},
+		Act:     func(string, json.RawMessage) (any, error) { return nil, nil },
+		Backoff: func(int) time.Duration { return time.Millisecond },
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -369,7 +404,7 @@ func TestCastwrightFallsBackToAvatars(t *testing.T) {
 	}
 	<-eng.hellos
 	provides, _ := json.Marshal((<-eng.hellos)["provides"])
-	if string(provides) != `{"sources":["overlay"]}` {
-		t.Errorf("second hello provides %s, want the avatars only", provides)
+	if string(provides) != `{"actions":["emotes.rain"],"sources":["overlay","emotes"]}` {
+		t.Errorf("second hello provides %s, want the effects too", provides)
 	}
 }

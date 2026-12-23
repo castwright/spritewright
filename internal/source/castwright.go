@@ -45,10 +45,6 @@ func (c *Castwright) Name() string { return "castwright" }
 
 // Run implements Source. It returns ErrShutdown when the engine says to stop.
 func (c *Castwright) Run(ctx context.Context, emit func(Event)) error {
-	backoff := c.Backoff
-	if backoff == nil {
-		backoff = Backoff
-	}
 	attempt := 0
 	for {
 		hello, err := c.session(ctx, emit)
@@ -61,13 +57,20 @@ func (c *Castwright) Run(ctx context.Context, emit func(Event)) error {
 		if hello {
 			attempt = 0 // it worked for a while; start the backoff over
 		}
-		wait := backoff(attempt)
+		wait := c.wait(attempt)
 		attempt++
 		c.logf("castwright: %v; retrying in %s", err, wait)
 		if !sleep(ctx, wait) {
 			return nil
 		}
 	}
+}
+
+func (c *Castwright) wait(attempt int) time.Duration {
+	if c.Backoff != nil {
+		return c.Backoff(attempt)
+	}
+	return Backoff(attempt)
 }
 
 func (c *Castwright) logf(format string, args ...any) {
@@ -111,10 +114,17 @@ type frame struct {
 func (c *Castwright) session(ctx context.Context, emit func(Event)) (hello bool, err error) {
 	conn, err := c.open(ctx, c.Act != nil)
 	// The engine refuses the whole hello when it offers something that wasn't
-	// approved, or that an older manifest doesn't list. Avatars shouldn't go
-	// down over the effects, so say it again without them.
-	var refused *helloRefused
-	if c.Act != nil && errors.As(err, &refused) && refused.code == http.StatusConflict {
+	// approved, or that an older manifest doesn't list. It also does while it
+	// still holds our last connection, which passes, so ask twice. Then,
+	// avatars shouldn't go down over the effects: say it without them.
+	conflict := func() bool {
+		var refused *helloRefused
+		return c.Act != nil && errors.As(err, &refused) && refused.code == http.StatusConflict
+	}
+	if conflict() && sleep(ctx, c.wait(0)) {
+		conn, err = c.open(ctx, true)
+	}
+	if conflict() {
 		if plain, plainErr := c.open(ctx, false); plainErr == nil {
 			c.logf("castwright: emote effects are off, avatars still work: %v", err)
 			conn, err = plain, nil
@@ -125,6 +135,7 @@ func (c *Castwright) session(ctx context.Context, emit func(Event)) (hello bool,
 	}
 	defer func() { _ = conn.CloseNow() }()
 	c.logf("castwright: connected to %s", c.API)
+	emit(Event{Kind: KindConnected, At: time.Now()})
 
 	for {
 		_, b, err := conn.Read(ctx)
