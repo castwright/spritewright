@@ -20,6 +20,8 @@ You need [Chatwright](https://github.com/castwright/chatwright) (duplexchat befo
 2. In OBS, add a **Browser** source: URL `http://127.0.0.1:3232/`, width your canvas width, height about 300. Put it along the bottom of the scene.
 3. Open `http://127.0.0.1:3232/settings`, press **Chat line** under *Try it*, and watch a test viewer walk on.
 
+For emote effects, add a second **Browser** source: URL `http://127.0.0.1:3232/emotes`, your canvas width and height, at the top of the scene. The buttons under *Try the emote effects* on the settings page set them off.
+
 Standalone, avatars come from chat only. Follows, subs and raids need Castwright.
 
 ## With Castwright

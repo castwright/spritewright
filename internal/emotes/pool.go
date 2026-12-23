@@ -1,0 +1,90 @@
+// Package emotes is the emote effects behind the /emotes page: which emotes
+// to throw (Pool), how many, how big and for how long (Plan), and sending
+// that to the page (Show). The page does the drawing.
+package emotes
+
+import (
+	"regexp"
+	"slices"
+	"sync"
+
+	"github.com/castwright/spritewright/internal/source"
+)
+
+// poolSize is how many emote uses the pool remembers.
+const poolSize = 300
+
+// Pool is the emotes seen in chat lately. Moderation empties it the same way
+// it empties chat: a deleted message's emotes don't come back in an effect.
+type Pool struct {
+	mu   sync.Mutex
+	uses []use // oldest first
+}
+
+type use struct {
+	platform, message string
+	viewer            source.ViewerID
+	url               string
+}
+
+// Handle takes note of a chat or moderation event; others do nothing.
+func (p *Pool) Handle(e source.Event) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	switch e.Kind {
+	case source.KindChat:
+		seen := map[string]bool{}
+		for _, part := range e.Parts {
+			if part.Type != "emote" || part.URL == "" || seen[part.URL] {
+				continue // one message full of one emote counts once
+			}
+			seen[part.URL] = true
+			p.uses = append(p.uses, use{e.Platform, e.MessageID, e.Viewer(), larger(part.URL)})
+		}
+		if over := len(p.uses) - poolSize; over > 0 {
+			p.uses = slices.Delete(p.uses, 0, over)
+		}
+	case source.KindDelete:
+		p.drop(func(u use) bool { return u.platform == e.Platform && u.message == e.MessageID })
+	case source.KindDeleteUser:
+		p.drop(func(u use) bool { return u.viewer == e.Viewer() })
+	case source.KindClear:
+		p.drop(func(u use) bool { return e.Platform == "" || u.platform == e.Platform })
+	}
+}
+
+func (p *Pool) drop(gone func(use) bool) { p.uses = slices.DeleteFunc(p.uses, gone) }
+
+// URLs is up to n different emote images, the latest used first.
+func (p *Pool) URLs(n int) []string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var out []string
+	for i := len(p.uses) - 1; i >= 0 && len(out) < n; i-- {
+		if u := p.uses[i].url; !slices.Contains(out, u) {
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
+// Chat asks for emotes at chat size, 28 to 56 px, which blurs across a whole
+// canvas. These hosts keep every emote at a larger size under the same name.
+// FFZ doesn't promise one, so its URLs stay as they are.
+var sizes = []struct {
+	url  *regexp.Regexp
+	with string
+}{
+	{regexp.MustCompile(`^(https://static-cdn\.jtvnw\.net/emoticons/v2/.+/)[12]\.0$`), "${1}3.0"},
+	{regexp.MustCompile(`^(https://cdn\.betterttv\.net/emote/[^/]+/)[12]x(\.\w+)?$`), "${1}3x${2}"},
+	{regexp.MustCompile(`^(https://cdn\.7tv\.app/emote/[^/]+/)[123]x(\.\w+)?$`), "${1}4x${2}"},
+}
+
+func larger(url string) string {
+	for _, s := range sizes {
+		if s.url.MatchString(url) {
+			return s.url.ReplaceAllString(url, s.with)
+		}
+	}
+	return url
+}

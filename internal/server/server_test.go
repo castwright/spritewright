@@ -30,6 +30,7 @@ func TestHealthz(t *testing.T) {
 func TestServesOverlayPage(t *testing.T) {
 	pages := fstest.MapFS{
 		"index.html":    {Data: []byte("<!doctype html><title>overlay</title>")},
+		"emotes.html":   {Data: []byte("<!doctype html><title>emotes</title>")},
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	}
 	h := New(pages, nil)
@@ -37,6 +38,10 @@ func TestServesOverlayPage(t *testing.T) {
 	code, body := get(t, h, "/")
 	if code != http.StatusOK || !strings.Contains(body, "<title>overlay</title>") {
 		t.Fatalf("/: got %d %q", code, body)
+	}
+	code, body = get(t, h, "/emotes")
+	if code != http.StatusOK || !strings.Contains(body, "<title>emotes</title>") {
+		t.Fatalf("/emotes: got %d %q", code, body)
 	}
 	code, body = get(t, h, "/assets/app.js")
 	if code != http.StatusOK || body != "console.log(1)" {

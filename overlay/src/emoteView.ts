@@ -1,0 +1,93 @@
+// Draws flyers with PixiJS: one sprite each, reused from frame to frame.
+
+import { Container, Graphics, Sprite, Texture, type Application } from "pixi.js";
+import { STAGE_WIDTH, launch, pose, prune, type Flyer } from "./emoteModel";
+import { emoteTexture } from "./emoteTexture";
+import type { EmoteBurst } from "./wire";
+
+/** How long an effect waits for its images before starting without them. */
+const LOAD_WAIT = 800;
+
+export class EmoteView {
+  private flyers: Flyer[] = [];
+  private readonly textures = new WeakMap<EmoteBurst, Texture[]>();
+  private readonly sprites: Sprite[] = [];
+  private readonly layer = new Container();
+  private readonly shapes: Texture[];
+
+  constructor(
+    private readonly app: Application,
+    private readonly now: () => number = () => performance.now(),
+  ) {
+    app.stage.addChild(this.layer);
+    this.shapes = drawShapes(app);
+  }
+
+  private get scale(): number {
+    return this.app.screen.width / STAGE_WIDTH;
+  }
+
+  /** play starts a burst once its emotes have loaded, or without the slow ones. */
+  async play(burst: EmoteBurst): Promise<void> {
+    const ready: Texture[] = [];
+    this.textures.set(burst, ready);
+    const loads = (burst.urls ?? []).map((u) => emoteTexture(u).then((t) => t && ready.push(t)));
+    await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, LOAD_WAIT))]);
+    const now = this.now();
+    this.flyers = prune(this.flyers, now);
+    launch(this.flyers, burst, now, this.app.screen.height / this.scale);
+  }
+
+  sync(): void {
+    const now = this.now();
+    const k = this.scale;
+    this.flyers = prune(this.flyers, now);
+    let used = 0;
+    for (const f of this.flyers) {
+      const p = pose(f, now);
+      if (!p) continue;
+      const s = this.sprites[used] ?? this.addSprite();
+      used++;
+      const loaded = this.textures.get(f.burst);
+      const from = loaded?.length ? loaded : this.shapes;
+      const tex = from[f.image % from.length]!;
+      if (s.texture !== tex) s.texture = tex;
+      s.visible = true;
+      s.position.set(p.x * k, p.y * k);
+      s.rotation = p.angle;
+      s.alpha = p.alpha;
+      // By the longer side, so wide emotes keep their shape.
+      s.scale.set((p.size * k) / Math.max(tex.width, tex.height, 1));
+    }
+    for (let i = used; i < this.sprites.length; i++) this.sprites[i]!.visible = false;
+  }
+
+  /** How many emotes are in the air or waiting to go up. */
+  get count(): number {
+    return this.flyers.length;
+  }
+
+  private addSprite(): Sprite {
+    const s = new Sprite(Texture.EMPTY);
+    s.anchor.set(0.5);
+    this.sprites.push(s);
+    this.layer.addChild(s);
+    return s;
+  }
+}
+
+/** drawShapes makes what's thrown before chat has used an emote. */
+function drawShapes(app: Application): Texture[] {
+  const line = { color: 0xffffff, width: 6, join: "round" } as const;
+  const heart = new Graphics().moveTo(64, 112).bezierCurveTo(-20, 56, 20, 0, 64, 36).bezierCurveTo(108, 0, 148, 56, 64, 112);
+  return [
+    heart.fill(0xff4f79).stroke(line),
+    new Graphics().star(64, 64, 5, 58, 28).fill(0xffc93c).stroke(line),
+    new Graphics().poly([64, 6, 112, 64, 64, 122, 16, 64]).fill(0x3cc8ff).stroke(line),
+    new Graphics().circle(64, 64, 52).fill(0x9b6bff).stroke(line),
+  ].map((g) => {
+    const t = app.renderer.generateTexture({ target: g, antialias: true });
+    g.destroy();
+    return t;
+  });
+}

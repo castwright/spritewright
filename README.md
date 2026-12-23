@@ -50,6 +50,20 @@ The URL takes a few options:
 
 So `http://127.0.0.1:3232/?scale=4&ground=40` draws bigger avatars standing a little higher.
 
+## Emote effects
+
+A second page, `http://127.0.0.1:3232/emotes`, throws emotes around the whole canvas. Add it as its own browser source at your canvas size, above everything else. Five presets:
+
+- **explode** — out from the middle, all at once
+- **fountain** — up from the bottom and back down
+- **rain** — down the full width
+- **firework** — shells that climb, then burst
+- **spell** — a word or two (up to 16 characters) written in emotes
+
+Bigger moments get more emotes, larger ones and more time — 5 gifts clearly beat 1, and it tops out before 5000 bits bury the stream. The emotes are the ones chat has used since spritewright started; until there are any, it throws plain shapes. When a moderator deletes a message or bans someone, their emotes leave the pool too. Animated emotes show their first frame.
+
+For now the buttons at the bottom of the settings page are what sets them off, and the page has to be open somewhere to see it. `?scale=1.5` makes every emote half as big again (0.25–4). Don't add the source and nothing loads — it's a separate page with its own socket.
+
 ## Chat commands
 
 | Command | What it does | Cooldown |

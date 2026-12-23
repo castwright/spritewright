@@ -20,3 +20,9 @@ export function readOptions(search: string): Options {
     bubbles: flag("bubbles"),
   };
 }
+
+/** What the /emotes URL can set: ?scale=1.5 makes every emote half as big again. */
+export function readEmoteOptions(search: string): { scale: number } {
+  const v = Number(new URLSearchParams(search).get("scale") || 1);
+  return { scale: Number.isFinite(v) ? Math.min(4, Math.max(0.25, v)) : 1 };
+}

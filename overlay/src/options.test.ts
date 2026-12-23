@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readOptions } from "./options";
+import { readEmoteOptions, readOptions } from "./options";
 
 describe("readOptions", () => {
   it("has defaults", () => {
@@ -10,5 +10,11 @@ describe("readOptions", () => {
     expect(readOptions("?scale=99&ground=-5").scale).toBe(10);
     expect(readOptions("?scale=99&ground=-5").ground).toBe(0);
     expect(readOptions("?scale=abc").scale).toBe(3);
+  });
+});
+
+describe("readEmoteOptions", () => {
+  it("reads a fractional scale, within limits", () => {
+    expect(["", "?scale=1.5", "?scale=99", "?scale=0.01", "?scale=big"].map((q) => readEmoteOptions(q).scale)).toEqual([1, 1.5, 4, 0.25, 1]);
   });
 });

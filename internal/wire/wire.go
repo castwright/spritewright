@@ -1,6 +1,7 @@
-// Package wire is what the server sends the overlay over /ws: JSON
-// commands, one per WebSocket text message. The overlay's copy of these
-// types is overlay/src/wire.ts; change both together.
+// Package wire is what the server sends the overlay over /ws, and the
+// emotes page over /ws/emotes: JSON commands, one per WebSocket text
+// message. The overlay's copy of these types is overlay/src/wire.ts; change
+// both together.
 //
 // The server owns all state. The overlay draws what it's told and keeps
 // nothing it couldn't rebuild from a snapshot, which is the first command
@@ -20,6 +21,8 @@ const (
 	TypeAct      = "act"      // a one-off animation: jump, attack
 	TypeEffect   = "effect"   // a visual effect on an avatar (stream events)
 	TypeUpdate   = "update"   // an avatar's name, colour or look changed
+
+	TypeEmotes = "emotes" // an emote effect; only ever sent to /emotes pages
 )
 
 // StageWidth is the width positions are given in. The overlay scales them
@@ -64,6 +67,9 @@ type Command struct {
 	// effect: what to draw. Effects are data, not overlay code, so a
 	// streamer can change them in settings.
 	Effect *EffectSpec `json:"effect_spec,omitempty"`
+
+	// emotes
+	Burst *EmoteBurst `json:"burst,omitempty"`
 }
 
 // EffectSpec is a particle burst around an avatar.
@@ -75,6 +81,18 @@ type EffectSpec struct {
 	Speed      float64  `json:"speed"`     // initial px/s, in a random upward direction
 	Gravity    float64  `json:"gravity"`   // px/s², positive pulls down
 	LifeMillis int      `json:"life_ms"`   // how long each lasts
+}
+
+// EmoteBurst is one emote effect across the whole canvas. Sizes are for a
+// StageWidth-wide canvas, like positions.
+type EmoteBurst struct {
+	Preset       string   `json:"preset"`           // explode, fountain, rain, firework or spell
+	URLs         []string `json:"urls,omitempty"`   // the emotes to mix; absent means the page's own shapes
+	Count        int      `json:"count,omitempty"`  // how many to throw; spell's comes from its text
+	Size         int      `json:"size"`             // px
+	SpreadMillis int      `json:"spread_ms"`        // how long they keep coming; for spell, how long the word stays
+	Shells       int      `json:"shells,omitempty"` // firework: how many
+	Text         string   `json:"text,omitempty"`   // spell: A-Z, 0-9 and a little punctuation
 }
 
 // Avatar is one viewer's avatar as the overlay draws it.
