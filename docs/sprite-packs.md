@@ -1,6 +1,8 @@
 # Sprite packs
 
-A sprite pack is a folder: a `pack.json` manifest and one PNG sprite sheet per avatar. Spritewright ships with one built in (`default`) and loads more from a `packs/` folder next to the binary — one subfolder per pack, named with the pack's id (lowercase letters, digits and dashes). A folder named `default` replaces the built-in pack.
+A sprite pack is a folder: a `pack.json` manifest and one PNG sprite sheet per avatar. Spritewright ships with two built in (`default` and `questwright`) and loads more from a `packs/` folder next to the binary — one subfolder per pack, named with the pack's id (lowercase letters, digits and dashes).
+
+**To put your own avatars on stream, name the folder `default`.** It replaces the built-in pack, and that's the only one new viewers and `!avatar` draw from for now. Restart spritewright to load it.
 
 Check a pack before you share it:
 
@@ -67,6 +69,8 @@ Each has a `row`, a number of `frames`, a speed in `fps` and whether it `loop`s.
 
 Only `pack.json` and the sheets it names are served to the overlay; anything else in the folder stays put.
 
-## The built-in pack
+## The built-in packs
 
 `internal/pack/defaultpack` draws the built-in characters in code, so they're CC0 by construction and anyone can change them: edit `draw.go`, run `go generate ./internal/pack/defaultpack`, and commit the PNGs with it. A test fails if they drift apart. They're placeholders until someone who draws makes a better set — see [#14](https://github.com/castwright/spritewright/issues/14).
+
+`questwright` has a hero look for each [Questwright](https://github.com/castwright/questwright) class: bard, cleric, fighter, ranger, rogue and wizard, plus an adventurer for anything else. `!avatar` doesn't offer them, because the look means you're playing that class. Nothing puts them on screen yet; that's [#50](https://github.com/castwright/spritewright/issues/50). The art is Questwright's own CC0 placeholder set at double size.

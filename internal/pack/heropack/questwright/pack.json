@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../../schemas/pack.schema.json",
+  "format": 0,
+  "name": "Questwright heroes",
+  "author": "questwright contributors",
+  "license": "CC0-1.0",
+  "homepage": "https://github.com/castwright/questwright",
+  "frame": { "width": 32, "height": 40 },
+  "anchor": { "x": 16, "y": 39 },
+  "animations": {
+    "idle": { "row": 0, "frames": 1, "fps": 1, "loop": true },
+    "walk": { "row": 0, "frames": 4, "fps": 6, "loop": true }
+  },
+  "avatars": [
+    { "id": "adventurer", "name": "Adventurer", "sheet": "adventurer.png" },
+    { "id": "bard", "name": "Bard", "sheet": "bard.png" },
+    { "id": "cleric", "name": "Cleric", "sheet": "cleric.png" },
+    { "id": "fighter", "name": "Fighter", "sheet": "fighter.png" },
+    { "id": "ranger", "name": "Ranger", "sheet": "ranger.png" },
+    { "id": "rogue", "name": "Rogue", "sheet": "rogue.png" },
+    { "id": "wizard", "name": "Wizard", "sheet": "wizard.png" }
+  ]
+}

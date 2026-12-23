@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/pack"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
+	"github.com/castwright/spritewright/internal/pack/heropack"
 	"github.com/castwright/spritewright/internal/source"
 )
 
@@ -49,13 +51,15 @@ func defaultPacksDir() string {
 	return filepath.Join(filepath.Dir(exe), "packs")
 }
 
-// loadPacks builds the registry: the built-in default, then every pack in
-// dir (which may replace it). A missing dir is fine; a bad pack is logged
+// loadPacks builds the registry: the built-in packs, then every pack in dir
+// (which may replace them). A missing dir is fine; a bad pack is logged
 // and skipped.
 func loadPacks(dir string, logf func(string, ...any)) (*pack.Registry, error) {
 	reg := pack.NewRegistry()
-	if rep := reg.Add(pack.DefaultID, defaultpack.Files()); !rep.OK() {
-		return nil, fmt.Errorf("built-in pack: %v", rep.Problems) // a build that ships a broken pack is a bug
+	for id, files := range map[string]fs.FS{pack.DefaultID: defaultpack.Files(), heropack.ID: heropack.Files()} {
+		if rep := reg.Add(id, files); !rep.OK() {
+			return nil, fmt.Errorf("built-in pack %s: %v", id, rep.Problems) // a build that ships a broken pack is a bug
+		}
 	}
 	if _, err := os.Stat(dir); errors.Is(err, os.ErrNotExist) {
 		return reg, nil
@@ -92,7 +96,8 @@ func packChooser(reg *pack.Registry) avatars.Chooser {
 	}
 }
 
-// packChoices is what !avatar offers: the default pack's avatars.
+// packChoices is what !avatar offers: the default pack's avatars, and only
+// those. A hero look means that viewer is playing questwright.
 func packChoices(reg *pack.Registry) func() []commands.Choice {
 	return func() []commands.Choice {
 		p := reg.Get(pack.DefaultID)

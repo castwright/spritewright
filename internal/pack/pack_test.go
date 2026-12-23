@@ -15,6 +15,7 @@ import (
 
 	"github.com/castwright/spritewright/internal/pack"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
+	"github.com/castwright/spritewright/internal/pack/heropack"
 )
 
 // sheetPNG draws a sheet of cols × rows frames of w × h, every frame with
@@ -158,6 +159,15 @@ func TestDefaultPackPasses(t *testing.T) {
 	}
 	if r.Manifest.License != "CC0-1.0" || len(r.Manifest.Avatars) < 3 {
 		t.Fatalf("manifest = %+v", r.Manifest)
+	}
+}
+
+func TestHeroPackPasses(t *testing.T) {
+	r := pack.Check(heropack.Files())
+	// Warnings are expected: there's no jump, fall or attack art yet, and idle
+	// is the walk's first frame.
+	if !r.OK() || r.Manifest.License != "CC0-1.0" {
+		t.Fatalf("hero pack: %v, license %q", r.Problems, r.Manifest.License)
 	}
 }
 

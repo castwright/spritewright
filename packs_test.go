@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -10,7 +11,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/castwright/spritewright/internal/pack"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
+	"github.com/castwright/spritewright/internal/pack/heropack"
+	"github.com/castwright/spritewright/internal/source"
 )
 
 func copyDefaultPack(t *testing.T, to string) {
@@ -97,4 +101,38 @@ func TestRunServesPacks(t *testing.T) {
 	}
 	cancel()
 	<-done
+}
+
+func TestHeroLooksAreBuiltInButNotOffered(t *testing.T) {
+	reg, err := loadPacks(filepath.Join(t.TempDir(), "none"), t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	heroes := reg.Get(heropack.ID)
+	if heroes == nil {
+		t.Fatal("the questwright pack isn't loaded")
+	}
+	for _, id := range []string{"adventurer", "bard", "cleric", "fighter", "ranger", "rogue", "wizard"} {
+		if heroes.Avatar(id).ID != id {
+			t.Errorf("no look for %s", id)
+		}
+	}
+	if got := heroes.Avatar("a-class-from-later").ID; got != "adventurer" {
+		t.Errorf("an unknown class looks like %s, want adventurer", got)
+	}
+	choices := packChoices(reg)()
+	if len(choices) == 0 {
+		t.Fatal("!avatar offers nothing")
+	}
+	for _, c := range choices {
+		if c.Pack != pack.DefaultID {
+			t.Errorf("!avatar offers %s from %s", c.Sprite, c.Pack)
+		}
+	}
+	choose := packChooser(reg)
+	for i := range 200 {
+		if look := choose(source.NewViewerID("twitch", fmt.Sprint(i))); look.Pack != pack.DefaultID {
+			t.Fatalf("a new viewer got %+v", look)
+		}
+	}
 }
