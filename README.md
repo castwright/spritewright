@@ -93,8 +93,8 @@ Effects are data, not code: each is a particle burst (how many, colours, shape, 
 Spritewright remembers each viewer's `!avatar` and `!color` in `spritewright.db` next to the binary (`-db` moves it), so they come back looking the same next stream. It's SQLite, through a pure-Go driver, so there's nothing to install.
 
 ```bash
-spritewright viewers export > viewers.json     # every saved viewer, as JSON
-spritewright viewers import viewers.json       # merge them into this machine's database
+./spritewright viewers export > viewers.json     # every saved viewer, as JSON
+./spritewright viewers import viewers.json       # merge them into this machine's database
 ```
 
 Import merges: choices in the file win, and each viewer keeps their earliest first-seen and latest last-seen.
@@ -111,4 +111,4 @@ Castwright wins when both are around: under Castwright, Chatwright is the chat c
 A viewer is `platform + user id`, never a display name. `-v` logs every event as it arrives.
 ## Sprite packs
 
-Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. One ships built in; drop more into a `packs/` folder next to the binary (`-packs` moves it) and check them with `spritewright pack check <folder>`. The format is in [docs/sprite-packs.md](docs/sprite-packs.md).
+Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. One ships built in; drop more into a `packs/` folder next to the binary (`-packs` moves it) and check them with `./spritewright pack check <folder>`. The format is in [docs/sprite-packs.md](docs/sprite-packs.md).

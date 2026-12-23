@@ -4,19 +4,21 @@ Spritewright is one program. It reads chat from Castwright or Chatwright, and se
 
 ## Get it
 
-Download the archive for your machine from the [releases page](https://github.com/castwright/spritewright/releases) and unpack it. Each one has the `spritewright` binary, `castwright-plugin.toml` and its `schemas/`, the license, this guide and the sprite pack guide; Linux's also has a systemd unit. `SHA256SUMS` on the release lets you check the download:
+Download the archive for your machine from the [releases page](https://github.com/castwright/spritewright/releases) and unpack it. Each one has the `spritewright` binary, `castwright-plugin.toml` and its `schemas/`, the licenses, the README, this guide and the sprite pack guide; Linux's also has a systemd unit. `SHA256SUMS` on the release lets you check the download. On Linux, in the folder you saved both to:
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
 ```
 
-Put the folder wherever you like. Spritewright keeps its settings (`config.json`), its viewer database (`spritewright.db`) and any extra sprite packs (`packs/`) next to the binary.
+Put the folder anywhere you can write to. Spritewright keeps its settings (`config.json`), its viewer database (`spritewright.db`) and any extra sprite packs (`packs/`) next to the binary, so somewhere like `/opt` that only root can write to won't save them.
+
+**Upgrading:** a new version unpacks to a new folder. Stop spritewright, then copy `config.json`, `spritewright.db` and `packs/` across from the old one, or it starts from scratch.
 
 ## With OBS (standalone)
 
 You need [Chatwright](https://github.com/castwright/chatwright) (duplexchat before its 2.0) running for chat — spritewright reads its feed at `http://127.0.0.1:3131/events`.
 
-1. Run `spritewright`. It prints the overlay and settings addresses.
+1. Open a terminal in the unpacked folder and run `./spritewright` (`.\spritewright.exe` on Windows). It prints the overlay and settings addresses.
 2. In OBS, add a **Browser** source: URL `http://127.0.0.1:3232/`, width your canvas width, height about 300. Put it along the bottom of the scene.
 3. Open `http://127.0.0.1:3232/settings`, press **Chat line** under *Try it*, and watch a test viewer walk on.
 
@@ -28,7 +30,7 @@ Standalone, avatars come from chat only. Follows, subs and raids need Castwright
 
 Spritewright is a Castwright plugin. Castwright wins when both are around: under Castwright, chatwright's chat already comes through the engine, so spritewright reads the engine only.
 
-1. Make the plugin's folder and unpack the archive into it:
+1. Make the plugin's folder, unpack the archive, and move what's inside its `spritewright_…` folder there, so `castwright-plugin.toml` sits directly in it:
    - Linux: `~/.config/castwright/plugins/spritewright/`
    - macOS: `~/Library/Application Support/castwright/plugins/spritewright/`
    - Windows: `%APPDATA%\castwright\plugins\spritewright\`
@@ -99,7 +101,7 @@ If nothing shows, check that the **Emote effects** source is in a live scene. Th
 
 ## Linux: run it in the background
 
-The archive's `spritewright.service` is a systemd user unit:
+The archive's `spritewright.service` is a systemd user unit. Stop any copy you started by hand, then, from the unpacked folder:
 
 ```bash
 mkdir -p ~/.local/share/spritewright ~/.config/systemd/user
@@ -110,7 +112,15 @@ systemctl --user enable --now spritewright
 journalctl --user -u spritewright -f     # its log
 ```
 
-`config.json`, `spritewright.db` and `packs/` then live in `~/.local/share/spritewright`.
+`config.json`, `spritewright.db` and `packs/` then live in `~/.local/share/spritewright`. If you've already set spritewright up somewhere else, copy yours there before the `enable` line.
+
+To upgrade, stop it first — Linux won't copy over a program that's running:
+
+```bash
+systemctl --user stop spritewright
+cp spritewright ~/.local/share/spritewright/
+systemctl --user start spritewright
+```
 
 ## macOS
 
