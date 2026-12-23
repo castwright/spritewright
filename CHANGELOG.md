@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.0](https://github.com/castwright/spritewright/compare/v0.6.0...v0.7.0) (2026-12-23)
+
+
+### Features
+
+* **castwright:** offer the emote effects as plugin actions and a second source ([f0d8562](https://github.com/castwright/spritewright/commit/f0d8562d83bb575e65a81d07e43fe6b9513c3e3c))
+* **emotes:** rain the raiding channel's own emotes on a raid ([ab01aff](https://github.com/castwright/spritewright/commit/ab01affbc3a2486a6ea5df2d6cea3dad43e0c584))
+* **emotes:** rain the raiding channel's own emotes on a raid ([#13](https://github.com/castwright/spritewright/issues/13)) ([8a225e2](https://github.com/castwright/spritewright/commit/8a225e27d549c48a23e5f8ba5bb8139134fe5da9))
+
+
+### Bug Fixes
+
+* **settings:** keep the settings page up when the plugin token can't be read ([88e3e4c](https://github.com/castwright/spritewright/commit/88e3e4cc51fa0ee019f90b63e1bd04a93deb8aab))
+
 ## [0.6.0](https://github.com/castwright/spritewright/compare/v0.5.0...v0.6.0) (2026-12-23)
 
 
