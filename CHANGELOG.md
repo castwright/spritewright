@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/castwright/spritewright/compare/v0.8.0...v0.9.0) (2026-12-23)
+
+
+### Features
+
+* **packs:** add questwright's hero looks as a built-in pack ([#49](https://github.com/castwright/spritewright/issues/49)) ([1eb34ab](https://github.com/castwright/spritewright/commit/1eb34ab6dd9b0a21b2c35f706956221b0769cb72))
+
 ## [0.8.0](https://github.com/castwright/spritewright/compare/v0.7.0...v0.8.0) (2026-12-23)
 
 
