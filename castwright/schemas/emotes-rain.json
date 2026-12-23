@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Emote rain",
+  "type": "object",
+  "properties": {
+    "count": {
+      "type": "number",
+      "minimum": 0,
+      "default": 1,
+      "description": "How big the moment was: subs, bits or raiders. More means more emotes, bigger and for longer."
+    },
+    "tier": {
+      "type": "string",
+      "description": "A sub's tier, as {tier} gives it. Tier 2 counts double and Tier 3 five times."
+    },
+    "channel": {
+      "type": "string",
+      "description": "The raiding channel's id. Not used yet; the rain is chat's own emotes for now."
+    },
+    "login": {
+      "type": "string",
+      "description": "The raiding channel's login. Not used yet."
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "channel": "41245072",
+      "login": "solder_fumes",
+      "count": 12
+    }
+  ]
+}

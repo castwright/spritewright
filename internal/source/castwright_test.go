@@ -277,3 +277,99 @@ func TestCastwrightEventDrops(t *testing.T) {
 		}
 	}
 }
+
+func TestCastwrightAnswersActions(t *testing.T) {
+	var mu sync.Mutex
+	var answers []string
+	eng := &fakeEngine{t: t, token: "tok", hellos: make(chan map[string]any, 1)}
+	eng.script = func(_ int32, ctx context.Context, c *websocket.Conn) {
+		send(ctx, c, helloOK)
+		for _, data := range []string{
+			`{"call_id":"c-1","action":"emotes.rain","params":{"count":12},"timeout_ms":5000,"trigger":{"rule":"raid-rain","kind":"raid","test":false}}`,
+			`{"call_id":"c-2","action":"nope","params":{},"timeout_ms":5000}`,
+			`{"call_id":"c-3","action":"broken","params":{},"timeout_ms":5000}`,
+			`{"action":"emotes.rain"}`, // no call_id: no answer, no hang-up
+		} {
+			send(ctx, c, `{"event":"plugin.action","data":`+data+`}`)
+		}
+		for range 3 {
+			_, b, err := c.Read(ctx)
+			if err != nil {
+				t.Errorf("read: %v", err)
+				return
+			}
+			mu.Lock()
+			answers = append(answers, string(b))
+			mu.Unlock()
+		}
+		send(ctx, c, `{"event":"plugin.shutdown","data":{}}`)
+		_, _, _ = c.Read(ctx)
+	}
+	srv := httptest.NewServer(eng)
+	defer srv.Close()
+
+	cw := &Castwright{
+		API: srv.URL, Token: "tok", BaseURL: "http://127.0.0.1:3232", Actions: []string{"emotes.rain"},
+		Act: func(action string, params json.RawMessage) (any, error) {
+			switch action {
+			case "emotes.rain":
+				return map[string]any{"got": params}, nil
+			case "nope":
+				return nil, &ActionError{Code: 404, Message: "no such action"}
+			}
+			return nil, errors.New("boom")
+		},
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := cw.Run(ctx, func(Event) {}); !errors.Is(err, ErrShutdown) {
+		t.Fatalf("Run = %v", err)
+	}
+	provides, _ := json.Marshal((<-eng.hellos)["provides"])
+	if string(provides) != `{"actions":["emotes.rain"],"sources":["overlay","emotes"]}` {
+		t.Errorf("provides = %s", provides)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	for i, want := range []string{
+		`{"id":2,"method":"plugin.action.result","params":{"call_id":"c-1","result":{"got":{"count":12}}}}`,
+		`{"id":2,"method":"plugin.action.result","params":{"call_id":"c-2","error":{"code":404,"message":"no such action"}}}`,
+		`{"id":2,"method":"plugin.action.result","params":{"call_id":"c-3","error":{"code":500,"message":"boom"}}}`,
+	} {
+		if answers[i] != want {
+			t.Errorf("answer %d = %s\nwant %s", i, answers[i], want)
+		}
+	}
+}
+
+// Effects that weren't approved don't take the avatars down with them.
+func TestCastwrightFallsBackToAvatars(t *testing.T) {
+	eng := &fakeEngine{t: t, token: "tok", hellos: make(chan map[string]any, 2)}
+	eng.script = func(n int32, ctx context.Context, c *websocket.Conn) {
+		if n == 1 {
+			send(ctx, c, `{"id":1,"error":{"code":409,"message":"offering actions needs `+"`actions:provide`"+`, which wasn't granted"}}`)
+			return
+		}
+		send(ctx, c, helloOK)
+		send(ctx, c, `{"event":"plugin.shutdown","data":{}}`)
+		_, _, _ = c.Read(ctx)
+	}
+	srv := httptest.NewServer(eng)
+	defer srv.Close()
+
+	cw := &Castwright{
+		API: srv.URL, Token: "tok", BaseURL: "http://127.0.0.1:3232", Actions: []string{"emotes.rain"},
+		Act:     func(string, json.RawMessage) (any, error) { return nil, nil },
+		Backoff: func(int) time.Duration { t.Error("should retry at once, not back off"); return 0 },
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := cw.Run(ctx, func(Event) {}); !errors.Is(err, ErrShutdown) {
+		t.Fatalf("Run = %v", err)
+	}
+	<-eng.hellos
+	provides, _ := json.Marshal((<-eng.hellos)["provides"])
+	if string(provides) != `{"sources":["overlay"]}` {
+		t.Errorf("second hello provides %s, want the avatars only", provides)
+	}
+}

@@ -1,11 +1,14 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/castwright/spritewright/internal/emotes"
 	"github.com/castwright/spritewright/internal/source"
 )
 
@@ -24,13 +27,26 @@ func TestPluginManifest(t *testing.T) {
 		regexp.MustCompile(`(?m)^api = "1"$`),
 		regexp.MustCompile(`(?m)^health = "/healthz"$`),
 		regexp.MustCompile(`id = "overlay"`),
+		regexp.MustCompile(`id = "emotes"`),
 	} {
 		if !want.MatchString(m) {
 			t.Errorf("manifest lacks %s", want)
 		}
 	}
-	// Exactly the scopes it uses: chat and events in, a source out.
-	for _, scope := range []string{"chat:read", "events:read", "sources:provide"} {
+	// Every action it offers is declared, with a params schema that's there.
+	declared := regexp.MustCompile(`id = "(emotes\.[a-z]+)".*params = "(schemas/[a-z-]+\.json)"`).FindAllStringSubmatch(m, -1)
+	var ids []string
+	for _, d := range declared {
+		ids = append(ids, d[1])
+		if b, err := os.ReadFile("castwright/" + d[2]); err != nil || !json.Valid(b) {
+			t.Errorf("%s's schema %s: %v", d[1], d[2], err)
+		}
+	}
+	if !slices.Equal(ids, emotes.Actions()) {
+		t.Errorf("manifest declares %v, spritewright offers %v", ids, emotes.Actions())
+	}
+	// Exactly the scopes it uses: chat and events in, sources and actions out.
+	for _, scope := range []string{"chat:read", "events:read", "sources:provide", "actions:provide"} {
 		if !strings.Contains(m, `"`+scope+`"`) {
 			t.Errorf("manifest doesn't ask for %s", scope)
 		}

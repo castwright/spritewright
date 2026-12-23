@@ -118,3 +118,20 @@ jobs:
         run: |
           scripts/package.sh 0.0.0-ci linux amd64
           tar -tzf dist/spritewright_0.0.0-ci_linux_amd64.tar.gz | sort
+
+      # Castwright's own conformance suite, against that archive: a fake engine
+      # starts the plugin, checks its manifest and hello, and calls every action.
+      - name: Plugin conformance (linux/amd64)
+        if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
+        env:
+          VERSION: 0.1.2
+          SHA256: ee22809e0f6d93057c93c0e84df3f4c65f89209e56823de8e48cded725ca0eed
+        run: |
+          f=castwright-plugin-fake-x86_64-unknown-linux-gnu.tar.gz
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://github.com/castwright/castwright/releases/download/castwright-plugin-fake-v${VERSION}/$f"
+          echo "$SHA256  $f" | sha256sum -c
+          mkdir fake spritewright
+          tar -xzf "$f" -C fake
+          tar -xzf "$GITHUB_WORKSPACE/dist/spritewright_0.0.0-ci_linux_amd64.tar.gz" -C spritewright --strip-components=1
+          "$(find fake -name castwright-plugin-fake -type f)" spritewright
