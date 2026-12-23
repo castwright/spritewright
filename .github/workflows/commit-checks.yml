@@ -22,8 +22,10 @@ jobs:
           fetch-depth: 0
       - name: Self-test the checker
         run: scripts/check-commits_test.sh
-      - name: Test the release workflow's waiting
-        run: scripts/wait-for-run_test.sh
+      - name: Test how the release workflow starts and waits for runs
+        run: |
+          scripts/dispatch-run_test.sh
+          scripts/wait-for-run_test.sh
       - name: Check commits
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

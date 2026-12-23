@@ -29,7 +29,7 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7 # for scripts/wait-for-run.sh
+      - uses: actions/checkout@v7 # for scripts/
       - uses: googleapis/release-please-action@v5
         id: rp
         with:
@@ -83,23 +83,17 @@ jobs:
             head=$now
           done
           echo "Release PR head: $head"
-          gh workflow run ci.yml -R "$GITHUB_REPOSITORY" --ref "$BRANCH"
-          gh workflow run commit-checks.yml -R "$GITHUB_REPOSITORY" --ref "$BRANCH" -f title="$(jq -r .title <<<"$pr")"
+          run_ci=$(scripts/dispatch-run.sh ci.yml "$BRANCH")
+          run_commits=$(scripts/dispatch-run.sh commit-checks.yml "$BRANCH" title="$(jq -r .title <<<"$pr")")
           echo "number=$(jq -r .number <<<"$pr")" >> "$GITHUB_OUTPUT"
           echo "head=$head" >> "$GITHUB_OUTPUT"
-          # Wait for both runs to start, then for them to finish.
-          for wf in ci.yml commit-checks.yml; do
-            id=
-            for _ in $(seq 1 30); do
-              id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$wf" --event workflow_dispatch \
-                --commit "$head" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-              [[ -n "$id" ]] && break
-              sleep 5
-            done
-            [[ -n "$id" ]] || { echo "$wf never started on $head (the branch is now at $(tip))"; exit 1; }
-            scripts/wait-for-run.sh "$id"
-            [[ "$wf" == ci.yml ]] && run_ci=$id || run_commits=$id
+          # Both have to be checking the commit that gets merged.
+          for id in "$run_ci" "$run_commits"; do
+            sha=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json headSha --jq .headSha)
+            [[ "$sha" == "$head" ]] || { echo "Run $id is on $sha, not $head: the branch moved"; exit 1; }
           done
+          scripts/wait-for-run.sh "$run_ci"
+          scripts/wait-for-run.sh "$run_commits"
           # Check runs from dispatched workflows don't count toward a PR's required checks;
           # commit statuses do. Both runs passed, so report each required check as a status.
           # These names must match the protect-main ruleset's required checks exactly.
@@ -138,15 +132,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.publish.outputs.tag_name || steps.rp.outputs.tag_name }}
         run: |
-          gh workflow run release.yml -R "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG"
+          id=$(scripts/dispatch-run.sh release.yml "$TAG" tag="$TAG")
           # See it through: without this, a build that never got a Mac leaves a release
           # with no files on it.
-          id=
-          for _ in $(seq 1 30); do
-            sleep 5
-            id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow release.yml --branch "$TAG" \
-              --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-            [[ -n "$id" ]] && break
-          done
-          [[ -n "$id" ]] || { echo "release.yml never started on $TAG"; exit 1; }
           scripts/wait-for-run.sh "$id"
