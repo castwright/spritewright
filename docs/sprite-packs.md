@@ -5,7 +5,7 @@ A sprite pack is a folder: a `pack.json` manifest and one PNG sprite sheet per a
 Check a pack before you share it:
 
 ```bash
-spritewright pack check packs/my-pack
+./spritewright pack check packs/my-pack
 ```
 
 It reads the manifest strictly, opens every sheet, and tells you about anything off: a sheet too small for its animations, an empty frame, a missing license. Errors stop a pack loading; warnings don't. Spritewright runs the same check on start and skips a pack with errors.
@@ -62,7 +62,7 @@ Each has a `row`, a number of `frames`, a speed in `fps` and whether it `loop`s.
 
 - `format` is `0`. A later format gets a new number, and a spritewright that doesn't know it says so instead of guessing.
 - `license` is an SPDX id. The built-in pack is `CC0-1.0`; anything you're allowed to share works for your own.
-- Unknown keys are errors, so a typo doesn't quietly do nothing. [`schemas/pack.schema.json`](../schemas/pack.schema.json) is the same rules as a JSON Schema, for editors.
+- Unknown keys are errors, so a typo doesn't quietly do nothing. [`schemas/pack.schema.json`](https://github.com/castwright/spritewright/blob/main/schemas/pack.schema.json) is the same rules as a JSON Schema, for editors.
 - Limits: frames up to 512×512, 64 frames per animation, 60 fps, 200 avatars, 4 MiB per sheet.
 
 Only `pack.json` and the sheets it names are served to the overlay; anything else in the folder stays put.

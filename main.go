@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -144,6 +145,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return src, err
 	}
 	src, err := newSource(sf, getenv)
+	if err != nil && sourceNote == "" {
+		// config.json's source, not a flag's: stay up, or the settings page
+		// that could fix it is out of reach.
+		logf("%v; fix it at %s/settings. Reading Chatwright until then", err, baseURL)
+		conf.Source = settings.Source{Chatwright: cmp.Or(conf.Source.Chatwright, source.DefaultChatwrightURL)}
+		src, err = newSource(configSource(conf.Source), getenv)
+	}
 	if err != nil {
 		ln.Close()
 		return err
@@ -173,13 +181,21 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		events.Publish(e)
 	}
 	nextSource := make(chan source.Source, 1)
+	noEnv := func(string) string { return "" }
+	settingsAPI.Check = func(s settings.Settings) error {
+		if sourceNote != "" || s.Source == conf.Source {
+			return nil
+		}
+		_, err := newSource(configSource(s.Source), noEnv)
+		return err
+	}
 	settingsAPI.Apply = func(s settings.Settings) error {
 		engine.SetConfig(s.AvatarConfig())
 		cmds.SetConfig(s.CommandConfig())
 		if sourceNote != "" || s.Source == conf.Source {
 			return nil
 		}
-		next, err := newSource(sourceFlags{castwright: s.Source.Castwright, tokenFile: s.Source.TokenFile, chatwright: s.Source.Chatwright}, func(string) string { return "" })
+		next, err := newSource(configSource(s.Source), noEnv)
 		if err != nil {
 			return err
 		}
