@@ -21,6 +21,7 @@ export interface AvatarModel {
   color: string;
   pack: string;
   sprite: string;
+  level: number; // 0: no level on the name tag
   x: number; // stage units
   targetX: number;
   speed: number; // stage units per second
@@ -99,6 +100,7 @@ function fromWire(a: Avatar): AvatarModel {
     color: a.color,
     pack: a.pack,
     sprite: a.sprite,
+    level: a.level ?? 0,
     x: a.x,
     targetX: a.x,
     speed: 0,
@@ -168,6 +170,7 @@ export function apply(scene: Scene, cmd: Command): void {
       a.color = cmd.avatar.color;
       a.pack = cmd.avatar.pack;
       a.sprite = cmd.avatar.sprite;
+      a.level = cmd.avatar.level ?? 0;
       a.facing = cmd.avatar.facing === -1 ? -1 : 1;
       return;
   }
@@ -230,6 +233,11 @@ export class FixedStep {
   get alpha(): number {
     return this.acc / this.dt;
   }
+}
+
+/** What the name tag says. */
+export function tagText(a: AvatarModel): string {
+  return a.level > 0 ? `${a.name} · Lv ${a.level}` : a.name;
 }
 
 /** The animation to play for an avatar, before fallbacks. */

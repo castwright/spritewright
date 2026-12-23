@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/commands"
@@ -92,6 +93,22 @@ func packChooser(reg *pack.Registry) avatars.Chooser {
 		h := fnv.New32a()
 		_, _ = h.Write([]byte(viewer))
 		a := p.Manifest.Avatars[h.Sum32()%uint32(len(p.Manifest.Avatars))]
+		return avatars.Look{Pack: p.ID, Sprite: a.ID}
+	}
+}
+
+// heroLook is the look for a questwright class. One the pack has no art for,
+// or a hero who hasn't picked yet, is an adventurer.
+func heroLook(reg *pack.Registry) func(class string) avatars.Look {
+	return func(class string) avatars.Look {
+		p, class := reg.Get(heropack.ID), strings.ToLower(class)
+		if p == nil {
+			return avatars.Look{Pack: heropack.ID, Sprite: class}
+		}
+		a := p.Avatar(class)
+		if a.ID != class {
+			a = p.Avatar("adventurer")
+		}
 		return avatars.Look{Pack: p.ID, Sprite: a.ID}
 	}
 }

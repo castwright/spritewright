@@ -9,6 +9,7 @@ import {
   opacity,
   resolveAnimation,
   step,
+  tagText,
   toScreen,
   type Scene,
 } from "./model";
@@ -108,6 +109,17 @@ describe("apply", () => {
     expect(s.avatars.get("twitch:a")!.action).toBe("attack");
     run(s, ACTION_MS + STEP_MS);
     expect(s.avatars.get("twitch:a")!.action).toBeNull();
+  });
+});
+
+describe("tagText", () => {
+  it("shows a hero's level when it's sent, and drops it when it isn't", () => {
+    const s = newScene();
+    const a: Avatar = { id: "x", name: "Bob", color: "#fff", pack: "questwright", sprite: "bard", x: 0, facing: 1, state: "idle" };
+    apply(s, { type: "spawn", avatar: { ...a, level: 12 } });
+    expect(tagText(s.avatars.get("x")!)).toBe("Bob · Lv 12");
+    apply(s, { type: "update", id: "x", avatar: a });
+    expect(tagText(s.avatars.get("x")!)).toBe("Bob");
   });
 });
 

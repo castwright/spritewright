@@ -32,6 +32,7 @@ var DefaultEventEffects = map[string]string{
 	"super_sticker":    "coins",
 	"donation":         "coins",
 	"charity":          "hearts",
+	EventHeroLevelUp:   "sparkle",
 }
 
 // Redemption actions that aren't effect names.
@@ -96,9 +97,7 @@ func (e *Engine) ensure(ev source.Event, now time.Time) ([]wire.Command, *avatar
 	var out []wire.Command
 	a := e.avatars[ev.Viewer()]
 	if a == nil {
-		for len(e.avatars) >= e.cfg.MaxAvatars {
-			out = append(out, e.despawn(e.ordered()[0]))
-		}
+		out = append(e.takeOver(ev.Viewer()), e.makeRoom()...)
 		a = e.spawn(ev, now)
 		out = append(out, wire.Command{Type: wire.TypeSpawn, Avatar: &a.Avatar})
 	}
@@ -131,9 +130,7 @@ func (e *Engine) raid(ev source.Event, now time.Time) []wire.Command {
 		if old := e.avatars[pev.Viewer()]; old != nil {
 			out = append(out, e.despawn(old))
 		}
-		for len(e.avatars) >= e.cfg.MaxAvatars {
-			out = append(out, e.despawn(e.ordered()[0]))
-		}
+		out = append(out, e.makeRoom()...)
 		m := e.spawn(pev, now)
 		m.Name = ""
 		m.Color = leader.Color

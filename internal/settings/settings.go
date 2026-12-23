@@ -18,16 +18,18 @@ import (
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/emotes"
+	"github.com/castwright/spritewright/internal/questwright"
 	"github.com/castwright/spritewright/internal/source"
 )
 
 // Settings is config.json. Durations are whole seconds or minutes so the
 // file reads easily.
 type Settings struct {
-	Source   Source   `json:"source"`
-	Avatars  Avatars  `json:"avatars"`
-	Commands Commands `json:"commands"`
-	Emotes   Emotes   `json:"emotes"`
+	Source      Source      `json:"source"`
+	Avatars     Avatars     `json:"avatars"`
+	Commands    Commands    `json:"commands"`
+	Emotes      Emotes      `json:"emotes"`
+	Questwright Questwright `json:"questwright"`
 }
 
 // Source is where events come from. Castwright wins when it's set.
@@ -88,6 +90,14 @@ type Emotes struct {
 	ChatCooldown int  `json:"chat_cooldown"` // seconds between those
 }
 
+// Questwright is the game whose heroes chatters' avatars become.
+type Questwright struct {
+	URL    string `json:"url"`    // the world's address, ending in /w/<id>; "" for off
+	Token  string `json:"token"`  // its stream token; the settings API never sends it back
+	Heroes int    `json:"heroes"` // at most this many heroes who aren't chatting
+	Levels bool   `json:"levels"` // name tags show levels
+}
+
 // CommandSpec is one command.
 type CommandSpec struct {
 	Word           string `json:"word"`
@@ -121,6 +131,9 @@ func Defaults() Settings {
 		Commands: Commands{Prefix: cmd.Prefix, Hide: cmd.Hide, Commands: specs},
 		// Off until asked for: it lets chat draw over the whole canvas.
 		Emotes: Emotes{ChatCooldown: 10},
+		// Levels are off because questwright's boards are public: a class and an
+		// exact level next to a chat name can say whose hero it is.
+		Questwright: Questwright{Heroes: 30},
 	}
 }
 
@@ -175,6 +188,20 @@ func (s Settings) Validate() []string {
 	}
 
 	inRange("emotes.chat_cooldown", s.Emotes.ChatCooldown, 0, 3600)
+
+	q := s.Questwright
+	inRange("questwright.heroes", q.Heroes, 0, 300)
+	if q.URL != "" {
+		// Not echoed back: someone may have pasted a password or token into it.
+		if u, err := url.Parse(q.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			bad("questwright.url: use the world's plain http address, like http://localhost:8080/w/default")
+		}
+		if q.Token == "" {
+			bad("questwright.token: enter this world's stream token")
+		} else if strings.ContainsFunc(q.Token, func(r rune) bool { return r <= ' ' || r > '~' }) {
+			bad("questwright.token: it can't have spaces or special characters in it")
+		}
+	}
 
 	c := s.Commands
 	if c.Prefix == "" || strings.ContainsAny(c.Prefix, " \t") || len(c.Prefix) > 3 {
@@ -242,7 +269,14 @@ func (s Settings) AvatarConfig() avatars.Config {
 		Redemptions:  a.Redemptions,
 		RaidParty:    max(a.RaidParty, 0),
 		RaidStay:     time.Duration(a.RaidMinutes) * time.Minute,
+		Heroes:       s.Questwright.Heroes,
+		HeroLevels:   s.Questwright.Levels,
 	}
+}
+
+// QuestwrightWorld is the world to ask for heroes; empty for none.
+func (s Settings) QuestwrightWorld() questwright.World {
+	return questwright.World{URL: s.Questwright.URL, Token: s.Questwright.Token}
 }
 
 // EmoteChatConfig is the emote chat trigger's config for these settings.

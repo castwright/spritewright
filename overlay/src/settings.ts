@@ -26,6 +26,7 @@ interface Settings {
   };
   commands: { prefix: string; hide: boolean; commands: Record<string, CommandSpec> };
   emotes: { chat: boolean; chat_cooldown: number };
+  questwright: { url: string; token: string; heroes: number; levels: boolean };
 }
 
 interface View {
@@ -36,6 +37,8 @@ interface View {
   tests: string[];
   emote_presets: string[];
   source_note?: string;
+  questwright_token_set: boolean;
+  questwright_status?: string;
 }
 
 const app = document.getElementById("app")!;
@@ -117,7 +120,7 @@ function render(v: View) {
   );
 
   // Event effects
-  const fx = el("section", {}, el("h2", {}, "Stream events"), el("p", { class: "hint" }, "The effect each event plays on the viewer's avatar. Castwright only."));
+  const fx = el("section", {}, el("h2", {}, "Stream events"), el("p", { class: "hint" }, "The effect each event plays on the viewer's avatar. These need Castwright, except a hero's level up, which comes from Questwright."));
   const fxGrid = el("div", { class: "grid" });
   for (const ev of v.events) {
     fxGrid.append(field(ev.replace(/_/g, " "), select(`fx:${ev}`, s.avatars.event_effects[ev] ?? "", ["", ...v.effects])));
@@ -193,6 +196,27 @@ function render(v: View) {
     ),
   );
 
+  // Questwright
+  const token = input("qw_token", "", "password");
+  token.autocomplete = "off";
+  token.placeholder = v.questwright_token_set ? "saved — leave blank to keep it" : "";
+  const qw = el(
+    "section",
+    {},
+    el("h2", {}, "Questwright heroes"),
+    el("p", { class: "hint" }, "Chatters who play Questwright look like their hero, and heroes who aren't chatting walk on too."),
+    ...(v.questwright_status ? [el("p", { class: "note" }, v.questwright_status)] : []),
+    el(
+      "div",
+      { class: "grid" },
+      field("World address", input("qw_url", s.questwright.url), "like http://localhost:8080/w/default — blank for off"),
+      field("Stream token", token, "never shown again once it's saved"),
+      field("Most heroes who aren't chatting", input("qw_heroes", s.questwright.heroes, "number"), "chatters get their spots first"),
+      el("label", { class: "check" }, Object.assign(input("qw_levels", "", "checkbox"), { checked: s.questwright.levels }), "Show levels on name tags"),
+    ),
+    el("p", { class: "hint" }, "Questwright's leaderboard is public. A level next to someone's chat name can give away which hero is theirs."),
+  );
+
   // Tests
   const testStatus = el("p", { class: "status" });
   const tests = el("section", {}, el("h2", {}, "Try it"), el("p", { class: "hint" }, "Sends a fake event to the overlay, from a made-up test viewer."));
@@ -244,7 +268,7 @@ function render(v: View) {
   const save = el("button", { type: "submit", class: "primary" }, "Save");
   const bar = el("div", { class: "savebar" }, save, saveStatus);
 
-  form.append(src, av, fx, rd, cm, emo, bar);
+  form.append(src, av, fx, rd, cm, emo, qw, bar);
   form.onsubmit = async (e) => {
     e.preventDefault();
     const next: Settings = structuredClone(s);
@@ -277,12 +301,22 @@ function render(v: View) {
     }
     next.emotes.chat = checked(form, "emotes_chat");
     next.emotes.chat_cooldown = int(val(form, "emotes_chat_cooldown"), next.emotes.chat_cooldown);
+    next.questwright = {
+      url: val(form, "qw_url").trim(),
+      token: token.value.trim(),
+      heroes: int(val(form, "qw_heroes"), next.questwright.heroes),
+      levels: checked(form, "qw_levels"),
+    };
     save.disabled = true;
     try {
       const r = await fetch("./api/settings", { method: "PUT", headers, body: JSON.stringify(next) });
       const body = await r.json();
       if (r.ok) {
+        const hasToken = next.questwright.url !== "";
+        next.questwright.token = "";
         Object.assign(s, next);
+        token.value = "";
+        token.placeholder = hasToken ? "saved — leave blank to keep it" : "";
         status(saveStatus, "good", "Saved. It's live.");
       } else {
         status(saveStatus, "bad", "Not saved:", body.errors ?? []);

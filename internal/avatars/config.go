@@ -25,6 +25,9 @@ type Config struct {
 	MaxAvatars  int           // at most this many on screen; the oldest leaves first
 	Ignore      []string      // chatters who never spawn (bots), by login, id or name
 
+	Heroes     int  // at most this many questwright heroes nobody's chatting as; 0 for none
+	HeroLevels bool // name tags show a hero's level
+
 	StageWidth float64 // stage width positions are given in; wire.StageWidth
 	Margin     float64 // avatars keep this far from each edge
 	WalkSpeed  float64 // pixels per second

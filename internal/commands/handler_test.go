@@ -181,3 +181,16 @@ func TestChoicesAreSaved(t *testing.T) {
 		t.Fatalf("saved = %+v", saved)
 	}
 }
+
+func TestAvatarWaitsForAHero(t *testing.T) {
+	e, h := setup()
+	saved := &fakeSaver{looks: map[string]string{}, colors: map[string]string{}}
+	h.Saved = saved
+	send(e, chat("a", "hi"), t0)
+	e.SetHeroes([]avatars.Hero{{ID: "h", Name: "Secret", Class: "bard", Chat: []source.ViewerID{"twitch:a"}}}, t0)
+	cmds := send(e, chat("a", "!avatar bot"), t0)
+	last := cmds[len(cmds)-1]
+	if saved.looks["twitch:a"] != "default/bot" || last.Type != wire.TypeSay || !strings.Contains(last.Parts[0].Text, "offline") {
+		t.Fatalf("saved %v, commands %+v", saved.looks, cmds)
+	}
+}

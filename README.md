@@ -88,6 +88,14 @@ Under Castwright, stream events land on the avatars too:
 
 Effects are data, not code: each is a particle burst (how many, colours, shape, size, speed, gravity, lifetime) the server sends with the event, so new ones and changes don't need a new overlay. Standalone with Chatwright there are no stream events — Chatwright's feed carries chat only.
 
+## Questwright heroes
+
+[Questwright](https://github.com/castwright/questwright) is an idle RPG your viewers play while they watch. Give spritewright your world's address and stream token on the settings page, and a chatter who's playing looks like their hero — bard, cleric, fighter, ranger, rogue or wizard. Heroes whose players aren't chatting walk on too, up to 30, in whatever room chatters leave. Setup is in [docs/setup.md](docs/setup.md#questwright-heroes).
+
+- **The hero wins over `!avatar`** while it's online. A pick made meanwhile is saved and shows up after.
+- **Level-ups sparkle.** Pick another effect, or none, on the settings page.
+- **A chat avatar keeps its chat name.** Spritewright never puts the hero's name on it, so linked accounts stay private.
+
 ## Saved viewers
 
 Spritewright remembers each viewer's `!avatar` and `!color` in `spritewright.db` next to the binary (`-db` moves it), so they come back looking the same next stream. It's SQLite, through a pure-Go driver, so there's nothing to install.
