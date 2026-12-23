@@ -109,4 +109,5 @@ type Avatar struct {
 	X      float64 `json:"x"`      // from the left, in a StageWidth-wide stage
 	Facing int     `json:"facing"` // 1 right, -1 left
 	State  string  `json:"state"`
+	Level  int     `json:"level,omitempty"` // their questwright hero's, for the name tag; absent when it isn't shown
 }

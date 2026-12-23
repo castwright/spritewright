@@ -157,3 +157,42 @@ func TestTestEmotesEndpoint(t *testing.T) {
 		t.Errorf("no page = %d", code)
 	}
 }
+
+func TestQuestwrightTokenStaysHere(t *testing.T) {
+	const token = "0123456789abcdef-secret"
+	sv, mux, applied, _ := service(t)
+	put := func(url, tok string) *httptest.ResponseRecorder {
+		s := Defaults()
+		s.Questwright.URL, s.Questwright.Token = url, tok
+		b, _ := json.Marshal(s)
+		return do(mux, req("PUT", "/api/settings", string(b)))
+	}
+	const world = "http://localhost:8080/w/default"
+	if w := put(world, token); w.Code != 200 {
+		t.Fatalf("PUT = %d %s", w.Code, w.Body)
+	}
+	w := do(mux, httptest.NewRequest("GET", "/api/settings", nil))
+	if strings.Contains(w.Body.String(), token) || !strings.Contains(w.Body.String(), `"questwright_token_set":true`) {
+		t.Fatalf("GET = %s", w.Body)
+	}
+	// Saving the page again keeps it.
+	if w := put(world, ""); w.Code != 200 || (*applied)[1].Questwright.Token != token {
+		t.Fatalf("blank token: %d, applied %d", w.Code, len(*applied))
+	}
+	// A new address doesn't get the old token.
+	if w := put("http://elsewhere.example/w/default", ""); w.Code != 422 || !strings.Contains(w.Body.String(), "questwright.token") {
+		t.Fatalf("new address = %d %s", w.Code, w.Body)
+	}
+	// Turning it off forgets it.
+	if w := put("", ""); w.Code != 200 || sv.Current().Questwright.Token != "" {
+		t.Fatalf("off = %d, token kept: %v", w.Code, sv.Current().Questwright.Token != "")
+	}
+	for _, bad := range []string{"localhost:8080", "ftp://x/w/a", "http://me:pass@x/w/a", "http://x/w/a?token=1"} {
+		if w := put(bad, token); w.Code != 422 || strings.Contains(w.Body.String(), "pass") {
+			t.Errorf("%s = %d %s", bad, w.Code, w.Body)
+		}
+	}
+	if w := put(world, "two words"); w.Code != 422 || strings.Contains(w.Body.String(), "two words") {
+		t.Errorf("a token with a space = %d %s", w.Code, w.Body)
+	}
+}

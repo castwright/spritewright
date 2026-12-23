@@ -19,6 +19,7 @@ import (
 	"github.com/castwright/spritewright/internal/bus"
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/emotes"
+	"github.com/castwright/spritewright/internal/questwright"
 	"github.com/castwright/spritewright/internal/server"
 	"github.com/castwright/spritewright/internal/settings"
 	"github.com/castwright/spritewright/internal/source"
@@ -118,6 +119,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		cmds.Log = logf
 	}
 	engine.Commands = cmds.Hook
+	heroes := make(chan []avatars.Hero)
+	engine.Heroes, engine.HeroLook = heroes, heroLook(packs)
+	heroFeed := questwright.NewFeed(conf.QuestwrightWorld(), heroes, logf)
 	hub := server.NewHub(func() []wire.Avatar { return engine.Snapshot(time.Now()) })
 	// Emote effects have their own socket, so they never reach the avatar page
 	// and avatar commands never reach /emotes.
@@ -130,6 +134,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	mux.Handle("GET /settings", http.RedirectHandler("/settings.html", http.StatusFound))
 	settingsAPI := settings.NewService(*configPath, conf)
 	settingsAPI.SourceNote = sourceNote
+	settingsAPI.Questwright = heroFeed.Status
 	settingsAPI.Register(mux)
 	mux.Handle("/", server.New(overlay.Pages(), hub))
 	srv := &http.Server{
@@ -169,6 +174,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	engineEvents, stopEngine := events.Subscribe(1024)
 	defer stopEngine()
 	go engine.Run(ctx, engineEvents, hub.Broadcast, nil)
+	go heroFeed.Run(ctx)
 	emit := func(e source.Event) {
 		if *verbose {
 			logf("%s", describe(e))
@@ -195,6 +201,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		engine.SetConfig(s.AvatarConfig())
 		cmds.SetConfig(s.CommandConfig())
 		show.SetChat(s.EmoteChatConfig())
+		heroFeed.Set(s.QuestwrightWorld())
 		if sourceNote != "" || s.Source == conf.Source {
 			return nil
 		}

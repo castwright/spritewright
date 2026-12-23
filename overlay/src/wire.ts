@@ -19,6 +19,7 @@ export interface Avatar {
   x: number;
   facing: 1 | -1;
   state: AvatarState;
+  level?: number; // their questwright hero's; absent when it isn't shown
 }
 
 /** A particle burst, sent with each effect so effects are data, not code. */

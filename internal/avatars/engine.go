@@ -29,6 +29,10 @@ type Engine struct {
 	// returns the event to handle (a hidden command's text taken out) and,
 	// optionally, what to do once the sender's avatar exists.
 	Commands func(source.Event) (source.Event, func(time.Time) []wire.Command)
+	// Heroes, when set, brings Run who's playing questwright.
+	Heroes <-chan []Hero
+	// HeroLook is the look for a hero's class.
+	HeroLook func(class string) Look
 
 	cfg    Config
 	choose Chooser
@@ -36,10 +40,16 @@ type Engine struct {
 
 	mu      sync.Mutex
 	avatars map[source.ViewerID]*avatar
+	heroes  []Hero                    // online now, highest level first
+	heroOf  map[source.ViewerID]*Hero // by chatterKey
+	recheck bool                      // the config changed: go over the heroes on the next tick
+	removed map[source.ViewerID]bool  // by chatterKey: banned or timed out, and not back yet
 }
 
 type avatar struct {
 	wire.Avatar
+	own      Look   // what they wear when they aren't their hero
+	hero     string // the hero's id, on an avatar that's a hero nobody's chatting as
 	spawned  time.Time
 	lastChat time.Time
 
@@ -58,7 +68,7 @@ func New(cfg Config, choose Chooser, rng *rand.Rand) *Engine {
 	if rng == nil {
 		rng = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))
 	}
-	return &Engine{cfg: cfg.withDefaults(), choose: choose, rng: rng, avatars: map[source.ViewerID]*avatar{}}
+	return &Engine{cfg: cfg.withDefaults(), choose: choose, rng: rng, avatars: map[source.ViewerID]*avatar{}, removed: map[source.ViewerID]bool{}}
 }
 
 // SetConfig changes how the engine behaves from now on. Live avatars stay;
@@ -68,6 +78,7 @@ func (e *Engine) SetConfig(cfg Config) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.cfg = cfg.withDefaults()
+	e.recheck = true
 }
 
 // Len is how many avatars are live.
@@ -147,9 +158,13 @@ func (e *Engine) Handle(ev source.Event, now time.Time) []wire.Command {
 			}
 		}
 	case source.KindDeleteUser:
+		// Their hero goes too, and stays away until they chat again.
+		e.removed[chatterKey(ev.Viewer())] = true
+		out := e.takeOver(ev.Viewer())
 		if a := e.avatars[ev.Viewer()]; a != nil {
-			return []wire.Command{e.despawn(a)}
+			out = append(out, e.despawn(a))
 		}
+		return out
 	case source.KindStream:
 		return e.stream(ev, now)
 	case source.KindClear:
@@ -201,15 +216,14 @@ func (e *Engine) chat(ev source.Event, now time.Time) []wire.Command {
 		return nil
 	}
 	id := ev.Viewer()
+	delete(e.removed, chatterKey(id))
 	var out []wire.Command
 	a := e.avatars[id]
 	if a == nil {
 		if !e.maySpawn(ev) {
 			return nil
 		}
-		for len(e.avatars) >= e.cfg.MaxAvatars {
-			out = append(out, e.despawn(e.ordered()[0]))
-		}
+		out = append(e.takeOver(id), e.makeRoom()...)
 		a = e.spawn(ev, now)
 		out = append(out, wire.Command{Type: wire.TypeSpawn, Avatar: &a.Avatar})
 	} else if ev.User.Display != "" && ev.User.Display != a.Name {
@@ -236,6 +250,13 @@ func (e *Engine) spawn(ev source.Event, now time.Time) *avatar {
 	if e.choose != nil {
 		look = e.choose(id)
 	}
+	a := e.place(id, ev.User.Display, ev.User.Color, look, now)
+	e.dress(a)
+	return a
+}
+
+// place puts a new avatar on the stage.
+func (e *Engine) place(id source.ViewerID, name, color string, look Look, now time.Time) *avatar {
 	facing := 1
 	if e.rng.IntN(2) == 0 {
 		facing = -1
@@ -243,14 +264,15 @@ func (e *Engine) spawn(ev source.Event, now time.Time) *avatar {
 	a := &avatar{
 		Avatar: wire.Avatar{
 			ID:     string(id),
-			Name:   ev.User.Display,
-			Color:  nameColor(id, ev.User.Color),
+			Name:   name,
+			Color:  nameColor(id, color),
 			Pack:   look.Pack,
 			Sprite: look.Sprite,
 			X:      e.randomX(),
 			Facing: facing,
 			State:  wire.StateIdle,
 		},
+		own:     look,
 		spawned: now,
 		from:    now,
 		until:   now.Add(e.idleFor()),
@@ -323,8 +345,12 @@ func (e *Engine) Tick(now time.Time) []wire.Command {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	var out []wire.Command
+	if e.recheck {
+		e.recheck = false
+		out = e.setHeroes(e.heroes, now)
+	}
 	for _, a := range e.ordered() {
-		if now.Sub(a.lastChat) >= e.cfg.IdleTimeout {
+		if a.hero == "" && now.Sub(a.lastChat) >= e.cfg.IdleTimeout {
 			out = append(out, e.despawn(a))
 			continue
 		}
@@ -458,7 +484,8 @@ func (e *Engine) Color(viewer source.ViewerID, color string) (wire.Command, bool
 	return e.update(a), true
 }
 
-// SetLook changes a viewer's pack and sprite.
+// SetLook changes a viewer's pack and sprite. While they're playing their
+// hero it waits: it shows once the hero's offline.
 func (e *Engine) SetLook(viewer source.ViewerID, look Look) (wire.Command, bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -466,7 +493,8 @@ func (e *Engine) SetLook(viewer source.ViewerID, look Look) (wire.Command, bool)
 	if a == nil {
 		return wire.Command{}, false
 	}
-	a.Pack, a.Sprite = look.Pack, look.Sprite
+	a.own.Pack, a.own.Sprite = look.Pack, look.Sprite
+	e.dress(a)
 	return e.update(a), true
 }
 

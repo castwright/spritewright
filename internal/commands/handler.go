@@ -112,6 +112,9 @@ func (h *Handler) run(cfg Config, call Call, viewer source.ViewerID, now time.Ti
 				if ok && h.Saved != nil {
 					h.save("avatar", h.Saved.SetLook(string(viewer), ch.Pack, ch.Sprite, now))
 				}
+				if e.Playing(viewer) {
+					return one(e.Say(viewer, "Got it: "+ch.Name+", once your hero's offline", now))
+				}
 				return one(cmd, ok)
 			}
 		}

@@ -136,3 +136,16 @@ func TestHeroLooksAreBuiltInButNotOffered(t *testing.T) {
 		}
 	}
 }
+
+func TestHeroLook(t *testing.T) {
+	reg, err := loadPacks(filepath.Join(t.TempDir(), "none"), t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	look := heroLook(reg)
+	for class, want := range map[string]string{"wizard": "wizard", "Bard": "bard", "": "adventurer", "necromancer": "adventurer"} {
+		if got := look(class); got.Pack != heropack.ID || got.Sprite != want {
+			t.Errorf("%q looks like %+v, want %s", class, got, want)
+		}
+	}
+}

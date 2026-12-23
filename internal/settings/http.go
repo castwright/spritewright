@@ -35,6 +35,8 @@ type Service struct {
 	// SourceNote says when flags or the engine decide the source, so the page
 	// can say the source settings don't apply; "" when they do.
 	SourceNote string
+	// Questwright says how reading heroes is going; "" for nothing to say.
+	Questwright func() string
 
 	mu      sync.Mutex
 	current Settings
@@ -63,6 +65,10 @@ type view struct {
 	Tests        []string `json:"tests"`
 	EmotePresets []string `json:"emote_presets"`
 	SourceNote   string   `json:"source_note,omitempty"`
+
+	// The token itself never leaves; this says whether there is one.
+	QuestwrightToken  bool   `json:"questwright_token_set"`
+	QuestwrightStatus string `json:"questwright_status,omitempty"`
 }
 
 // Register adds the API to mux.
@@ -76,10 +82,17 @@ func (sv *Service) Register(mux *http.ServeMux) {
 func (sv *Service) view() view {
 	effects := slices.Sorted(mapKeys(avatars.DefaultEffects))
 	events := slices.Sorted(mapKeys(avatars.DefaultEventEffects))
+	s := sv.Current()
+	hasToken, status := s.Questwright.Token != "", ""
+	s.Questwright.Token = ""
+	if sv.Questwright != nil {
+		status = sv.Questwright()
+	}
 	return view{
-		Settings: sv.Current(), Effects: effects, Events: events,
+		Settings: s, Effects: effects, Events: events,
 		Levels: []string{"everyone", "subscriber", "vip", "moderator", "broadcaster"},
 		Tests:  TestKinds, EmotePresets: emotes.Presets, SourceNote: sv.SourceNote,
+		QuestwrightToken: hasToken, QuestwrightStatus: status,
 	}
 }
 
@@ -105,12 +118,20 @@ func (sv *Service) put(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"errors": []string{err.Error()}})
 		return
 	}
+	sv.mu.Lock()
+	defer sv.mu.Unlock()
+	// The page can't send back a token it never got, so blank keeps the saved
+	// one — for the same world only, or a new address could collect it.
+	switch q, old := &s.Questwright, sv.current.Questwright; {
+	case q.URL == "":
+		q.Token = ""
+	case q.Token == "" && q.URL == old.URL:
+		q.Token = old.Token
+	}
 	if errs := s.Validate(); len(errs) > 0 {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"errors": errs})
 		return
 	}
-	sv.mu.Lock()
-	defer sv.mu.Unlock()
 	if sv.Check != nil {
 		if err := sv.Check(s); err != nil {
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"errors": []string{err.Error()}})

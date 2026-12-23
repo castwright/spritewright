@@ -99,6 +99,21 @@ Event rules need Castwright engine 0.1.99 or later. The avatars play their own e
 
 If nothing shows, check that the **Emote effects** source is in a live scene. The engine's log says `no emotes page is open` when it isn't.
 
+## Questwright heroes
+
+Chatters who play [Questwright](https://github.com/castwright/questwright) can look like their hero. It works the same with OBS or Castwright.
+
+1. Give your Questwright world a stream token. Its docs say how: [Heroes for a stream overlay](https://github.com/castwright/questwright/blob/main/docs/live-api.md#heroes-for-a-stream-overlay).
+2. On spritewright's settings page, under *Questwright heroes*, enter the world's address, like `http://localhost:8080/w/default`, and that token. Save.
+3. Reload the page. It says **Connected** and how many heroes are online, or what's wrong.
+
+- **Who's who:** Twitch chatters match by login, YouTube ones by channel. Someone who's never chatted in Questwright's Twitch channel since the token was set won't match until they do.
+- **Too crowded?** *Most heroes who aren't chatting* caps the extras. `0` leaves only chatters.
+- **Bots, and people you've banned:** the ignore list covers heroes, by hero name or chat login. Ban or time someone out and their hero goes too, until they chat again.
+- **Levels are off by default.** Questwright's leaderboard is public, so a level next to a chat name can give away which hero is theirs.
+- **The token is a password.** It shows which of your viewers' accounts belong together. Spritewright keeps it in `config.json` and never shows it again, so don't share that file. If Questwright runs on another machine, use an `https` address.
+- **Questwright goes down:** heroes stay for a minute, then everyone's own avatar comes back.
+
 ## Linux: run it in the background
 
 The archive's `spritewright.service` is a systemd user unit. Stop any copy you started by hand, then, from the unpacked folder:

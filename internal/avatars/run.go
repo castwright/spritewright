@@ -42,6 +42,8 @@ func (e *Engine) Run(ctx context.Context, events <-chan source.Event, broadcast 
 			if after != nil {
 				send(after(t))
 			}
+		case heroes := <-e.Heroes:
+			send(e.SetHeroes(heroes, now()))
 		case <-tick.C:
 			send(e.Tick(now()))
 		}

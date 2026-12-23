@@ -4,7 +4,7 @@
 
 import { AnimatedSprite, Application, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { emoteTexture } from "./emoteTexture";
-import { animationFor, opacity, resolveAnimation, toScreen, type AvatarModel, type Bubble, type Scene } from "./model";
+import { animationFor, opacity, resolveAnimation, tagText, toScreen, type AvatarModel, type Bubble, type Scene } from "./model";
 import type { Options } from "./options";
 import type { Packs, Sheet } from "./packs";
 
@@ -24,7 +24,7 @@ class AvatarView extends Container {
   constructor(model: AvatarModel, private readonly opts: Options) {
     super();
     this.tag = new Text({
-      text: model.name,
+      text: tagText(model),
       style: { fontFamily: FONT, fontSize: 14, fontWeight: "700", fill: model.color, stroke: { color: "#000000", width: 3 } },
     });
     this.tag.anchor.set(0.5, 1);
@@ -71,7 +71,8 @@ class AvatarView extends Container {
       }
       this.sprite.scale.set(model.facing * this.opts.scale, this.opts.scale);
     }
-    if (this.tag.text !== model.name) this.tag.text = model.name;
+    const tag = tagText(model);
+    if (this.tag.text !== tag) this.tag.text = tag;
     if (this.tag.style.fill !== model.color) this.tag.style.fill = model.color;
     this.tag.y = -this.head() - 2;
     this.alpha = opacity(model, sceneTime);
