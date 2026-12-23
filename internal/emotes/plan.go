@@ -8,6 +8,8 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/internal/wire"
@@ -102,6 +104,10 @@ type Show struct {
 	// Lookup finds the emotes a Twitch channel has added, by its id. nil
 	// means don't.
 	Lookup func(ctx context.Context, channel string) []string
+
+	mu   sync.Mutex
+	chat ChatConfig
+	last time.Time // the last burst chat set off
 }
 
 // Fire plans an effect and sends it. An empty pool is fine: the page has

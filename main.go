@@ -124,6 +124,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	emoteHub := server.NewHub(nil)
 	show := &emotes.Show{Pool: &emotes.Pool{}, Pages: emoteHub.Clients, Send: emoteHub.Broadcast, Lookup: emotes.NewChannels().URLs}
 	mux := http.NewServeMux()
+	show.SetChat(conf.EmoteChatConfig())
 	mux.Handle("GET /ws/emotes", emoteHub)
 	mux.Handle("GET /packs/", packs)
 	mux.Handle("GET /settings", http.RedirectHandler("/settings.html", http.StatusFound))
@@ -178,6 +179,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			}
 		}
 		show.Pool.Handle(e)
+		show.Chat(e, time.Now())
 		events.Publish(e)
 	}
 	nextSource := make(chan source.Source, 1)
@@ -192,6 +194,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	settingsAPI.Apply = func(s settings.Settings) error {
 		engine.SetConfig(s.AvatarConfig())
 		cmds.SetConfig(s.CommandConfig())
+		show.SetChat(s.EmoteChatConfig())
 		if sourceNote != "" || s.Source == conf.Source {
 			return nil
 		}
