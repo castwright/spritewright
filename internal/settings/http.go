@@ -2,6 +2,7 @@ package settings
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/castwright/spritewright/internal/avatars"
+	"github.com/castwright/spritewright/internal/emotes"
 )
 
 // Service serves the settings API: read them, save them (they apply at
@@ -25,6 +27,8 @@ type Service struct {
 	// Test sends a fake chat line or stream event: chat, follow, sub, cheer,
 	// raid or redemption.
 	Test func(kind string) error
+	// TestEmotes plays an emote effect on the /emotes page.
+	TestEmotes func(emotes.Request) error
 	// SourceNote says when flags or the engine decide the source, so the page
 	// can say the source settings don't apply; "" when they do.
 	SourceNote string
@@ -49,12 +53,13 @@ func (sv *Service) Current() Settings {
 var TestKinds = []string{"chat", "follow", "sub", "cheer", "raid", "redemption"}
 
 type view struct {
-	Settings   Settings `json:"settings"`
-	Effects    []string `json:"effects"`
-	Events     []string `json:"events"`
-	Levels     []string `json:"levels"`
-	Tests      []string `json:"tests"`
-	SourceNote string   `json:"source_note,omitempty"`
+	Settings     Settings `json:"settings"`
+	Effects      []string `json:"effects"`
+	Events       []string `json:"events"`
+	Levels       []string `json:"levels"`
+	Tests        []string `json:"tests"`
+	EmotePresets []string `json:"emote_presets"`
+	SourceNote   string   `json:"source_note,omitempty"`
 }
 
 // Register adds the API to mux.
@@ -62,6 +67,7 @@ func (sv *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/settings", sv.get)
 	mux.Handle("PUT /api/settings", gate(http.HandlerFunc(sv.put)))
 	mux.Handle("POST /api/test", gate(http.HandlerFunc(sv.test)))
+	mux.Handle("POST /api/test/emotes", gate(http.HandlerFunc(sv.testEmotes)))
 }
 
 func (sv *Service) view() view {
@@ -70,7 +76,7 @@ func (sv *Service) view() view {
 	return view{
 		Settings: sv.Current(), Effects: effects, Events: events,
 		Levels: []string{"everyone", "subscriber", "vip", "moderator", "broadcaster"},
-		Tests:  TestKinds, SourceNote: sv.SourceNote,
+		Tests:  TestKinds, EmotePresets: emotes.Presets, SourceNote: sv.SourceNote,
 	}
 }
 
@@ -130,6 +136,27 @@ func (sv *Service) test(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := sv.Test(req.Kind); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"errors": []string{err.Error()}})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (sv *Service) testEmotes(w http.ResponseWriter, r *http.Request) {
+	var req emotes.Request
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"errors": []string{err.Error()}})
+		return
+	}
+	if sv.TestEmotes == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"errors": []string{"tests aren't wired"}})
+		return
+	}
+	if err := sv.TestEmotes(req); err != nil {
+		code := http.StatusBadRequest
+		if errors.Is(err, emotes.ErrNoPage) {
+			code = http.StatusConflict
+		}
+		writeJSON(w, code, map[string]any{"errors": []string{err.Error()}})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})

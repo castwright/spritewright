@@ -33,6 +33,7 @@ interface View {
   events: string[];
   levels: string[];
   tests: string[];
+  emote_presets: string[];
   source_note?: string;
 }
 
@@ -191,6 +192,38 @@ function render(v: View) {
   }
   tests.append(row, testStatus);
 
+  // Emote effects
+  const emStatus = el("p", { class: "status" });
+  const emCount = input("em-count", 5, "number");
+  emCount.min = "1";
+  const emText = input("em-text", "GG");
+  emText.maxLength = 16;
+  const emRow = el("div", { class: "row" });
+  for (const preset of v.emote_presets) {
+    const b = el("button", { type: "button" }, preset);
+    b.onclick = async () => {
+      const body = JSON.stringify({ preset, count: int(emCount.value, 1), text: emText.value });
+      const r = await fetch("./api/test/emotes", { method: "POST", headers, body });
+      status(emStatus, r.ok ? "good" : "bad", r.ok ? `Sent ${preset}.` : `Couldn't send it: ${(await r.json()).errors?.join("; ")}`);
+    };
+    emRow.append(b);
+  }
+  const em = el(
+    "section",
+    {},
+    el("h2", {}, "Try the emote effects"),
+    el("p", { class: "hint" }, "Plays on the ", el("a", { href: "./emotes", target: "_blank" }, "/emotes"), " page, using emotes chat has sent since spritewright started — or plain shapes until it has."),
+    el(
+      "div",
+      { class: "grid" },
+      field("How big a moment", emCount, "gifts, bits or raiders: more means bigger and longer"),
+      field("Text for spell", emText, "up to 16 letters and numbers"),
+    ),
+    el("p", {}),
+    emRow,
+    emStatus,
+  );
+
   // Save
   const saveStatus = el("div", { class: "status" });
   const save = el("button", { type: "submit", class: "primary" }, "Save");
@@ -244,7 +277,7 @@ function render(v: View) {
     }
   };
 
-  app.replaceChildren(form, tests);
+  app.replaceChildren(form, tests, em);
 }
 
 fetch("./api/settings")

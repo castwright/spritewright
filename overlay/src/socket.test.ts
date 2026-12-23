@@ -45,6 +45,7 @@ describe("socketURL", () => {
   it("uses ws for http and wss for https, same host", () => {
     expect(socketURL({ protocol: "http:", host: "127.0.0.1:3232" })).toBe("ws://127.0.0.1:3232/ws");
     expect(socketURL({ protocol: "https:", host: "example.test" })).toBe("wss://example.test/ws");
+    expect(socketURL({ protocol: "http:", host: "127.0.0.1:3232" }, "/ws/emotes")).toBe("ws://127.0.0.1:3232/ws/emotes");
   });
 });
 

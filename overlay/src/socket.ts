@@ -1,8 +1,8 @@
 import { parseCommand, type Command } from "./wire";
 
-/** The socket's URL for a page served by spritewright: same host, /ws. */
-export function socketURL(loc: { protocol: string; host: string }): string {
-  return `${loc.protocol === "https:" ? "wss:" : "ws:"}//${loc.host}/ws`;
+/** The socket's URL for a page served by spritewright: same host, /ws unless told otherwise. */
+export function socketURL(loc: { protocol: string; host: string }, path = "/ws"): string {
+  return `${loc.protocol === "https:" ? "wss:" : "ws:"}//${loc.host}${path}`;
 }
 
 /** Wait before reconnect attempt n: 1 s doubling, at most 10 s. */

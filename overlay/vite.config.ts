@@ -20,6 +20,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         overlay: fileURLToPath(new URL("./index.html", import.meta.url)),
+        emotes: fileURLToPath(new URL("./emotes.html", import.meta.url)),
         settings: fileURLToPath(new URL("./settings.html", import.meta.url)),
       },
     },

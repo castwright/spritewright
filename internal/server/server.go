@@ -1,4 +1,4 @@
-// Package server serves the overlay page and, later, its websocket.
+// Package server serves the overlay pages and their websockets.
 package server
 
 import (
@@ -24,6 +24,14 @@ func New(pages fs.FS, hub *Hub) http.Handler {
 	files := http.FileServerFS(pages)
 	_, err := fs.Stat(pages, "index.html")
 	built := err == nil
+	// /emotes has no trailing slash, so the page's relative URLs still work.
+	mux.HandleFunc("GET /emotes", func(w http.ResponseWriter, r *http.Request) {
+		if !built {
+			http.Error(w, notBuilt, http.StatusServiceUnavailable)
+			return
+		}
+		http.ServeFileFS(w, r, pages, "emotes.html")
+	})
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		if !built {
 			http.Error(w, notBuilt, http.StatusServiceUnavailable)

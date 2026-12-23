@@ -121,6 +121,8 @@ export function apply(scene: Scene, cmd: Command): void {
     case "spawn":
       scene.avatars.set(cmd.avatar.id, fromWire(cmd.avatar));
       return;
+    case "emotes": // the /emotes page's
+      return;
   }
   const a = scene.avatars.get(cmd.id);
   if (!a) return;

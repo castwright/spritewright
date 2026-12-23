@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/castwright/spritewright/internal/emotes"
 )
 
 func service(t *testing.T) (*Service, *http.ServeMux, *[]Settings, *[]string) {
@@ -16,6 +18,7 @@ func service(t *testing.T) (*Service, *http.ServeMux, *[]Settings, *[]string) {
 	sv := NewService(filepath.Join(t.TempDir(), "config.json"), Defaults())
 	sv.Apply = func(s Settings) error { applied = append(applied, s); return nil }
 	sv.Test = func(kind string) error { tests = append(tests, kind); return nil }
+	sv.TestEmotes = func(r emotes.Request) error { tests = append(tests, r.Preset); return nil }
 	mux := http.NewServeMux()
 	sv.Register(mux)
 	return sv, mux, &applied, &tests
@@ -93,10 +96,13 @@ func TestGateRefuses(t *testing.T) {
 		"no page header":   func(r *http.Request) { r.Header.Del("X-Spritewright") },
 		"through a proxy":  func(r *http.Request) { r.Header.Set("X-Forwarded-For", "1.2.3.4") },
 	} {
-		for _, path := range []string{"/api/settings", "/api/test"} {
+		for _, path := range []string{"/api/settings", "/api/test", "/api/test/emotes"} {
 			method, body := "PUT", string(b)
-			if path == "/api/test" {
+			switch path {
+			case "/api/test":
 				method, body = "POST", `{"kind":"chat"}`
+			case "/api/test/emotes":
+				method, body = "POST", `{"preset":"rain"}`
 			}
 			r := req(method, path, body)
 			edit(r)
@@ -131,5 +137,23 @@ func TestTestEndpoint(t *testing.T) {
 	}
 	if len(*tests) != len(TestKinds) {
 		t.Fatalf("tests = %v", *tests)
+	}
+}
+
+func TestTestEmotesEndpoint(t *testing.T) {
+	sv, mux, _, _ := service(t)
+	var got emotes.Request
+	var fail error
+	sv.TestEmotes = func(r emotes.Request) error { got = r; return fail }
+	post := func(body string) int { return do(mux, req("POST", "/api/test/emotes", body)).Code }
+	if code := post(`{"preset":"spell","count":5,"text":"gg"}`); code != 200 || got != (emotes.Request{Preset: "spell", Count: 5, Text: "gg"}) {
+		t.Errorf("= %d, %+v", code, got)
+	}
+	if code := post(`nope`); code != http.StatusBadRequest {
+		t.Errorf("not JSON = %d", code)
+	}
+	fail = emotes.ErrNoPage
+	if code := post(`{"preset":"rain"}`); code != http.StatusConflict {
+		t.Errorf("no page = %d", code)
 	}
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/bus"
 	"github.com/castwright/spritewright/internal/commands"
+	"github.com/castwright/spritewright/internal/emotes"
 	"github.com/castwright/spritewright/internal/server"
 	"github.com/castwright/spritewright/internal/settings"
 	"github.com/castwright/spritewright/internal/source"
@@ -117,7 +118,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	engine.Commands = cmds.Hook
 	hub := server.NewHub(func() []wire.Avatar { return engine.Snapshot(time.Now()) })
+	// Emote effects have their own socket, so they never reach the avatar page
+	// and avatar commands never reach /emotes.
+	emoteHub := server.NewHub(nil)
+	show := &emotes.Show{Pool: &emotes.Pool{}, Pages: emoteHub.Clients, Send: emoteHub.Broadcast}
 	mux := http.NewServeMux()
+	mux.Handle("GET /ws/emotes", emoteHub)
 	mux.Handle("GET /packs/", packs)
 	mux.Handle("GET /settings", http.RedirectHandler("/settings.html", http.StatusFound))
 	settingsAPI := settings.NewService(*configPath, conf)
@@ -135,6 +141,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	logf("overlay at %s/", baseURL)
+	logf("emote effects at %s/emotes", baseURL)
 	logf("settings at %s/settings", baseURL)
 	logf("reading events from %s", src.Name())
 
@@ -154,6 +161,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 				logf("saving viewer: %v", err)
 			}
 		}
+		show.Pool.Handle(e)
 		events.Publish(e)
 	}
 	nextSource := make(chan source.Source, 1)
@@ -179,6 +187,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		events.Publish(testEvent(kind, settingsAPI.Current(), time.Now()))
 		return nil
 	}
+	settingsAPI.TestEmotes = show.Fire
 	srcErr := make(chan error, 1)
 	go func() { srcErr <- runSources(ctx, src, nextSource, emit, logf) }()
 

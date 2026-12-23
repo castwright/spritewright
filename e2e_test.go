@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/castwright/spritewright/internal/emotes"
 	"github.com/castwright/spritewright/internal/wire"
 	"github.com/coder/websocket"
 )
@@ -92,4 +93,85 @@ func chatToOverlay(t *testing.T, feedFlag string) string {
 		t.Fatalf("run = %v", err)
 	}
 	return out.String()
+}
+
+// An emote in chat ends up in the effect the settings page's test button
+// fires, on the /emotes socket. With no page open the button says so.
+func TestChatEmoteToEffect(t *testing.T) {
+	feed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, "data: {\"type\":\"hello\",\"history\":[],\"sources\":[{\"id\":\"tw1\",\"platform\":\"twitch\"}]}\n\n")
+		_, _ = io.WriteString(w, `data: {"type":"msg","id":"tw:1","kind":"chat","author":{"name":"A","roles":[],"key":"a"},"parts":[{"t":"emote","url":"https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0","alt":"Kappa"}],"source":"tw1","platform":"twitch","channel":"x","ts":1700000000000}`+"\n\n")
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}))
+	defer feed.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var out syncBuffer
+	done := make(chan error, 1)
+	go func() {
+		done <- run(ctx, []string{"-v", "-addr", "127.0.0.1:0", "-chatwright", feed.URL + "/events"}, &out, io.Discard)
+	}()
+	url := waitURL(t, &out)
+	fire := func() int {
+		t.Helper()
+		req, err := http.NewRequestWithContext(ctx, "POST", url+"api/test/emotes", strings.NewReader(`{"preset":"rain","count":5}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("X-Spritewright", "1")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if code := fire(); code != http.StatusConflict {
+		t.Errorf("no page open = %d, want 409", code)
+	}
+
+	c, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(url, "http")+"ws/emotes", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.CloseNow() }()
+	read := func() wire.Command {
+		t.Helper()
+		_, b, err := c.Read(ctx)
+		if err != nil {
+			t.Fatalf("read: %v; log:\n%s", err, out.String())
+		}
+		var cmd wire.Command
+		if err := json.Unmarshal(b, &cmd); err != nil {
+			t.Fatal(err)
+		}
+		return cmd
+	}
+	if first := read(); first.Type != wire.TypeSnapshot {
+		t.Fatalf("first = %+v", first)
+	}
+	// The chat line may still be on its way, so ask until its emote is in one.
+	for {
+		if code := fire(); code != http.StatusOK {
+			t.Fatalf("test = %d", code)
+		}
+		cmd := read() // no avatar commands here: only the effect
+		if cmd.Type != wire.TypeEmotes || cmd.Burst.Preset != emotes.Rain {
+			t.Fatalf("got %+v", cmd)
+		}
+		if len(cmd.Burst.URLs) == 1 {
+			if got := cmd.Burst.URLs[0]; got != "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/3.0" {
+				t.Fatalf("url = %s", got)
+			}
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("run = %v", err)
+	}
 }

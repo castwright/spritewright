@@ -32,6 +32,17 @@ export interface EffectSpec {
   life_ms: number;
 }
 
+/** One emote effect across the canvas. Sizes are for a 1920-wide canvas. */
+export interface EmoteBurst {
+  preset: "explode" | "fountain" | "rain" | "firework" | "spell";
+  urls?: string[]; // absent: throw the page's own shapes
+  count?: number;
+  size: number;
+  spread_ms: number; // how long they keep coming; for spell, how long the word stays
+  shells?: number; // firework
+  text?: string; // spell
+}
+
 export type Command =
   | { type: "snapshot"; avatars?: Avatar[] } // absent when there are none
   | { type: "spawn"; avatar: Avatar }
@@ -41,6 +52,7 @@ export type Command =
   | { type: "unsay"; id: string; message_id?: string }
   | { type: "act"; id: string; name: string }
   | { type: "effect"; id: string; name: string; effect_spec?: EffectSpec }
+  | { type: "emotes"; burst: EmoteBurst } // only sent to /emotes
   | { type: "update"; id: string; avatar: Avatar }; // name, colour or look; keeps position and state
 
 /** parseCommand reads one message, or returns null for anything that isn't a command. */
