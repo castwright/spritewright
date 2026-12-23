@@ -134,4 +134,4 @@ jobs:
           mkdir fake spritewright
           tar -xzf "$f" -C fake
           tar -xzf "$GITHUB_WORKSPACE/dist/spritewright_0.0.0-ci_linux_amd64.tar.gz" -C spritewright --strip-components=1
-          "$(find fake -name castwright-plugin-fake -type f)" spritewright
+          "$(find fake -name castwright-plugin-fake -type f)" "$PWD/spritewright" # absolute: it starts the plugin from in there
