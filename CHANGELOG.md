@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/castwright/spritewright/compare/v0.7.0...v0.8.0) (2026-12-23)
+
+
+### Features
+
+* **emotes:** let emotes in chat set off a small burst ([#13](https://github.com/castwright/spritewright/issues/13)) ([eb3f636](https://github.com/castwright/spritewright/commit/eb3f6365f49785fce56fcc7ec0de823b27c6069a))
+
+
+### Bug Fixes
+
+* **emotes:** keep each emote's picture in the air, and let go of old images ([#13](https://github.com/castwright/spritewright/issues/13)) ([95e7b2d](https://github.com/castwright/spritewright/commit/95e7b2d7f9cc4244700fd8bd3efad706860d3231))
+* **emotes:** take moderated emotes off the screen, and keep effects through raids and reconnects ([#13](https://github.com/castwright/spritewright/issues/13)) ([1873c8d](https://github.com/castwright/spritewright/commit/1873c8d2d39dca35311b8562931a27deef280abf))
+
 ## [0.7.0](https://github.com/castwright/spritewright/compare/v0.6.0...v0.7.0) (2026-12-23)
 
 
