@@ -25,6 +25,7 @@ interface Settings {
     redemptions: Record<string, string>;
   };
   commands: { prefix: string; hide: boolean; commands: Record<string, CommandSpec> };
+  emotes: { chat: boolean; chat_cooldown: number };
 }
 
 interface View {
@@ -178,6 +179,20 @@ function render(v: View) {
   }
   cm.append(cmTable, el("p", { class: "hint" }, "Moderators and the broadcaster skip cooldowns."));
 
+  // Emotes
+  const emo = el(
+    "section",
+    {},
+    el("h2", {}, "Emote effects"),
+    el("p", { class: "hint" }, "Plays on the ", el("a", { href: "./emotes", target: "_blank" }, "/emotes"), " page. Chatters who never get an avatar don't set it off."),
+    el(
+      "div",
+      { class: "grid" },
+      el("label", { class: "check" }, Object.assign(input("emotes_chat", "", "checkbox"), { checked: s.emotes.chat }), "Emotes in chat set off a small burst"),
+      field("Wait between bursts (seconds)", input("emotes_chat_cooldown", s.emotes.chat_cooldown, "number")),
+    ),
+  );
+
   // Tests
   const testStatus = el("p", { class: "status" });
   const tests = el("section", {}, el("h2", {}, "Try it"), el("p", { class: "hint" }, "Sends a fake event to the overlay, from a made-up test viewer."));
@@ -229,7 +244,7 @@ function render(v: View) {
   const save = el("button", { type: "submit", class: "primary" }, "Save");
   const bar = el("div", { class: "savebar" }, save, saveStatus);
 
-  form.append(src, av, fx, rd, cm, bar);
+  form.append(src, av, fx, rd, cm, emo, bar);
   form.onsubmit = async (e) => {
     e.preventDefault();
     const next: Settings = structuredClone(s);
@@ -260,6 +275,8 @@ function render(v: View) {
       c.user_cooldown = int(val(form, `cmd:${id}:user`), c.user_cooldown);
       c.global_cooldown = int(val(form, `cmd:${id}:global`), c.global_cooldown);
     }
+    next.emotes.chat = checked(form, "emotes_chat");
+    next.emotes.chat_cooldown = int(val(form, "emotes_chat_cooldown"), next.emotes.chat_cooldown);
     save.disabled = true;
     try {
       const r = await fetch("./api/settings", { method: "PUT", headers, body: JSON.stringify(next) });

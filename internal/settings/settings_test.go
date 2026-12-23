@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/castwright/spritewright/internal/source"
 )
 
 func TestDefaultsAreValid(t *testing.T) {
@@ -150,5 +152,24 @@ func TestLoadReadsTheOldFeedKey(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(path); strings.Contains(string(b), "duplexchat") || !strings.Contains(string(b), `"chatwright"`) {
 		t.Errorf("saved config uses the old key:\n%s", b)
+	}
+}
+
+func TestEmoteChatConfig(t *testing.T) {
+	s := Defaults()
+	if s.Emotes.Chat {
+		t.Error("the chat trigger should be off by default")
+	}
+	s.Emotes = Emotes{Chat: true, ChatCooldown: 30}
+	c := s.EmoteChatConfig()
+	if !c.On || c.Cooldown != 30*time.Second {
+		t.Errorf("config = %+v", c)
+	}
+	if !c.Ignore(source.Event{User: source.User{ID: "1", Login: "NightBot"}}) || c.Ignore(source.Event{User: source.User{ID: "2", Login: "viewer"}}) {
+		t.Error("the avatar ignore list should apply, and only that")
+	}
+	s.Emotes.ChatCooldown = -1
+	if errs := s.Validate(); len(errs) != 1 || !strings.Contains(errs[0], "emotes.chat_cooldown") {
+		t.Errorf("errs = %v", errs)
 	}
 }

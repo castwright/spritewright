@@ -17,6 +17,8 @@ import (
 
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/commands"
+	"github.com/castwright/spritewright/internal/emotes"
+	"github.com/castwright/spritewright/internal/source"
 )
 
 // Settings is config.json. Durations are whole seconds or minutes so the
@@ -25,6 +27,7 @@ type Settings struct {
 	Source   Source   `json:"source"`
 	Avatars  Avatars  `json:"avatars"`
 	Commands Commands `json:"commands"`
+	Emotes   Emotes   `json:"emotes"`
 }
 
 // Source is where events come from. Castwright wins when it's set.
@@ -79,6 +82,12 @@ type Commands struct {
 	Commands map[string]CommandSpec `json:"commands"`
 }
 
+// Emotes is the emote effects page.
+type Emotes struct {
+	Chat         bool `json:"chat"`          // a message with emotes sets off a small burst
+	ChatCooldown int  `json:"chat_cooldown"` // seconds between those
+}
+
 // CommandSpec is one command.
 type CommandSpec struct {
 	Word           string `json:"word"`
@@ -110,6 +119,8 @@ func Defaults() Settings {
 			RaidParty: 8, RaidMinutes: 2, EventEffects: effects, Redemptions: map[string]string{},
 		},
 		Commands: Commands{Prefix: cmd.Prefix, Hide: cmd.Hide, Commands: specs},
+		// Off until asked for: it lets chat draw over the whole canvas.
+		Emotes: Emotes{ChatCooldown: 10},
 	}
 }
 
@@ -162,6 +173,8 @@ func (s Settings) Validate() []string {
 			bad("avatars.redemptions.%q: %q isn't jump, attack or an effect", title, action)
 		}
 	}
+
+	inRange("emotes.chat_cooldown", s.Emotes.ChatCooldown, 0, 3600)
 
 	c := s.Commands
 	if c.Prefix == "" || strings.ContainsAny(c.Prefix, " \t") || len(c.Prefix) > 3 {
@@ -229,6 +242,16 @@ func (s Settings) AvatarConfig() avatars.Config {
 		Redemptions:  a.Redemptions,
 		RaidParty:    max(a.RaidParty, 0),
 		RaidStay:     time.Duration(a.RaidMinutes) * time.Minute,
+	}
+}
+
+// EmoteChatConfig is the emote chat trigger's config for these settings.
+// Chatters who never get an avatar don't set off effects either.
+func (s Settings) EmoteChatConfig() emotes.ChatConfig {
+	a := s.AvatarConfig()
+	return emotes.ChatConfig{
+		On: s.Emotes.Chat, Cooldown: time.Duration(s.Emotes.ChatCooldown) * time.Second,
+		Ignore: func(e source.Event) bool { return a.Ignores(e.User) },
 	}
 }
 

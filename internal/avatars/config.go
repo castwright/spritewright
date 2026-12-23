@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/internal/wire"
 )
 
@@ -95,6 +96,9 @@ func (c Config) withDefaults() Config {
 	}
 	return c
 }
+
+// Ignores reports whether u is one of the chatters Ignore names.
+func (c Config) Ignores(u source.User) bool { return c.ignored(u.ID, u.Login, u.Display) }
 
 func (c Config) ignored(ids ...string) bool {
 	for _, id := range ids {
