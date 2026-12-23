@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/castwright/spritewright/compare/v0.4.1...v0.5.0) (2026-12-23)
+
+
+### Features
+
+* **source:** rename the duplexchat source and flag to chatwright ([48954fb](https://github.com/castwright/spritewright/commit/48954fba4f3b0587ae9815d99edb7761bc2b2a9a))
+* **source:** rename the duplexchat source and flag to chatwright ([#26](https://github.com/castwright/spritewright/issues/26)) ([03aaf81](https://github.com/castwright/spritewright/commit/03aaf81ad556ca504f00c727d347abf95d2c5493))
+
 ## [0.4.1](https://github.com/castwright/spritewright/compare/v0.4.0...v0.4.1) (2026-12-21)
 
 
