@@ -28,20 +28,20 @@ func tokenFile(t *testing.T, content string) string {
 	return p
 }
 
-func TestPickSourceDuplexchatByDefault(t *testing.T) {
-	src, err := pickSource(sourceFlags{duplexchat: "http://127.0.0.1:3131/events"}, env(nil), "", nil)
+func TestPickSourceChatwrightByDefault(t *testing.T) {
+	src, err := pickSource(sourceFlags{chatwright: "http://127.0.0.1:3131/events"}, env(nil), "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, ok := src.(*source.Duplexchat)
+	d, ok := src.(*source.Chatwright)
 	if !ok || d.URL != "http://127.0.0.1:3131/events" {
-		t.Fatalf("got %#v, want duplexchat on 3131", src)
+		t.Fatalf("got %#v, want Chatwright on 3131", src)
 	}
 }
 
 func TestPickSourceManagedByCastwright(t *testing.T) {
 	tf := tokenFile(t, "tok123\n")
-	src, err := pickSource(sourceFlags{duplexchat: source.DefaultDuplexchatURL},
+	src, err := pickSource(sourceFlags{chatwright: source.DefaultChatwrightURL},
 		env(map[string]string{"CASTWRIGHT_API": "http://127.0.0.1:4466", "CASTWRIGHT_PLUGIN_TOKEN_FILE": tf}),
 		"http://127.0.0.1:3232", nil)
 	if err != nil {
@@ -49,7 +49,7 @@ func TestPickSourceManagedByCastwright(t *testing.T) {
 	}
 	c, ok := src.(*source.Castwright)
 	if !ok {
-		t.Fatalf("got %T, want Castwright: Castwright wins over duplexchat", src)
+		t.Fatalf("got %T, want Castwright: Castwright wins over Chatwright", src)
 	}
 	if c.API != "http://127.0.0.1:4466" || c.Token != "tok123" || c.BaseURL != "http://127.0.0.1:3232" {
 		t.Fatalf("castwright = %+v", c)

@@ -35,7 +35,7 @@ func TestRunServesAndShutsDown(t *testing.T) {
 	var out syncBuffer
 	done := make(chan error, 1)
 	go func() {
-		done <- run(ctx, []string{"-addr", "127.0.0.1:0", "-duplexchat", "http://127.0.0.1:1/events"}, &out, io.Discard)
+		done <- run(ctx, []string{"-addr", "127.0.0.1:0", "-chatwright", "http://127.0.0.1:1/events"}, &out, io.Discard)
 	}()
 
 	url := waitURL(t, &out)

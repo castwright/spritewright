@@ -1,4 +1,4 @@
-// Package source reads chat and stream events from Castwright or duplexchat
+// Package source reads chat and stream events from Castwright or Chatwright
 // and turns them into one Event type. Spritewright never talks to Twitch or
 // YouTube itself.
 package source
@@ -51,7 +51,7 @@ func NewViewerID(platform, userID string) ViewerID {
 }
 
 // User is who sent a message. ID and Display are always set on chat.
-// Twitch IDs are logins when the chat comes through duplexchat, in both
+// Twitch IDs are logins when the chat comes through Chatwright, in both
 // modes, so a viewer keeps one ID whichever source is running.
 type User struct {
 	ID      string   `json:"id"`
@@ -122,7 +122,7 @@ type Source interface {
 }
 
 // Backoff is how long to wait before reconnect attempt n (0 is the first
-// retry): 1 s, doubling, at most 30 s — the same as duplexchat.
+// retry): 1 s, doubling, at most 30 s — the same as Chatwright.
 func Backoff(attempt int) time.Duration {
 	d := time.Second
 	for i := 0; i < attempt && d < 30*time.Second; i++ {

@@ -9,13 +9,13 @@ import (
 )
 
 // sourceFlags are where events come from. Castwright wins: when it's
-// configured, duplexchat's feed isn't read, because under Castwright
-// duplexchat's chat already arrives through the engine and reading both
+// configured, Chatwright's feed isn't read, because under Castwright
+// Chatwright's chat already arrives through the engine and reading both
 // would show every message twice.
 type sourceFlags struct {
 	castwright string // attached: the engine's URL
 	tokenFile  string // attached: a file holding the plugin token
-	duplexchat string // standalone: duplexchat's /events feed
+	chatwright string // standalone: Chatwright's /events feed
 }
 
 // pickSource chooses the source. getenv is os.Getenv outside tests. A
@@ -30,7 +30,7 @@ func pickSource(f sourceFlags, getenv func(string) string, baseURL string, logf 
 		tokenFile = getenv("CASTWRIGHT_PLUGIN_TOKEN_FILE")
 	}
 	if api == "" {
-		return &source.Duplexchat{URL: f.duplexchat, Log: logf}, nil
+		return &source.Chatwright{URL: f.chatwright, Log: logf}, nil
 	}
 	if tokenFile == "" {
 		return nil, fmt.Errorf("castwright at %s needs a plugin token: pass -castwright-token-file", api)

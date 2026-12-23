@@ -19,8 +19,8 @@ func TestValidateCatches(t *testing.T) {
 		edit func(*Settings)
 		want string
 	}{
-		"no source":           {func(s *Settings) { s.Source = Source{} }, "set Castwright or duplexchat"},
-		"bad url":             {func(s *Settings) { s.Source.Duplexchat = "ftp://x" }, "isn't an http URL"},
+		"no source":           {func(s *Settings) { s.Source = Source{} }, "set Castwright or Chatwright"},
+		"bad url":             {func(s *Settings) { s.Source.Chatwright = "ftp://x" }, "isn't an http URL"},
 		"castwright no token": {func(s *Settings) { s.Source.Castwright = "http://127.0.0.1:4466" }, "plugin token"},
 		"spawn rule":          {func(s *Settings) { s.Avatars.Spawn = "followers" }, "avatars.spawn"},
 		"cap":                 {func(s *Settings) { s.Avatars.MaxAvatars = 0 }, "avatars.max_avatars: 0"},
@@ -116,5 +116,39 @@ func TestLoadAndSave(t *testing.T) {
 		if s, err := Load(path); err == nil || s.Avatars.MaxAvatars != 50 {
 			t.Errorf("%s: %v, %+v; want an error and the defaults", name, err, s.Avatars)
 		}
+	}
+}
+
+// Chatwright was duplexchat before its 2.0, and so was its key here.
+func TestLoadReadsTheOldFeedKey(t *testing.T) {
+	const def = "http://127.0.0.1:3131/events"
+	path := filepath.Join(t.TempDir(), "config.json")
+	for name, tc := range map[string]struct{ body, want string }{
+		"old key":            {`{"source": {"duplexchat": "http://10.0.0.5:3131/events"}}`, "http://10.0.0.5:3131/events"},
+		"new key":            {`{"source": {"chatwright": "http://10.0.0.6:3131/events"}}`, "http://10.0.0.6:3131/events"},
+		"both":               {`{"source": {"chatwright": "http://10.0.0.6/", "duplexchat": "http://10.0.0.5/"}}`, "http://10.0.0.6/"},
+		"neither keeps ours": {`{"source": {"castwright": ""}}`, def},
+	} {
+		if err := os.WriteFile(path, []byte(tc.body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if s, err := Load(path); err != nil || s.Source.Chatwright != tc.want {
+			t.Errorf("%s: %q, %v; want %q", name, s.Source.Chatwright, err, tc.want)
+		}
+	}
+
+	if err := os.WriteFile(path, []byte(`{"source": {"chatwrong": "x"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err == nil {
+		t.Error("an unknown source key should still be an error")
+	}
+
+	s := Defaults()
+	if err := Save(path, s); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); strings.Contains(string(b), "duplexchat") || !strings.Contains(string(b), `"chatwright"`) {
+		t.Errorf("saved config uses the old key:\n%s", b)
 	}
 }

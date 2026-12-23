@@ -252,7 +252,7 @@ func castwrightEvent(name string, data json.RawMessage) (Event, bool) {
 }
 
 // streamUser is the viewer a stream event is about. On Twitch, chat through
-// duplexchat is keyed by login, so a stream event's user is too: the
+// Chatwright is keyed by login, so a stream event's user is too: the
 // subscriber's avatar is the one their chat spawned.
 func streamUser(platform string, u StreamUser) User {
 	id := u.ID

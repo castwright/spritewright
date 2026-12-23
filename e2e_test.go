@@ -14,8 +14,21 @@ import (
 	"github.com/coder/websocket"
 )
 
-// A chat line from duplexchat becomes a spawn and a bubble on /ws.
+// A chat line from Chatwright becomes a spawn and a bubble on /ws.
+// The old -duplexchat flag does the same and says it's deprecated.
 func TestChatToOverlay(t *testing.T) {
+	for _, name := range []string{"-chatwright", "-duplexchat"} {
+		t.Run(name, func(t *testing.T) {
+			out := chatToOverlay(t, name)
+			if warned := strings.Contains(out, "-duplexchat is deprecated"); warned != (name == "-duplexchat") {
+				t.Errorf("deprecation notice = %v; log:\n%s", warned, out)
+			}
+		})
+	}
+}
+
+func chatToOverlay(t *testing.T, feedFlag string) string {
+	t.Helper()
 	release := make(chan struct{})
 	feed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -37,7 +50,7 @@ func TestChatToOverlay(t *testing.T) {
 	var out syncBuffer
 	done := make(chan error, 1)
 	go func() {
-		done <- run(ctx, []string{"-addr", "127.0.0.1:0", "-duplexchat", feed.URL + "/events"}, &out, io.Discard)
+		done <- run(ctx, []string{"-addr", "127.0.0.1:0", feedFlag, feed.URL + "/events"}, &out, io.Discard)
 	}()
 	url := waitURL(t, &out)
 
@@ -78,4 +91,5 @@ func TestChatToOverlay(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatalf("run = %v", err)
 	}
+	return out.String()
 }

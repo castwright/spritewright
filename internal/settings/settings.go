@@ -32,7 +32,30 @@ type Settings struct {
 type Source struct {
 	Castwright string `json:"castwright"`            // engine URL, to attach as a plugin; "" for none
 	TokenFile  string `json:"castwright_token_file"` // the plugin token's file
-	Duplexchat string `json:"duplexchat"`            // duplexchat's /events feed
+	Chatwright string `json:"chatwright"`            // Chatwright's /events feed
+}
+
+// UnmarshalJSON also reads "duplexchat", Chatwright's name before its 2.0,
+// so a config.json saved back then still loads. "chatwright" wins when both
+// are there, and saving writes only that.
+func (s *Source) UnmarshalJSON(b []byte) error {
+	type plain Source // drops this method, so decoding doesn't recurse
+	in := struct {
+		*plain
+		Chatwright *string `json:"chatwright"`
+		Duplexchat *string `json:"duplexchat"`
+	}{plain: (*plain)(s)}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields() // the outer decoder's strictness stops here
+	if err := dec.Decode(&in); err != nil {
+		return err
+	}
+	if in.Chatwright != nil {
+		s.Chatwright = *in.Chatwright
+	} else if in.Duplexchat != nil {
+		s.Chatwright = *in.Duplexchat
+	}
+	return nil
 }
 
 // Avatars is how avatars behave.
@@ -80,7 +103,7 @@ func Defaults() Settings {
 		effects[k] = v
 	}
 	return Settings{
-		Source: Source{Duplexchat: "http://127.0.0.1:3131/events"},
+		Source: Source{Chatwright: "http://127.0.0.1:3131/events"},
 		Avatars: Avatars{
 			Spawn: avatars.SpawnEveryone, IdleMinutes: 10, MaxAvatars: 50,
 			Ignore: slices.Clone(avatars.DefaultIgnore), WalkSpeed: 60, BubbleSeconds: 5,
@@ -95,7 +118,7 @@ func (s Settings) Validate() []string {
 	var errs []string
 	bad := func(f string, a ...any) { errs = append(errs, fmt.Sprintf(f, a...)) }
 
-	for name, u := range map[string]string{"source.castwright": s.Source.Castwright, "source.duplexchat": s.Source.Duplexchat} {
+	for name, u := range map[string]string{"source.castwright": s.Source.Castwright, "source.chatwright": s.Source.Chatwright} {
 		if u == "" {
 			continue
 		}
@@ -107,8 +130,8 @@ func (s Settings) Validate() []string {
 	if s.Source.Castwright != "" && s.Source.TokenFile == "" {
 		bad("source.castwright_token_file: Castwright needs the plugin token's file")
 	}
-	if s.Source.Castwright == "" && s.Source.Duplexchat == "" {
-		bad("source: set Castwright or duplexchat")
+	if s.Source.Castwright == "" && s.Source.Chatwright == "" {
+		bad("source: set Castwright or Chatwright")
 	}
 
 	a := s.Avatars

@@ -11,18 +11,18 @@ import (
 )
 
 func TestSourceFromSettings(t *testing.T) {
-	conf := settings.Source{Castwright: "http://10.0.0.5:4466", TokenFile: "/tmp/tok", Duplexchat: "http://127.0.0.1:3131/events"}
+	conf := settings.Source{Castwright: "http://10.0.0.5:4466", TokenFile: "/tmp/tok", Chatwright: "http://127.0.0.1:3131/events"}
 	noEnv := env(nil)
 
-	got, note := sourceFromSettings(sourceFlags{duplexchat: source.DefaultDuplexchatURL}, noEnv, conf, false)
+	got, note := sourceFromSettings(sourceFlags{chatwright: source.DefaultChatwrightURL}, noEnv, conf, false)
 	if note != "" || got.castwright != conf.Castwright || got.tokenFile != conf.TokenFile {
 		t.Errorf("no flags: %+v %q; want config.json's source", got, note)
 	}
 	if _, note := sourceFromSettings(sourceFlags{castwright: "http://127.0.0.1:4466"}, noEnv, conf, false); note == "" {
 		t.Error("a -castwright flag should win, with a note")
 	}
-	if _, note := sourceFromSettings(sourceFlags{duplexchat: "http://127.0.0.1:9/events"}, noEnv, conf, true); note == "" {
-		t.Error("a -duplexchat flag should win, with a note")
+	if _, note := sourceFromSettings(sourceFlags{chatwright: "http://127.0.0.1:9/events"}, noEnv, conf, true); note == "" {
+		t.Error("a -chatwright flag should win, with a note")
 	}
 	if _, note := sourceFromSettings(sourceFlags{}, env(map[string]string{"CASTWRIGHT_API": "http://127.0.0.1:4466"}), conf, false); note == "" {
 		t.Error("a managed plugin's environment should win, with a note")

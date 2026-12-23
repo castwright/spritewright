@@ -11,7 +11,7 @@ interface CommandSpec {
 }
 
 interface Settings {
-  source: { castwright: string; castwright_token_file: string; duplexchat: string };
+  source: { castwright: string; castwright_token_file: string; chatwright: string };
   avatars: {
     spawn: string;
     idle_minutes: number;
@@ -84,13 +84,13 @@ function render(v: View) {
   const src = el("section", {}, el("h2", {}, "Where events come from"));
   if (v.source_note) src.append(el("p", { class: "note" }, v.source_note));
   src.append(
-    el("p", { class: "hint" }, "Castwright wins when it's set: under Castwright, duplexchat's chat already comes through the engine."),
+    el("p", { class: "hint" }, "Castwright wins when it's set: under Castwright, Chatwright's chat already comes through the engine."),
     el(
       "div",
       { class: "grid" },
       field("Castwright engine URL", input("castwright", s.source.castwright), "blank for none"),
       field("Plugin token file", input("castwright_token_file", s.source.castwright_token_file)),
-      field("duplexchat feed", input("duplexchat", s.source.duplexchat)),
+      field("Chatwright feed", input("chatwright", s.source.chatwright)),
     ),
   );
 
@@ -200,7 +200,7 @@ function render(v: View) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const next: Settings = structuredClone(s);
-    next.source = { castwright: val(form, "castwright").trim(), castwright_token_file: val(form, "castwright_token_file").trim(), duplexchat: val(form, "duplexchat").trim() };
+    next.source = { castwright: val(form, "castwright").trim(), castwright_token_file: val(form, "castwright_token_file").trim(), chatwright: val(form, "chatwright").trim() };
     const a = next.avatars;
     a.spawn = val(form, "spawn");
     a.idle_minutes = int(val(form, "idle_minutes"), a.idle_minutes);
