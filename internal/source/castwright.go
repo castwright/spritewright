@@ -29,6 +29,13 @@ type Castwright struct {
 	BaseURL string // where spritewright serves its overlay, http://127.0.0.1:<port>
 	Log     func(format string, args ...any)
 
+	// Actions are what the engine may ask for, by the manifest's ids, and Act
+	// does one, quickly: the engine waits 5 s and events queue behind it. An
+	// *ActionError sets the code the caller sees. With no Act, spritewright
+	// offers its avatars only.
+	Actions []string
+	Act     func(action string, params json.RawMessage) (any, error)
+
 	// Test seam; zero means Backoff.
 	Backoff func(attempt int) time.Duration
 }
@@ -102,24 +109,21 @@ type frame struct {
 
 // session is one connection. hello reports whether plugin.hello succeeded.
 func (c *Castwright) session(ctx context.Context, emit func(Event)) (hello bool, err error) {
-	u, err := c.wsURL()
+	conn, err := c.open(ctx, c.Act != nil)
+	// The engine refuses the whole hello when it offers something that wasn't
+	// approved, or that an older manifest doesn't list. Avatars shouldn't go
+	// down over the effects, so say it again without them.
+	var refused *helloRefused
+	if c.Act != nil && errors.As(err, &refused) && refused.code == http.StatusConflict {
+		if plain, plainErr := c.open(ctx, false); plainErr == nil {
+			c.logf("castwright: emote effects are off, avatars still work: %v", err)
+			conn, err = plain, nil
+		}
+	}
 	if err != nil {
 		return false, err
-	}
-	dialCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	conn, _, err := websocket.Dial(dialCtx, u, &websocket.DialOptions{
-		HTTPHeader: http.Header{"Authorization": {"Bearer " + c.Token}},
-	})
-	cancel()
-	if err != nil {
-		return false, fmt.Errorf("connect: %w", err)
 	}
 	defer func() { _ = conn.CloseNow() }()
-	conn.SetReadLimit(1 << 20)
-
-	if err := c.hello(ctx, conn); err != nil {
-		return false, err
-	}
 	c.logf("castwright: connected to %s", c.API)
 
 	for {
@@ -131,14 +135,98 @@ func (c *Castwright) session(ctx context.Context, emit func(Event)) (hello bool,
 		if err := json.Unmarshal(b, &f); err != nil || f.Event == "" {
 			continue // a result we didn't ask for, or junk
 		}
-		if f.Event == "plugin.shutdown" {
+		switch f.Event {
+		case "plugin.shutdown":
 			conn.Close(websocket.StatusNormalClosure, "shutting down")
 			return true, ErrShutdown
+		case "plugin.action":
+			if err := c.answer(ctx, conn, f.Data); err != nil {
+				return true, err
+			}
+			continue
 		}
 		if ev, ok := castwrightEvent(f.Event, f.Data); ok {
 			emit(ev)
 		}
 	}
+}
+
+// ActionError is an action that didn't work, with an HTTP-style code. The
+// caller gets both.
+type ActionError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+func (e *ActionError) Error() string { return e.Message }
+
+// answer does one plugin.action and sends its plugin.action.result.
+func (c *Castwright) answer(ctx context.Context, conn *websocket.Conn, data json.RawMessage) error {
+	var call struct {
+		CallID string          `json:"call_id"`
+		Action string          `json:"action"`
+		Params json.RawMessage `json:"params"`
+	}
+	if json.Unmarshal(data, &call) != nil || call.CallID == "" {
+		return nil // nobody to answer
+	}
+	out := map[string]any{"call_id": call.CallID}
+	result, err := any(nil), error(&ActionError{Code: http.StatusNotFound, Message: "no action called " + call.Action})
+	if c.Act != nil {
+		result, err = c.Act(call.Action, call.Params)
+	}
+	if err != nil {
+		var ae *ActionError
+		if !errors.As(err, &ae) {
+			ae = &ActionError{Code: http.StatusInternalServerError, Message: err.Error()}
+		}
+		out["error"] = ae
+	} else {
+		out["result"] = result
+	}
+	b, err := json.Marshal(map[string]any{"id": 2, "method": "plugin.action.result", "params": out})
+	if err != nil {
+		return err
+	}
+	wctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := conn.Write(wctx, websocket.MessageText, b); err != nil {
+		return fmt.Errorf("answering an action: %w", err)
+	}
+	return nil
+}
+
+// open connects and says hello, offering the emote effects too when all is set.
+func (c *Castwright) open(ctx context.Context, all bool) (*websocket.Conn, error) {
+	u, err := c.wsURL()
+	if err != nil {
+		return nil, err
+	}
+	dialCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	conn, _, err := websocket.Dial(dialCtx, u, &websocket.DialOptions{
+		HTTPHeader: http.Header{"Authorization": {"Bearer " + c.Token}},
+	})
+	cancel()
+	if err != nil {
+		return nil, fmt.Errorf("connect: %w", err)
+	}
+	conn.SetReadLimit(1 << 20)
+
+	if err := c.hello(ctx, conn, all); err != nil {
+		_ = conn.CloseNow()
+		return nil, err
+	}
+	return conn, nil
+}
+
+// helloRefused is the engine's no to plugin.hello.
+type helloRefused struct {
+	code    int
+	message string
+}
+
+func (e *helloRefused) Error() string {
+	return fmt.Sprintf("hello refused (%d): %s", e.code, e.message)
 }
 
 type helloParams struct {
@@ -151,13 +239,20 @@ type helloParams struct {
 
 type helloProvides struct {
 	Sources []string `json:"sources,omitempty"`
+	Actions []string `json:"actions,omitempty"`
 }
 
 // hello sends plugin.hello and waits for its answer.
-func (c *Castwright) hello(ctx context.Context, conn *websocket.Conn) error {
+func (c *Castwright) hello(ctx context.Context, conn *websocket.Conn, all bool) error {
 	p := helloParams{ID: PluginID, Version: c.Version, API: "1", BaseURL: c.BaseURL}
 	if c.BaseURL != "" {
 		p.Provides.Sources = []string{"overlay"}
+		if all {
+			p.Provides.Sources = append(p.Provides.Sources, "emotes")
+		}
+	}
+	if all {
+		p.Provides.Actions = c.Actions
 	}
 	req, err := json.Marshal(map[string]any{"id": 1, "method": "plugin.hello", "params": p})
 	if err != nil {
@@ -178,7 +273,7 @@ func (c *Castwright) hello(ctx context.Context, conn *websocket.Conn) error {
 			continue
 		}
 		if f.Error != nil {
-			return fmt.Errorf("hello refused (%d): %s", f.Error.Code, f.Error.Message)
+			return &helloRefused{f.Error.Code, f.Error.Message}
 		}
 		return nil
 	}

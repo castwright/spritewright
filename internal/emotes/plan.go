@@ -85,7 +85,7 @@ func spellable(text string) (string, error) {
 }
 
 // ErrNoPage means nothing is showing /emotes, so there's nowhere to draw.
-var ErrNoPage = errors.New("no emotes page is open: add /emotes to OBS or open it in a browser")
+var ErrNoPage = errors.New("no emotes page is open: add the /emotes source to a scene, or open it in a browser")
 
 // Show sends effects to the /emotes pages.
 type Show struct {

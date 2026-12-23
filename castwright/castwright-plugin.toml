@@ -13,13 +13,15 @@ version = "0.0.0-dev"
 api = "1"
 licence = "AGPL-3.0-only"
 homepage = "https://github.com/castwright/spritewright"
-description = "Chat avatars that walk along the bottom of the stream."
+description = "Chat avatars that walk along the bottom of the stream, and emote effects over all of it."
 
-# Chat and stream events in, an overlay source out. Nothing else.
+# Chat and stream events in, two overlay sources and the emote effects out. Nothing
+# else.
 permissions = [
   "chat:read",
   "events:read",
   "sources:provide",
+  "actions:provide",
 ]
 
 [run]
@@ -28,4 +30,14 @@ args = []
 health = "/healthz"
 
 [provides]
-sources = [{ id = "overlay", name = "Chat avatars", path = "/", size = [1920, 300] }]
+sources = [
+  { id = "overlay", name = "Chat avatars", path = "/", size = [1920, 300] },
+  { id = "emotes", name = "Emote effects", path = "/emotes", size = [1920, 1080] },
+]
+actions = [
+  { id = "emotes.explode", name = "Emote explosion", description = "Emotes burst out from the middle.", params = "schemas/emotes.json" },
+  { id = "emotes.fountain", name = "Emote fountain", description = "Emotes shoot up from the bottom and fall back.", params = "schemas/emotes.json" },
+  { id = "emotes.rain", name = "Emote rain", description = "Emotes fall across the whole width.", params = "schemas/emotes-rain.json" },
+  { id = "emotes.firework", name = "Emote fireworks", description = "Shells climb, then burst into emotes.", params = "schemas/emotes.json" },
+  { id = "emotes.spell", name = "Spell it out in emotes", description = "Writes up to 16 characters in emotes.", params = "schemas/emotes-spell.json" },
+]

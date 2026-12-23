@@ -4,7 +4,7 @@ Spritewright is one program. It reads chat from Castwright or Chatwright, and se
 
 ## Get it
 
-Download the archive for your machine from the [releases page](https://github.com/castwright/spritewright/releases) and unpack it. Each one has the `spritewright` binary, `castwright-plugin.toml`, the license, this guide and the sprite pack guide; Linux's also has a systemd unit. `SHA256SUMS` on the release lets you check the download:
+Download the archive for your machine from the [releases page](https://github.com/castwright/spritewright/releases) and unpack it. Each one has the `spritewright` binary, `castwright-plugin.toml` and its `schemas/`, the license, this guide and the sprite pack guide; Linux's also has a systemd unit. `SHA256SUMS` on the release lets you check the download:
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
@@ -32,8 +32,9 @@ Spritewright is a Castwright plugin. Castwright wins when both are around: under
    - Linux: `~/.config/castwright/plugins/spritewright/`
    - macOS: `~/Library/Application Support/castwright/plugins/spritewright/`
    - Windows: `%APPDATA%\castwright\plugins\spritewright\`
-2. In the booth's plugin manager, enable **Spritewright**. It asks for three things: reading chat, reading stream events, and offering a source.
+2. In the booth's plugin manager, enable **Spritewright**. It asks for four things: reading chat, reading stream events, offering sources, and offering actions (the emote effects).
 3. Add the **Chat avatars** source to a scene (it's `plugin://spritewright/overlay`).
+4. For emote effects, add **Emote effects** on top of everything, at your canvas size, and give them something to react to — see below.
 
 The engine starts and stops spritewright itself. Its settings page is still `http://127.0.0.1:3232/settings`.
 
@@ -42,6 +43,57 @@ To attach a spritewright you run yourself instead, make it a token in the plugin
 ```bash
 spritewright -castwright http://127.0.0.1:4466 -castwright-token-file ~/.config/spritewright/token
 ```
+
+### Upgrading from 0.6 or older
+
+Emote effects need a permission older versions didn't ask for. After the new files are in place, Castwright stops the whole plugin — avatars too — until you approve the new list in the plugin manager. It's one click, but do the upgrade off air.
+
+### Emote effects from Castwright
+
+Spritewright offers five actions. Fire them from an event rule (booth → Plugins → **Event rules**, or the engine config) or a Stream Deck **Plugin action** key:
+
+| Action | Takes |
+|---|---|
+| `emotes.explode`, `emotes.fountain`, `emotes.firework` | `count`, `tier` |
+| `emotes.rain` | `count`, `tier`, `channel`, `login` |
+| `emotes.spell` | `text` (required), `count`, `tier` |
+
+- **`count`** is how big the moment was — subs, bits, raiders. More gets you more emotes, bigger and for longer. Leave it out and it's 1.
+- **`tier`** is a sub's tier. Tier 2 counts double, Tier 3 five times.
+- **`text`** is cut to 16 characters. Letters, numbers and `! ? . ' + - # &` get drawn, underscores become spaces, the rest is left out.
+- **`channel`** and **`login`** are the raider's. Nothing uses them yet; rain is made of your own chat's emotes for now.
+
+Rules to start from:
+
+```toml
+[[alerts.actions]]
+id = "sub-explosion"
+kind = "sub"
+plugin = "spritewright"
+action = "emotes.explode"
+params = { count = "{count}", tier = "{tier}" }
+
+[[alerts.actions]]
+id = "raid-rain"
+kind = "raid"
+platform = "twitch"
+min = 5
+plugin = "spritewright"
+action = "emotes.rain"
+params = { channel = "{user_id}", login = "{user_login}", count = "{viewers}" }
+
+[[alerts.actions]]
+id = "big-cheer"
+kind = "cheer"
+min = 1000
+plugin = "spritewright"
+action = "emotes.spell"
+params = { text = "{user}", count = "{bits}" }
+```
+
+Event rules need Castwright engine 0.1.99 or later. The avatars play their own effects on the same events; turn those off per event on spritewright's settings page if both is too much.
+
+If nothing shows, check that the **Emote effects** source is in a live scene. The engine's log says `no emotes page is open` when it isn't.
 
 ## Linux: run it in the background
 

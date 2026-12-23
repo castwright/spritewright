@@ -135,7 +135,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	baseURL := "http://" + ln.Addr().String()
-	src, err := pickSource(sf, getenv, baseURL, logf)
+	// newSource is pickSource, with the emote effects on offer when it's Castwright.
+	newSource := func(f sourceFlags, getenv func(string) string) (source.Source, error) {
+		src, err := pickSource(f, getenv, baseURL, logf)
+		if cw, ok := src.(*source.Castwright); ok {
+			cw.Actions, cw.Act = emotes.Actions(), show.Act
+		}
+		return src, err
+	}
+	src, err := newSource(sf, getenv)
 	if err != nil {
 		ln.Close()
 		return err
@@ -171,7 +179,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		if sourceNote != "" || s.Source == conf.Source {
 			return nil
 		}
-		next, err := pickSource(sourceFlags{castwright: s.Source.Castwright, tokenFile: s.Source.TokenFile, chatwright: s.Source.Chatwright}, func(string) string { return "" }, baseURL, logf)
+		next, err := newSource(sourceFlags{castwright: s.Source.Castwright, tokenFile: s.Source.TokenFile, chatwright: s.Source.Chatwright}, func(string) string { return "" })
 		if err != nil {
 			return err
 		}

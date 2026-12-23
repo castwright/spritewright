@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An emote effect",
+  "type": "object",
+  "properties": {
+    "count": {
+      "type": "number",
+      "minimum": 0,
+      "default": 1,
+      "description": "How big the moment was: subs, bits or raiders. More means more emotes, bigger and for longer."
+    },
+    "tier": {
+      "type": "string",
+      "description": "A sub's tier, as {tier} gives it. Tier 2 counts double and Tier 3 five times."
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "count": 5,
+      "tier": "Tier 1"
+    }
+  ]
+}

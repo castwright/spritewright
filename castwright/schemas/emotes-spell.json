@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spell it out in emotes",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "What to write. Letters, numbers and ! ? . ' + - # &. Anything else is left out, and it stops at 16 characters."
+    },
+    "count": {
+      "type": "number",
+      "minimum": 0,
+      "default": 1,
+      "description": "How big the moment was: subs, bits or raiders. More means more emotes, bigger and for longer."
+    },
+    "tier": {
+      "type": "string",
+      "description": "A sub's tier, as {tier} gives it. Tier 2 counts double and Tier 3 five times."
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "text": "THANK YOU!",
+      "count": 5
+    }
+  ],
+  "required": [
+    "text"
+  ]
+}
