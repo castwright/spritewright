@@ -16,12 +16,17 @@ type sourceFlags struct {
 	castwright string // attached: the engine's URL
 	tokenFile  string // attached: a file holding the plugin token
 	chatwright string // standalone: Chatwright's /events feed
+	demo       int    // this many made-up chatters, and none of the above; 0 for off
 }
 
 // pickSource chooses the source. getenv is os.Getenv outside tests. A
 // managed plugin gets CASTWRIGHT_API and CASTWRIGHT_PLUGIN_TOKEN_FILE from
 // the engine; an attached one passes -castwright and -castwright-token-file.
 func pickSource(f sourceFlags, getenv func(string) string, baseURL string, logf func(string, ...any)) (source.Source, error) {
+	if f.demo > 0 {
+		// Always the same seed, so two runs can be compared.
+		return &source.Demo{N: f.demo, Seed: 1}, nil
+	}
 	api, tokenFile := f.castwright, f.tokenFile
 	if api == "" {
 		api = getenv("CASTWRIGHT_API")

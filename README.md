@@ -47,8 +47,19 @@ The URL takes a few options:
 | `ground` | `8` | where the ground line is, in pixels up from the bottom |
 | `names` | on | `names=0` hides name tags |
 | `bubbles` | on | `bubbles=0` hides chat bubbles |
+| `stats` | off | `stats=1` shows the frame rate — see [Try it without chat](#try-it-without-chat) |
 
 So `http://127.0.0.1:3232/?scale=4&ground=40` draws bigger avatars standing a little higher.
+
+## Try it without chat
+
+```bash
+./spritewright -demo 20
+```
+
+That's 20 made-up chatters (up to 300) — they talk, use the chat commands, follow, sub, cheer and raid, and the bigger moments set off effects on `/emotes`. Nothing real is involved: it doesn't read Castwright, Chatwright or Questwright, doesn't open the viewer database, and fetches nothing. Everyone fits and stays, whatever your cap and quiet time say, and `config.json` isn't changed. It won't run with `-castwright` or `-chatwright`, or as a Castwright plugin.
+
+Add `?stats=1` to either page for a readout in the corner: frames per second over the last second, the slowest frame of the last five, and how many avatars or emotes are drawn. Run `-demo 100` with that in OBS and you know whether your machine keeps up before you're live.
 
 ## Emote effects
 
@@ -64,7 +75,7 @@ Bigger moments get more emotes, larger ones and more time — 5 gifts clearly be
 
 Under Castwright, its event rules and Stream Deck keys set them off: a sub explodes, a raid rains, a key spells GG. The rules are in [docs/setup.md](docs/setup.md#emote-effects-from-castwright). Chat can too: turn on *Emotes in chat set off a small burst* on the settings page, and a message with emotes throws a handful of them, at most once every 10 seconds (you pick). It's off out of the box. The buttons at the bottom of that page fire any preset by hand, with or without Castwright. Either way the page has to be open somewhere — with nowhere to draw, whoever asked gets told so.
 
-`?scale=1.5` makes every emote half as big again (0.25–4), and `?animate=0` keeps animated ones on their first frame, for slower machines. Don't add the source and nothing loads — it's a separate page with its own socket.
+`?scale=1.5` makes every emote half as big again (0.25–4), `?animate=0` keeps animated ones on their first frame, for slower machines, and `?stats=1` shows the frame rate. Don't add the source and nothing loads — it's a separate page with its own socket.
 
 ## Chat commands
 

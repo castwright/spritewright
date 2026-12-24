@@ -63,6 +63,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	flags.StringVar(&sf.castwright, "castwright", "", "Castwright engine URL, to attach as a plugin (managed plugins get it from the engine)")
 	flags.StringVar(&sf.tokenFile, "castwright-token-file", "", "file holding the plugin token for -castwright")
 	flags.StringVar(&sf.chatwright, "chatwright", source.DefaultChatwrightURL, "Chatwright's /events feed, used when Castwright isn't")
+	flags.IntVar(&sf.demo, "demo", 0, fmt.Sprintf("run with this many made-up chatters, 1 to %d: no chat is read, and -db is left alone", source.MaxDemo))
 	oldFeed := flags.String("duplexchat", "", "deprecated: use -chatwright")
 	verbose := flags.Bool("v", false, "log every event")
 	showVersion := flags.Bool("version", false, "print the version and exit")
@@ -76,6 +77,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "spritewright: "+format+"\n", a...) }
 	set := map[string]bool{}
 	flags.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	if set["demo"] {
+		if err := checkDemo(sf.demo, set, getenv); err != nil {
+			return err
+		}
+	}
 	if set["duplexchat"] {
 		logf("-duplexchat is deprecated and will go away; use -chatwright")
 		if !set["chatwright"] {
@@ -87,6 +93,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		logf("settings: %v; using defaults until the settings page saves new ones", err)
 	}
 	sf, sourceNote := sourceFromSettings(sf, getenv, conf.Source, set["chatwright"] || set["duplexchat"])
+	avatarConfig, world := settings.Settings.AvatarConfig, settings.Settings.QuestwrightWorld
+	if sf.demo > 0 {
+		avatarConfig = func(s settings.Settings) avatars.Config { return demoAvatars(s.AvatarConfig(), sf.demo) }
+		world = func(settings.Settings) questwright.World { return questwright.World{} }
+	}
 	packs, err := loadPacks(*packsDir, logf)
 	if err != nil {
 		return err
@@ -98,15 +109,18 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	events := bus.New[source.Event]()
 	defer events.Close()
-	saved, err := store.Open(*dbPath)
-	if err != nil {
-		logf("viewer choices won't be saved: %v", err)
-		saved = nil
-	} else {
-		defer saved.Close()
+	var saved *store.Store // stays nil in a demo: its viewers aren't real
+	if sf.demo == 0 {
+		saved, err = store.Open(*dbPath)
+		if err != nil {
+			logf("viewer choices won't be saved: %v", err)
+			saved = nil
+		} else {
+			defer saved.Close()
+		}
 	}
 	forViewers := newViewerPacks(packs, conf.Avatars.Packs, logf)
-	engine := avatars.New(conf.AvatarConfig(), savedChooser(saved, forViewers, forViewers.choose, logf), nil)
+	engine := avatars.New(avatarConfig(conf), savedChooser(saved, forViewers, forViewers.choose, logf), nil)
 	cmds := &commands.Handler{
 		Config:    conf.CommandConfig(),
 		Cooldowns: commands.NewCooldowns(),
@@ -122,12 +136,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	engine.Commands = cmds.Hook
 	heroes := make(chan []avatars.Hero)
 	engine.Heroes, engine.HeroLook = heroes, heroLook(packs)
-	heroFeed := questwright.NewFeed(conf.QuestwrightWorld(), heroes, logf)
+	heroFeed := questwright.NewFeed(world(conf), heroes, logf)
 	hub := server.NewHub(func() []wire.Avatar { return engine.Snapshot(time.Now()) })
 	// Emote effects have their own socket, so they never reach the avatar page
 	// and avatar commands never reach /emotes.
 	emoteHub := server.NewHub(nil)
 	show := &emotes.Show{Pool: &emotes.Pool{}, Pages: emoteHub.Clients, Send: emoteHub.Broadcast, Lookup: emotes.NewChannels().URLs}
+	if sf.demo > 0 {
+		show.Lookup = nil // a demo asks nobody anything
+	}
 	mux := http.NewServeMux()
 	show.SetChat(conf.EmoteChatConfig())
 	mux.Handle("GET /ws/emotes", emoteHub)
@@ -144,11 +161,18 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	baseURL := "http://" + ln.Addr().String()
-	// newSource is pickSource, with the emote effects on offer when it's Castwright.
+	// newSource is pickSource, with the emote effects on offer when it's
+	// Castwright, and the commands and avatars to use when it's a demo.
 	newSource := func(f sourceFlags, getenv func(string) string) (source.Source, error) {
 		src, err := pickSource(f, getenv, baseURL, logf)
-		if cw, ok := src.(*source.Castwright); ok {
-			cw.Actions, cw.Act = emotes.Actions(), show.Act
+		switch src := src.(type) {
+		case *source.Castwright:
+			src.Actions, src.Act = emotes.Actions(), show.Act
+		case *source.Demo:
+			src.Command = func(id string) string { return demoCommand(settingsAPI.Current().CommandConfig(), id) }
+			for _, c := range forViewers.choices() {
+				src.Avatars = append(src.Avatars, c.Sprite)
+			}
 		}
 		return src, err
 	}
@@ -188,6 +212,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		}
 		show.Handle(e, time.Now())
 		show.Chat(e, time.Now())
+		if sf.demo > 0 {
+			if r, ok := demoEffect(e); ok {
+				_ = show.Fire(r) // it only fails when no /emotes page is open
+			}
+		}
 		events.Publish(e)
 	}
 	nextSource := make(chan source.Source, 1)
@@ -200,13 +229,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	settingsAPI.Apply = func(s settings.Settings) error {
-		engine.SetConfig(s.AvatarConfig())
+		engine.SetConfig(avatarConfig(s))
 		if forViewers.use(s.Avatars.Packs) {
 			engine.Relook(relook(saved, forViewers, logf))
 		}
 		cmds.SetConfig(s.CommandConfig())
 		show.SetChat(s.EmoteChatConfig())
-		heroFeed.Set(s.QuestwrightWorld())
+		heroFeed.Set(world(s))
 		if sourceNote != "" || s.Source == conf.Source {
 			return nil
 		}
