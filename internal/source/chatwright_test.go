@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -18,7 +19,7 @@ func TestChatwrightFeed(t *testing.T) {
 	var hits atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
-		if r.URL.Path != "/events" || r.Header.Get("Accept") != "text/event-stream" {
+		if r.URL.String() != "/events?events=1" || r.Header.Get("Accept") != "text/event-stream" {
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
@@ -163,6 +164,61 @@ func TestBackoff(t *testing.T) {
 	for i, w := range want {
 		if got := Backoff(i); got != w*time.Second {
 			t.Errorf("Backoff(%d) = %s, want %s", i, got, w*time.Second)
+		}
+	}
+}
+
+func TestChatwrightStreamEvents(t *testing.T) {
+	m := newFeedMapper()
+	raid := `{"type":"event","source":"s1","platform":"twitch","line":"tw:r1","event":{"platform_id":"r1","at":"2026-12-24T20:00:00Z","platform":"twitch","kind":"raid","user":{"id":"1234","login":"exampleraider","display":"ExampleRaider"},"amount":{"viewers":42}}}`
+	evs := m.mapFrame([]byte(raid))
+	if len(evs) != 1 {
+		t.Fatalf("events = %+v, want the raid", evs)
+	}
+	ev := evs[0]
+	// Twitch viewers are keyed by login, so the raider's chat and raid are one avatar.
+	if ev.Kind != KindStream || ev.Viewer() != "twitch:exampleraider" || ev.Stream.Kind != "raid" ||
+		ev.Stream.Amount == nil || ev.Stream.Amount.Viewers != 42 || ev.At.Hour() != 20 {
+		t.Errorf("raid = %+v, stream %+v", ev, ev.Stream)
+	}
+	if evs := m.mapFrame([]byte(raid)); len(evs) != 0 {
+		t.Errorf("the same raid again gave %+v", evs)
+	}
+
+	// A follow's chat line carries the event too: the line is only chat.
+	follow := `{"platform_id":"f1","at":"2026-12-24T20:00:00Z","platform":"twitch","kind":"follow","user":{"login":"newfan"}}`
+	line := m.mapFrame([]byte(`{"type":"msg","id":"tw:es:f1","source":"s1","platform":"twitch","kind":"system","author":{"name":"NewFan","key":"newfan"},"system":"NewFan followed!","event":` + follow + `}`))
+	note := m.mapFrame([]byte(`{"type":"event","line":"tw:es:f1","event":` + follow + `}`))
+	if len(line) != 1 || line[0].Kind != KindChat || len(note) != 1 || note[0].Kind != KindStream {
+		t.Errorf("follow line = %+v, note = %+v; want one chat, one stream event", line, note)
+	}
+
+	// Without an id there's no telling two apart, so both count.
+	cheer := []byte(`{"type":"event","event":{"at":"2026-12-24T20:00:00Z","platform":"twitch","kind":"cheer","user":{"login":"a"},"amount":{"bits":100}}}`)
+	if a, b := m.mapFrame(cheer), m.mapFrame(cheer); len(a) != 1 || len(b) != 1 {
+		t.Errorf("cheers without ids gave %d and %d events", len(a), len(b))
+	}
+	for _, bad := range []string{`{"type":"event"}`, `{"type":"event","event":null}`, `{"type":"event","event":{"kind":"raid"}}`} {
+		if evs := m.mapFrame([]byte(bad)); len(evs) != 0 {
+			t.Errorf("%s gave %+v", bad, evs)
+		}
+	}
+	for i := range recentCap + 10 {
+		m.again(&StreamEvent{Platform: "twitch", Kind: "sub", PlatformID: strconv.Itoa(i)})
+	}
+	if len(m.events) != recentCap || len(m.eventOrder) != recentCap {
+		t.Errorf("remembers %d events, want %d", len(m.events), recentCap)
+	}
+}
+
+func TestChatwrightAsksForEvents(t *testing.T) {
+	for in, want := range map[string]string{
+		"http://127.0.0.1:3131/events":          "http://127.0.0.1:3131/events?events=1",
+		"http://127.0.0.1:3131/events?x=y":      "http://127.0.0.1:3131/events?events=1&x=y",
+		"http://127.0.0.1:3131/events?events=0": "http://127.0.0.1:3131/events?events=0", // chat only, on purpose
+	} {
+		if got := withEvents(in); got != want {
+			t.Errorf("withEvents(%s) = %s, want %s", in, got, want)
 		}
 	}
 }
