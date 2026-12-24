@@ -59,7 +59,7 @@ type Options struct {
 	Frame  pack.Size // one frame, the same for every sheet
 	FPS    int
 	// Rows of the custom animations, counting from 1; 0 is none.
-	AttackRow, FallRow int
+	AttackRow, FallRow, DanceRow, HugRow int
 }
 
 // Result is what was made and what wasn't.
@@ -70,9 +70,10 @@ type Result struct {
 
 // anim is one pack animation and the Stream Avatars row it comes from.
 type anim struct {
-	name string
-	row  int // from 0
-	loop bool
+	name  string
+	row   int // from 0
+	loop  bool
+	asked bool // the user named its row
 }
 
 // sheet is a source file that can be converted.
@@ -113,10 +114,7 @@ func Import(o Options) (Result, error) {
 		return res, fmt.Errorf("%d avatars; a pack holds at most %d, so split the folder", len(sheets), pack.MaxAvatars)
 	}
 	for _, a := range anims {
-		if a.name != "attack" && a.name != "fall" {
-			continue
-		}
-		if !slices.ContainsFunc(sheets, func(s sheet) bool { return len(s.frames[a.name]) > 0 }) {
+		if a.asked && !slices.ContainsFunc(sheets, func(s sheet) bool { return len(s.frames[a.name]) > 0 }) {
 			return res, fmt.Errorf("no sheet has anything in row %d, given for %s", a.row+1, a.name)
 		}
 	}
@@ -147,16 +145,31 @@ func (o Options) animations() ([]anim, error) {
 	if o.FPS < 1 || o.FPS > pack.MaxFPS {
 		return nil, fmt.Errorf("fps is %d; must be 1 to %d", o.FPS, pack.MaxFPS)
 	}
-	if o.AttackRow < 0 || o.FallRow < 0 {
-		return nil, errors.New("rows count from 1")
+	// Stream Avatars doesn't document when sit and stand play. It has a
+	// sit_loop animation besides, so sit is taken for the way down, held at
+	// the end, and stand for the way up.
+	out := []anim{
+		{name: "idle", row: 0, loop: true},
+		{name: "walk", row: 1, loop: true},
+		{name: "jump", row: 4},
+		{name: "sit", row: 2},
+		{name: "stand", row: 3},
 	}
-	// jump comes before fall because fall falls back to it.
-	out := []anim{{"idle", 0, true}, {"walk", 1, true}, {"jump", 4, false}}
-	if o.FallRow > 0 {
-		out = append(out, anim{"fall", o.FallRow - 1, true})
-	}
-	if o.AttackRow > 0 {
-		out = append(out, anim{"attack", o.AttackRow - 1, false})
+	// What each falls back to is before it: see fallback.
+	for _, a := range []anim{
+		{name: "fall", row: o.FallRow, loop: true},
+		{name: "attack", row: o.AttackRow},
+		{name: "dance", row: o.DanceRow, loop: true},
+		{name: "hug", row: o.HugRow, loop: true},
+	} {
+		if a.row < 0 {
+			return nil, errors.New("rows count from 1")
+		}
+		if a.row > 0 {
+			a.row--
+			a.asked = true
+			out = append(out, a)
+		}
 	}
 	return out, nil
 }
@@ -375,10 +388,7 @@ func layOut(sheets []sheet, anims []anim, o Options) (map[string]pack.Animation,
 			if len(s.frames[a.name]) > 0 {
 				continue
 			}
-			from := "idle"
-			if _, ok := table["jump"]; ok && a.name == "fall" {
-				from = "jump"
-			}
+			from := fallback(a.name, table)
 			s.frames[a.name] = s.frames[from]
 			longest = max(longest, len(s.frames[from]))
 			if even <= pack.MaxFrames {
@@ -412,6 +422,20 @@ func layOut(sheets []sheet, anims []anim, o Options) (map[string]pack.Animation,
 		sheets[i].frames = full[i]
 	}
 	return table, notes
+}
+
+// fallback is the animation a sheet uses for one it hasn't got but others in
+// the pack have.
+func fallback(name string, table map[string]pack.Animation) string {
+	switch name {
+	case "fall":
+		if _, ok := table["jump"]; ok {
+			return "jump"
+		}
+	case "dance":
+		return "walk"
+	}
+	return "idle"
 }
 
 func lcm(a, b int) int {

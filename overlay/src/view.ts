@@ -62,7 +62,10 @@ class AvatarView extends Container {
     }
     if (this.sprite && this.sheet) {
       const frames = this.sheet.frames;
-      const name = resolveAnimation(animationFor(model), (n) => (frames[n]?.length ?? 0) > 0);
+      const has = (n: string) => (frames[n]?.length ?? 0) > 0;
+      const stand = this.sheet.manifest.animations.stand;
+      const standMs = stand && has("stand") ? (stand.frames / stand.fps) * 1000 : 0;
+      const name = resolveAnimation(animationFor(model, sceneTime, standMs), has);
       if (name !== this.anim) {
         const spec = this.sheet.manifest.animations[name]!;
         this.anim = name;
@@ -71,7 +74,7 @@ class AvatarView extends Container {
         this.sprite.loop = spec.loop ?? false;
         this.sprite.gotoAndPlay(0);
       }
-      const m = motion(model.state, sceneTime);
+      const m = motion(model.state, sceneTime, has(model.state));
       const facing = model.facing * m.flip;
       this.lift = Math.round(m.lift * this.opts.scale);
       this.tall = m.tall;

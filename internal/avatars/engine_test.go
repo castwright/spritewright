@@ -240,7 +240,7 @@ func TestWandering(t *testing.T) {
 			}
 		}
 	}
-	for _, s := range []string{wire.StateWalk, wire.StateIdle, wire.StateJump, wire.StateFall} {
+	for _, s := range []string{wire.StateWalk, wire.StateIdle, wire.StateJump, wire.StateFall, wire.StateSit} {
 		if states[s] == 0 {
 			t.Errorf("never saw %s: %v", s, states)
 		}

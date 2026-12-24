@@ -319,3 +319,46 @@ func TestNobodyIsCalledNothing(t *testing.T) {
 		t.Errorf("attacked someone: %s", types(cmds))
 	}
 }
+
+// rested has the avatar at 300 sit down by itself, as an idle one does now
+// and then, and returns when.
+func rested(t *testing.T) (*Engine, float64) {
+	t.Helper()
+	e := stage(Config{IdleTimeout: 24 * time.Hour}, 300)
+	for s := 3600.0; s < 7200; s += 0.25 { // stage leaves it alone for the first hour
+		for _, c := range e.Tick(at(s)) {
+			if c.State == wire.StateSit {
+				return e, s
+			}
+		}
+	}
+	t.Fatal("never sat down")
+	return nil, 0
+}
+
+func TestRestingEnds(t *testing.T) {
+	e, from := rested(t)
+	if s := snap(e, "twitch:a", at(from+7.75)); s.State != wire.StateSit {
+		t.Fatalf("state = %s", s.State)
+	}
+	for s := from + 0.25; s <= from+20.25; s += 0.25 {
+		if cmds := e.Tick(at(s)); len(cmds) > 0 {
+			if s < from+8 || cmds[0].State != wire.StateIdle {
+				t.Errorf("%v s in: %+v", s-from, cmds)
+			}
+			return
+		}
+	}
+	t.Error("still sitting")
+}
+
+// !sit during a rest makes it last.
+func TestSitDuringARestStays(t *testing.T) {
+	e, from := rested(t)
+	if cmd, ok := e.Sit("twitch:a", at(from+1)); !ok || cmd.State != wire.StateSit {
+		t.Fatalf("cmd = %+v, %v", cmd, ok)
+	}
+	if cmds := tickTo(e, from+1, from+120); len(cmds) > 0 {
+		t.Errorf("moved: %+v", cmds)
+	}
+}

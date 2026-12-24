@@ -17,11 +17,13 @@ const Format = 0
 // ManifestName is the manifest's file name in a pack folder.
 const ManifestName = "pack.json"
 
-// Animations a pack must have, and ones it may leave out (the overlay falls
-// back to idle). Fall reuses jump when it's missing.
+// Animations a pack must have, and ones it may leave out. Without an optional
+// one the overlay falls back to idle (fall reuses jump). Without an extra one
+// it draws the move itself from idle and walk, so there's nothing to warn of.
 var (
 	RequiredAnimations = []string{"idle", "walk"}
 	OptionalAnimations = []string{"jump", "fall", "attack"}
+	ExtraAnimations    = []string{"sit", "stand", "dance", "hug"}
 )
 
 // Manifest is pack.json.

@@ -24,7 +24,7 @@ import (
 	"github.com/castwright/spritewright/internal/source"
 )
 
-const importUsage = "spritewright pack import -frame <width>x<height> [-fps n] [-attack row] [-fall row] <Stream Avatars avatars folder> <new pack folder>"
+const importUsage = "spritewright pack import -frame <width>x<height> [-fps n] [-attack row] [-fall row] [-dance row] [-hug row] <Stream Avatars avatars folder> <new pack folder>"
 
 // packCommand is `spritewright pack check` and `spritewright pack import`.
 func packCommand(args []string, stdout io.Writer) error {
@@ -60,6 +60,8 @@ func packImport(args []string, stdout io.Writer) error {
 	flags.IntVar(&o.FPS, "fps", importsa.DefaultFPS, "speed of every animation")
 	flags.IntVar(&o.AttackRow, "attack", 0, "row of the attack animation, counting from 1; custom rows start at 6")
 	flags.IntVar(&o.FallRow, "fall", 0, "row of the fall animation, counting from 1; custom rows start at 6")
+	flags.IntVar(&o.DanceRow, "dance", 0, "row of the dance animation, counting from 1; custom rows start at 6")
+	flags.IntVar(&o.HugRow, "hug", 0, "row of the hug animation, counting from 1; custom rows start at 6")
 
 	// flag stops at the first folder; keep going so flags work after it too.
 	var dirs []string
@@ -91,7 +93,7 @@ func packImport(args []string, stdout io.Writer) error {
 Made %s: %d avatars.
 
 Not carried over:
-- the sit and stand rows, and custom rows you didn't name with -attack or -fall
+- custom rows you didn't name with -attack, -fall, -dance or -hug
 - speeds, frame delays and loop counts: everything plays at %d fps, which you can change in pack.json
 - gear, color palettes, scale, move speed and collision boxes
 

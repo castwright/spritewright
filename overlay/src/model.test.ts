@@ -4,6 +4,7 @@ import {
   FADE_MS,
   FixedStep,
   STEP_MS,
+  animationFor,
   apply,
   motion,
   newScene,
@@ -219,10 +220,43 @@ describe("resolveAnimation", () => {
     expect(resolveAnimation("attack", only("idle", "walk"))).toBe("idle");
     expect(resolveAnimation("walk", only("idle", "walk"))).toBe("walk");
     expect(resolveAnimation("dance", only("idle"))).toBe("idle");
-    // The new states use what every pack has, even if one has a row by that name.
-    expect(resolveAnimation("dance", only("idle", "walk", "dance"))).toBe("walk");
+    // Dancing, sitting and hugging use the pack's own art, or what every pack has.
+    expect(resolveAnimation("dance", only("idle", "walk"))).toBe("walk");
+    for (const own of ["dance", "sit", "hug"]) expect(resolveAnimation(own, only("idle", "walk", own))).toBe(own);
     expect(resolveAnimation("sit", only("idle", "walk"))).toBe("idle");
     expect(resolveAnimation("hug", only("idle", "walk"))).toBe("idle");
+  });
+});
+
+describe("animationFor", () => {
+  const scene = () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: { ...slime("twitch:a", 100), state: "sit" } });
+    return { s, a: s.avatars.get("twitch:a")!, move: (state: "idle" | "walk") => apply(s, { type: "move", id: "twitch:a", state, x: 100 }) };
+  };
+
+  it("gets up from a sit, once, for as long as the pack's stand takes", () => {
+    const { s, a, move } = scene();
+    expect(animationFor(a, s.time, 500)).toBe("sit");
+    move("idle");
+    expect(animationFor(a, s.time, 500)).toBe("stand");
+    expect(animationFor(a, s.time + 499, 500)).toBe("stand");
+    expect(animationFor(a, s.time + 500, 500)).toBe("idle");
+    expect(animationFor(a, s.time, 0)).toBe("idle"); // no stand in the pack
+    move("idle"); // idle to idle isn't getting up
+    expect(animationFor(a, s.time, 500)).toBe("idle");
+  });
+
+  it("doesn't get up while walking off or attacking", () => {
+    const { s, a, move } = scene();
+    move("walk");
+    expect(animationFor(a, s.time, 500)).toBe("walk");
+    apply(s, { type: "move", id: "twitch:a", state: "sit", x: 100 });
+    move("idle");
+    apply(s, { type: "act", id: "twitch:a", name: "attack" });
+    expect(animationFor(a, s.time, 500)).toBe("attack");
+    run(s, ACTION_MS + STEP_MS);
+    expect(animationFor(a, s.time, 5000)).toBe("idle");
   });
 });
 
@@ -240,6 +274,8 @@ describe("motion", () => {
   });
   it("a sitter is low and doesn't move; a hugger leans in", () => {
     expect(motion("sit", 0).tall).toBeLessThan(1);
+    // A pack's own art isn't squashed or leaned on top.
+    for (const s of ["dance", "sit", "hug"] as const) expect(motion(s, 200, true)).toEqual(motion("idle", 0));
     expect(motion("sit", 0)).toEqual(motion("sit", 777));
     for (const t of [0, 200, 399]) expect(motion("hug", t).lean).toBeGreaterThan(0);
   });

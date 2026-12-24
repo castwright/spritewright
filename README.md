@@ -25,7 +25,7 @@ Real chat comes from [Chatwright](https://github.com/castwright/chatwright) runn
 
 ## What it does
 
-- **Avatars** — they wander, talk in bubbles, and leave after a while of quiet. Each viewer's `!avatar` and `!color` are saved for next stream.
+- **Avatars** — they wander, hop, sit down for a bit, talk in bubbles, and leave after a while of quiet. Each viewer's `!avatar` and `!color` are saved for next stream.
 - **[Chat commands](#chat-commands)** — eight of them, each one renamable, limitable to a role, or off.
 - **[Stream events](docs/features.md#stream-events)** — follows, subs, cheers, raids and channel points play out on the avatars. These need Castwright.
 - **[Emote effects](docs/features.md#emote-effects)** — a second page that throws chat's emotes around the whole canvas: explode, fountain, rain, firework, spell.
