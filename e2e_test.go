@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -95,6 +96,40 @@ func chatToOverlay(t *testing.T, feedFlag string) string {
 		t.Fatalf("run = %v", err)
 	}
 	return out.String()
+}
+
+// Browsers open spare connections. One mustn't hold up quitting, or turn it
+// into an error.
+func TestQuitWithAnUnusedConnection(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	dir := t.TempDir()
+	var out syncBuffer
+	done := make(chan error, 1)
+	go func() {
+		done <- run(ctx, []string{"-addr", "127.0.0.1:0", "-config", filepath.Join(dir, "config.json"), "-db", filepath.Join(dir, "viewers.db"), "-chatwright", "http://127.0.0.1:1/events"}, &out, io.Discard)
+	}()
+	url := waitURL(t, &out)
+	c, err := net.Dial("tcp", strings.TrimSuffix(strings.TrimPrefix(url, "http://"), "/"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	resp, err := http.Get(url) // answered after c is accepted, so the server knows c
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Errorf("run = %v", err)
+		}
+	case <-time.After(4 * time.Second):
+		t.Error("still running")
+	}
 }
 
 // An emote in chat ends up in the effect the settings page's test button

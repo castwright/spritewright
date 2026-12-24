@@ -195,8 +195,6 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	errc := make(chan error, 1)
-	go func() { errc <- srv.Serve(ln) }()
 	engineEvents, stopEngine := events.Subscribe(1024)
 	defer stopEngine()
 	go engine.Run(ctx, engineEvents, hub.Broadcast, nil)
@@ -256,6 +254,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return nil
 	}
 	settingsAPI.TestEmotes = show.Fire
+	// Only now: a request must not find the settings API half set up.
+	errc := make(chan error, 1)
+	go func() { errc <- srv.Serve(ln) }()
 	srcErr := make(chan error, 1)
 	go func() { srcErr <- runSources(ctx, src, nextSource, emit, logf) }()
 
@@ -272,9 +273,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	case <-ctx.Done():
 	}
 	cancel()
-	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	// Every request here is quick. What's still open after a second is a
+	// connection nobody used, like a browser's spare, so close it and go.
+	shutdown, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	if err := srv.Shutdown(shutdown); err != nil {
+	if err := srv.Shutdown(shutdown); errors.Is(err, context.DeadlineExceeded) {
+		_ = srv.Close()
+	} else if err != nil {
 		return err
 	}
 	if err := <-errc; !errors.Is(err, http.ErrServerClosed) {
