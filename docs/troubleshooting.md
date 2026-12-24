@@ -128,7 +128,7 @@ no emotes page is open: add the /emotes source to a scene, or open it in a brows
 - **From subs, raids and cheers** — that takes [event rules in Castwright](setup.md#emote-effects-from-castwright). Spritewright doesn't come with any. Standalone, there are no stream events at all.
 - **From Castwright, and the log says `emote effects are off, avatars still work`** — [a permission is missing](#castwright-says-somethings-pending).
 
-**Plain hearts and stars instead of emotes?** Chat hasn't used an emote since spritewright last connected, or the images didn't load in time.
+**Plain hearts and stars instead of emotes?** Chat hasn't used an emote since spritewright last connected and [your channel's own](features.md#your-channels-own-emotes) aren't there, or the images didn't load in time. The log says how that went: `the channel's own emotes: 42 ready`, or why not.
 
 **`spell` refused?** `spell needs some text` means nothing drawable was left. It writes letters, numbers and `! ? . ' + - # &`.
 

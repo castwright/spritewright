@@ -56,11 +56,19 @@ A second page, `http://127.0.0.1:3232/emotes`, throws emotes around the whole ca
 - **firework** — shells that climb, then burst
 - **spell** — a word or two (up to 16 characters) written in emotes
 
-Bigger moments get more emotes, larger ones and more time — 5 gifts clearly beat 1, and it tops out before 5000 bits bury the stream. The emotes are the ones chat has used lately; until there are any, it throws plain shapes. When a moderator deletes a message or bans someone, their emotes leave the screen and the pool too, unless someone else has used the same ones.
+Bigger moments get more emotes, larger ones and more time — 5 gifts clearly beat 1, and it tops out before 5000 bits bury the stream. The emotes are the ones chat has used lately, topped up with [your channel's own](#your-channels-own-emotes) until there are enough. With neither, it throws plain shapes. When a moderator deletes a message or bans someone, their emotes leave the screen and the pool too, unless someone else has used the same ones.
 
 Animated emotes play — GIF, WebP and AVIF — once their frames are decoded. Ones the browser can't decode, or that are too big to keep in memory, show their first frame.
 
-What sets them off:
+### Your channel's own emotes
+
+So the first sub of the night doesn't land in hearts and stars, spritewright gets your channel's emotes ready up front: your sub, follower and Bits emotes, plus whatever you've added on BTTV, FFZ and 7TV. Chat's own picks still go first.
+
+The list comes from Chatwright 2.3 or later, at the address under *Where chat comes from* — with Castwright too, since Chatwright is usually running beside it. For the Twitch ones, sign Chatwright in to Twitch. That account doesn't need a subscription. Signed out, you still get BTTV, FFZ and 7TV.
+
+New emotes turn up within about ten minutes. If you'd rather only see what chat sends, untick *Use your channel's own emotes until chat has sent enough* on the settings page.
+
+### What sets them off
 
 - **Castwright's event rules and Stream Deck keys** — a sub explodes, a raid rains, a key spells GG. The rules are in [setup.md](setup.md#emote-effects-from-castwright).
 - **Chat** — turn on *Emotes in chat set off a small burst* on the settings page, and a message with emotes throws a handful of them, at most once every 10 seconds (you pick). It's off out of the box.

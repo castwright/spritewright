@@ -147,8 +147,22 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	// and avatar commands never reach /emotes.
 	emoteHub := server.NewHub(nil)
 	show := &emotes.Show{Pool: &emotes.Pool{}, Pages: emoteHub.Clients, Send: emoteHub.Broadcast, Lookup: emotes.NewChannels().URLs}
+	// The channel's own emotes come by way of Chatwright, whichever source
+	// chat is read from: a Castwright plugin runs beside it.
+	ownFeed := func(s settings.Settings) string {
+		if !s.Emotes.Channel {
+			return ""
+		}
+		if set["chatwright"] || set["duplexchat"] {
+			return sf.chatwright
+		}
+		return cmp.Or(s.Source.Chatwright, source.DefaultChatwrightURL)
+	}
 	if sf.demo > 0 {
 		show.Lookup = nil // a demo asks nobody anything
+	} else {
+		show.Own = &emotes.Own{Lookup: show.Lookup, Log: logf}
+		show.Own.Set(ownFeed(conf))
 	}
 	mux := http.NewServeMux()
 	show.SetChat(conf.EmoteChatConfig())
@@ -205,6 +219,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	defer stopEngine()
 	go engine.Run(ctx, engineEvents, hub.Broadcast, nil)
 	go heroFeed.Run(ctx)
+	if show.Own != nil {
+		go show.Own.Run(ctx)
+	}
 	emit := func(e source.Event) {
 		if *verbose {
 			logf("%s", describe(e))
@@ -239,6 +256,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		}
 		cmds.SetConfig(s.CommandConfig())
 		show.SetChat(s.EmoteChatConfig())
+		if show.Own != nil {
+			show.Own.Set(ownFeed(s))
+		}
 		heroFeed.Set(world(s))
 		if sourceNote != "" || s.Source == conf.Source {
 			return nil

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -110,7 +109,7 @@ func TestRunExitsOnPluginShutdown(t *testing.T) {
 	}))
 	defer engine.Close()
 
-	var out bytes.Buffer
+	var out syncBuffer
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	args := []string{"-addr", "127.0.0.1:0", "-castwright", engine.URL, "-castwright-token-file", tokenFile(t, "tok"), "-v"}
@@ -163,7 +162,7 @@ func TestHelloAddress(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 			dir := t.TempDir()
-			var out bytes.Buffer
+			var out syncBuffer
 			args := append(c.args, "-castwright", engine.URL, "-castwright-token-file", tokenFile(t, "tok"), "-config", filepath.Join(dir, "config.json"), "-db", filepath.Join(dir, "x.db"))
 			if err := run(ctx, args, &out, io.Discard); err != nil {
 				t.Fatal(err)
