@@ -323,12 +323,18 @@ async function seeThrough(page, before = async () => {}) {
   return `${percent(last.clear)} clear, ${percent(last.opaque)} opaque`;
 }
 
+// "/" is what OBS and the manifest use; "/overlay" is what Castwright makes of
+// the documented plugin://spritewright/overlay, URL options and all.
 async function avatars(chrome, base) {
-  const page = await Page.open(chrome, base, "/");
-  const count = await page.until(`${CROWD} avatars`, "window.spritewright?.view.count ?? 0", (n) => n >= CROWD);
-  const look = await seeThrough(page);
-  await page.done();
-  return `${count} avatars; ${look}`;
+  const seen = [];
+  for (const path of ["/", "/overlay?scale=4"]) {
+    const page = await Page.open(chrome, base, path);
+    const count = await page.until(`${CROWD} avatars`, "window.spritewright?.view.count ?? 0", (n) => n >= CROWD);
+    const look = await seeThrough(page);
+    await page.done();
+    seen.push(`${path} ${count} avatars, ${look}`);
+  }
+  return seen.join("; ");
 }
 
 async function emotes(chrome, base) {

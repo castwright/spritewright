@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.0](https://github.com/castwright/spritewright/compare/v0.13.0...v0.14.0) (2026-12-24)
+
+
+### Features
+
+* add -public-url for running on another machine ([#84](https://github.com/castwright/spritewright/issues/84)) ([157ab27](https://github.com/castwright/spritewright/commit/157ab276937c3e45ef1c58e246499ed06ab44155))
+* **packs:** build in LuizMelo's CC0 cats, dogs, monsters, mimic and knight ([#93](https://github.com/castwright/spritewright/issues/93)) ([d260ee7](https://github.com/castwright/spritewright/commit/d260ee7fe419700168a406b94f6d995b0bb008ee))
+* **packs:** give an avatar its own size and walking speed ([#73](https://github.com/castwright/spritewright/issues/73)) ([b342ffd](https://github.com/castwright/spritewright/commit/b342ffd5e19ff7af70745afc38f949f996e6cc2d))
+
 ## [0.13.0](https://github.com/castwright/spritewright/compare/v0.12.0...v0.13.0) (2026-12-24)
 
 

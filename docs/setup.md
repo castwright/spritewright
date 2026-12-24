@@ -63,9 +63,9 @@ Spritewright offers five actions, one per [effect](features.md#emote-effects). F
 - **`count`** is how big the moment was — subs, bits, raiders. More gets you more and bigger emotes, and most effects last longer. Leave it out and it's 1.
 - **`tier`** is a sub's tier. Tier 2 counts double, Tier 3 five times.
 - **`text`** is cut to 16 characters. Letters, numbers and `! ? . ' + - # &` get drawn, underscores become spaces, the rest is left out. If nothing's left, the effect is refused — a display name in Japanese, say, so use `{user_login}` for names.
-- **`channel`** and **`login`** are the raider's. The rain is then in the raiding channel's BTTV, FFZ and 7TV emotes. If it has none, it's emotes the raider has sent in your chat, and failing that, anyone's.
+- **`channel`** and **`login`** are the raider's. The rain is then in the raiding channel's BTTV, FFZ and 7TV emotes. If it has none, it's emotes the raider has sent in your chat, and failing that, anyone's and your own.
 
-To find a raiding channel's emotes, spritewright asks BTTV, FFZ and 7TV about its Twitch id — only when a rule passes `channel`, and nothing else about your stream goes with it. It leaves out 7TV emotes marked as adult or flashing, but nobody has vetted the rest: they're whatever that channel added. Keep `min` on the rule, or drop `channel` and `login` from it to rain your own chat's emotes instead. A channel's own Twitch emotes aren't included; Twitch only hands those out with a login.
+To find a raiding channel's emotes, spritewright asks BTTV, FFZ and 7TV about its Twitch id — only when a rule passes `channel`, and nothing else about your stream goes with it. It leaves out 7TV emotes marked as adult or flashing, but nobody has vetted the rest: they're whatever that channel added. Keep `min` on the rule, or drop `channel` and `login` from it to rain your own chat's emotes instead. A raider's Twitch emotes aren't included; Twitch only hands those out with a login.
 
 Rules to start from:
 

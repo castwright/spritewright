@@ -104,6 +104,8 @@ type Show struct {
 	// Lookup finds the emotes a Twitch channel has added, by its id. nil
 	// means don't.
 	Lookup func(ctx context.Context, channel string) []string
+	// Own fills in when chat hasn't used enough emotes; nil means don't.
+	Own *Own
 
 	// mu also keeps sends in order: a burst never follows the command that
 	// takes its emotes away.
@@ -156,8 +158,8 @@ func (s *Show) Handle(e source.Event, now time.Time) {
 	}
 }
 
-// Fire plans an effect and sends it. An empty pool is fine: the page has
-// shapes of its own to throw until chat uses an emote.
+// Fire plans an effect and sends it, in the emotes chat has used, then the
+// channel's own. Having neither is fine: the page has shapes to throw.
 func (s *Show) Fire(r Request) error {
 	b, err := Plan(r)
 	if err != nil {
@@ -174,7 +176,7 @@ func (s *Show) Fire(r Request) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.send(b, s.Pool.URLs(maxURLs))
+	s.send(b, s.Own.Fill(s.Pool.URLs(maxURLs), maxURLs))
 	return nil
 }
 
@@ -215,7 +217,7 @@ func (s *Show) raid(r Request, b wire.EmoteBurst) {
 		urls = s.Pool.From(maxURLs, this.viewers...)
 	}
 	if len(urls) == 0 {
-		urls = s.Pool.URLs(maxURLs)
+		urls = s.Own.Fill(s.Pool.URLs(maxURLs), maxURLs)
 	}
 	s.send(b, urls)
 }

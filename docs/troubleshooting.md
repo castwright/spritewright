@@ -64,7 +64,7 @@ The overlay and `/emotes` are transparent, so a solid background comes from some
 
 - **It's not a browser source.** A window or display capture of a browser brings the browser's own background. Add a **Browser** source with the URL instead.
 - **Custom CSS.** If you've put a `background` in the browser source's *Custom CSS* box, take it out.
-- **Wrong page.** `/settings` has a background. The overlay is `/`, the effects are `/emotes`.
+- **Wrong page.** `/settings` has a background. The overlay is `/` (or `/overlay`), the effects are `/emotes`.
 
 In an ordinary browser tab the page looks white or black. That's the tab, not the overlay.
 
@@ -128,7 +128,7 @@ no emotes page is open: add the /emotes source to a scene, or open it in a brows
 - **From subs, raids and cheers** — that takes [event rules in Castwright](setup.md#emote-effects-from-castwright). Spritewright doesn't come with any. Standalone, there are no stream events at all.
 - **From Castwright, and the log says `emote effects are off, avatars still work`** — [a permission is missing](#castwright-says-somethings-pending).
 
-**Plain hearts and stars instead of emotes?** Chat hasn't used an emote since spritewright last connected, or the images didn't load in time.
+**Plain hearts and stars instead of emotes?** Chat hasn't used an emote since spritewright last connected and [your channel's own](features.md#your-channels-own-emotes) aren't there, or the images didn't load in time. The log says how that went: `the channel's own emotes: 42 ready`, or why not.
 
 **`spell` refused?** `spell needs some text` means nothing drawable was left. It writes letters, numbers and `! ? . ' + - # &`.
 

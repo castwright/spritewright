@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameRects, opaqueTop, type Manifest } from "./packs";
+import { frameRects, opaqueTop, packsURL, type Manifest } from "./packs";
 
 describe("frameRects", () => {
   it("lays frames left to right along each animation's row", () => {
@@ -35,5 +35,22 @@ describe("opaqueTop", () => {
     data[(2 * w + 1) * 4 + 3] = 255; // (1,2) opaque
     expect(opaqueTop(data, w, rect)).toBe(2);
     expect(opaqueTop(data, w, { x: 2, y: 0, width: 2, height: 4 })).toBe(4); // not in this rect
+  });
+});
+
+describe("packsURL", () => {
+  it("is next to the page, whichever address the page has", () => {
+    for (const href of [
+      "http://127.0.0.1:3232/",
+      "http://127.0.0.1:3232/?scale=4",
+      "http://127.0.0.1:3232/overlay",
+      "http://127.0.0.1:3232/overlay?scale=4&ground=40",
+    ]) {
+      expect(packsURL(href)).toBe("http://127.0.0.1:3232/packs");
+    }
+  });
+
+  it("stays under a prefix a proxy puts the page behind", () => {
+    expect(packsURL("https://example.test/spritewright/overlay")).toBe("https://example.test/spritewright/packs");
   });
 });

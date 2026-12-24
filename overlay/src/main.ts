@@ -1,7 +1,7 @@
 import { Application } from "pixi.js";
 import { FixedStep, apply, newScene, step } from "./model";
 import { readOptions } from "./options";
-import { Packs } from "./packs";
+import { Packs, packsURL } from "./packs";
 import { connect, socketURL } from "./socket";
 import { stageOptions } from "./stage";
 import { statsBox } from "./statsBox";
@@ -13,7 +13,7 @@ document.body.appendChild(app.canvas);
 
 const opts = readOptions(location.search);
 const scene = newScene();
-const view = new View(app, new Packs("./packs"), opts);
+const view = new View(app, new Packs(packsURL(location.href)), opts);
 const loop = new FixedStep((dt) => step(scene, dt));
 
 const stats = opts.stats ? statsBox("avatars", () => view.count) : null;

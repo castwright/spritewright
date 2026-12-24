@@ -92,6 +92,7 @@ type Emotes struct {
 	Chat         bool `json:"chat"`          // a message with emotes sets off a small burst
 	ChatCooldown int  `json:"chat_cooldown"` // seconds between those
 	Land         bool `json:"land"`          // emotes land and pile up instead of falling off the bottom
+	Channel      bool `json:"channel"`       // the channel's own emotes fill in until chat has used enough
 }
 
 // Questwright is the game whose heroes chatters' avatars become.
@@ -134,7 +135,7 @@ func Defaults() Settings {
 		},
 		Commands: Commands{Prefix: cmd.Prefix, Hide: cmd.Hide, Commands: specs},
 		// Off until asked for: it lets chat draw over the whole canvas.
-		Emotes: Emotes{ChatCooldown: 10, Land: true},
+		Emotes: Emotes{ChatCooldown: 10, Land: true, Channel: true},
 		// Levels are off because questwright's boards are public: a class and an
 		// exact level next to a chat name can say whose hero it is.
 		Questwright: Questwright{Heroes: 30},
