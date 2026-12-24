@@ -1,0 +1,410 @@
+#!/usr/bin/env node
+// Open the overlay in a real browser: node scripts/browser-test.mjs [binary]
+// Starts spritewright with a demo crowd, opens its pages in headless Chrome
+// over the DevTools protocol, and checks each one draws, is see-through and
+// logs no errors. CHROME names the browser when it isn't in a usual place.
+// There's no frame-rate check: without a GPU the number means nothing.
+
+import { spawn } from "node:child_process";
+import { accessSync, constants, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { alphaShares } from "./png-alpha.mjs";
+
+const CROWD = 100;
+const DEADLINE = 60_000; // for any one thing to happen; a slow runner is fine, a hang isn't
+const VIEWPORT = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false };
+
+const cleanups = [];
+const serverLog = [];
+const chromeLog = [];
+const pages = [];
+
+/** waitFor polls check until it returns something truthy; it throws at the deadline. */
+async function waitFor(what, check, detail = () => "") {
+  const end = Date.now() + DEADLINE;
+  for (;;) {
+    const got = await check();
+    if (got) return got;
+    if (Date.now() > end) throw new Error(`gave up waiting for ${what}${detail()}`);
+    await sleep(100);
+  }
+}
+
+function runnable(path) {
+  try {
+    accessSync(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function findChrome() {
+  const { CHROME, PATH = "" } = process.env;
+  const names = ["google-chrome", "google-chrome-stable", "chrome", "chromium", "chromium-browser"];
+  const onPath = (name) => PATH.split(delimiter).map((dir) => join(dir, name));
+  if (CHROME) {
+    const found = [CHROME, ...onPath(CHROME)].find(runnable);
+    if (!found) throw new Error(`CHROME is ${CHROME}, and that isn't a program`);
+    return found;
+  }
+  const apps = ["Google Chrome", "Chromium"].map((name) => `/Applications/${name}.app/Contents/MacOS/${name}`);
+  const found = [...names.flatMap(onPath), ...apps].find(runnable);
+  if (!found) throw new Error(`no Chrome here: looked for ${names.join(", ")} on PATH. Install it, or set CHROME to its path`);
+  return found;
+}
+
+/** start runs a program that's stopped, children and all, at the end. */
+function start(program, args, log, options) {
+  const child = spawn(program, args, { detached: true, ...options }); // its own process group, to kill whole
+  const gone = new Promise((done) => {
+    child.once("exit", (code, signal) => done(`exited (${signal ?? code})`));
+    child.once("error", (err) => done(`didn't start: ${err.message}`));
+  });
+  child.state = null;
+  void gone.then((why) => (child.state = why));
+  for (const out of [child.stdout, child.stderr]) out.setEncoding("utf8").on("data", (text) => log.push(text));
+  cleanups.push(async () => {
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {
+      // already gone
+    }
+    await gone;
+  });
+  return child;
+}
+
+async function startServer(binary, dir) {
+  const packs = join(dir, "packs");
+  mkdirSync(packs);
+  const env = { ...process.env };
+  delete env.CASTWRIGHT_API; // -demo won't run as a plugin
+  delete env.CASTWRIGHT_PLUGIN_TOKEN_FILE;
+  const args = ["-demo", String(CROWD), "-addr", "127.0.0.1:0"]; // 0: any free port
+  args.push("-config", join(dir, "config.json"), "-db", join(dir, "viewers.db"), "-packs", packs);
+  const server = start(binary, args, serverLog, { env, stdio: ["ignore", "pipe", "pipe"] });
+  const base = await waitFor("spritewright to start", () => {
+    if (server.state) throw new Error(`spritewright ${server.state}`);
+    return /overlay at (http:\S+)\/\n/.exec(serverLog.join(""))?.[1];
+  });
+  return { server, base };
+}
+
+/** Chrome's DevTools protocol, over its pipe: JSON messages with a zero byte after each. */
+class Chrome {
+  #child;
+  #next = 1;
+  #waiting = new Map();
+  #sessions = new Map(); // session id → what hears its events
+
+  constructor(program, profile) {
+    const args = [
+      "--headless=new",
+      "--remote-debugging-pipe",
+      `--user-data-dir=${profile}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-background-networking",
+      "--disable-component-update",
+      "--disable-extensions",
+      "--disable-sync",
+      "--use-mock-keychain", // or macOS may ask for a password
+      // Runners have no GPU: draw WebGL in software, the same everywhere.
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      // Nothing leaves this machine, even if a page tries.
+      "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+    ];
+    // A runner may not allow Chrome's sandbox, and /dev/shm can be tiny. The
+    // only pages opened are ours.
+    if (process.env.CI) args.push("--no-sandbox", "--disable-dev-shm-usage");
+    this.#child = start(program, args, chromeLog, { stdio: ["ignore", "pipe", "pipe", "pipe", "pipe"] });
+    const [, , , commands, messages] = this.#child.stdio;
+    commands.on("error", () => {}); // it quit: the wait for an answer says so
+    messages.on("error", () => {});
+    let rest = "";
+    messages.setEncoding("utf8").on("data", (text) => {
+      const parts = (rest + text).split("\0");
+      rest = parts.pop();
+      for (const part of parts) this.#hear(JSON.parse(part));
+    });
+  }
+
+  #hear(msg) {
+    if (msg.id) {
+      this.#waiting.get(msg.id)?.(msg);
+      this.#waiting.delete(msg.id);
+    } else {
+      this.#sessions.get(msg.sessionId)?.(msg.method, msg.params);
+    }
+  }
+
+  listen(sessionId, hear) {
+    this.#sessions.set(sessionId, hear);
+  }
+
+  async send(method, params = {}, sessionId) {
+    const id = this.#next++;
+    let answer = null;
+    this.#waiting.set(id, (msg) => (answer = msg));
+    this.#child.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
+    const end = Date.now() + DEADLINE;
+    while (!answer) {
+      if (this.#child.state) throw new Error(`Chrome ${this.#child.state}`);
+      if (Date.now() > end) throw new Error(`Chrome didn't answer ${method}`);
+      await sleep(5);
+    }
+    if (answer.error) throw new Error(`${method}: ${answer.error.message}`);
+    return answer.result;
+  }
+}
+
+/** A tab, and everything that went wrong in it. */
+class Page {
+  problems = [];
+  console = [];
+  #chrome;
+  #target;
+  #session;
+  #base;
+  #urls = new Map(); // request id → its URL, for the ones that fail
+
+  static async open(chrome, base, path) {
+    const page = new Page();
+    page.path = path;
+    pages.push(page);
+    page.#chrome = chrome;
+    page.#base = base;
+    page.#target = (await chrome.send("Target.createTarget", { url: "about:blank" })).targetId;
+    page.#session = (await chrome.send("Target.attachToTarget", { targetId: page.#target, flatten: true })).sessionId;
+    await page.#watch(page.#session);
+    await page.send("Page.enable");
+    await page.send("Inspector.enable");
+    await page.send("Emulation.setDeviceMetricsOverride", VIEWPORT);
+    // Without this a see-through page is photographed on white.
+    await page.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
+    const { errorText } = await page.send("Page.navigate", { url: base + path });
+    if (errorText) throw new Error(`${path} didn't open: ${errorText}`);
+    return page;
+  }
+
+  /** watch hears a page's or a worker's requests and errors. PixiJS loads images in workers. */
+  async #watch(session) {
+    this.#chrome.listen(session, (method, params) => this.#hear(method, params));
+    for (const domain of ["Runtime", "Log", "Network"]) {
+      // A worker has no Log of its own.
+      await this.#chrome.send(`${domain}.enable`, {}, session).catch((err) => {
+        if (session === this.#session) throw err;
+      });
+    }
+    const auto = { autoAttach: true, waitForDebuggerOnStart: true, flatten: true };
+    await this.#chrome.send("Target.setAutoAttach", auto, session);
+  }
+
+  #hear(method, p) {
+    switch (method) {
+      case "Target.attachedToTarget":
+        // It's paused until it's being watched. If it's gone by then, that's fine.
+        void this.#watch(p.sessionId)
+          .then(() => this.#chrome.send("Runtime.runIfWaitingForDebugger", {}, p.sessionId))
+          .catch((err) => this.console.push(`[worker] ${err.message}`));
+        break;
+      case "Runtime.consoleAPICalled": {
+        const text = p.args.map((a) => a.value ?? a.description ?? a.type).join(" ");
+        this.console.push(`[${p.type}] ${text}`);
+        if (p.type === "error" || p.type === "assert") this.problems.push(`console ${p.type}: ${text}`);
+        break;
+      }
+      case "Runtime.exceptionThrown": {
+        const e = p.exceptionDetails;
+        this.problems.push(`uncaught: ${e.exception?.description ?? e.text}`);
+        break;
+      }
+      case "Log.entryAdded":
+        this.console.push(`[${p.entry.source} ${p.entry.level}] ${p.entry.text} ${p.entry.url ?? ""}`);
+        if (p.entry.level === "error" && !this.#icon(p.entry.url)) this.problems.push(`logged: ${p.entry.text} ${p.entry.url ?? ""}`);
+        break;
+      case "Network.requestWillBeSent":
+        this.#urls.set(p.requestId, p.request.url);
+        this.#allow(p.request.url);
+        break;
+      case "Network.webSocketCreated":
+        this.#urls.set(p.requestId, p.url);
+        this.#allow(p.url);
+        break;
+      case "Network.responseReceived":
+        if (p.response.status >= 400 && !this.#icon(p.response.url)) this.problems.push(`${p.response.status} for ${p.response.url}`);
+        break;
+      case "Network.loadingFailed":
+        // The page cancels what it no longer needs, like an emote that's over.
+        if (!p.canceled) this.problems.push(`request failed: ${p.errorText} ${short(this.#urls.get(p.requestId))}`);
+        break;
+      case "Network.webSocketFrameError":
+        this.problems.push(`socket failed: ${p.errorMessage} ${this.#urls.get(p.requestId)}`);
+        break;
+      case "Inspector.targetCrashed":
+        this.problems.push("the page crashed");
+        break;
+    }
+  }
+
+  /** icon is Chrome asking for a tab icon on its own; the pages have none, and OBS doesn't ask. */
+  #icon(url) {
+    return url === `${this.#base}/favicon.ico`;
+  }
+
+  #allow(url) {
+    const { protocol, host } = new URL(url);
+    if (protocol === "data:" || protocol === "blob:") return; // carried in the page
+    if (host !== new URL(this.#base).host) this.problems.push(`request to another host: ${short(url)}`);
+  }
+
+  send(method, params) {
+    return this.#chrome.send(method, params, this.#session);
+  }
+
+  /** ok throws once anything's gone wrong, so a broken page fails now and not at the deadline. */
+  ok() {
+    if (this.problems.length) throw new Error(`${this.path} had errors`);
+  }
+
+  async eval(expression) {
+    const { result, exceptionDetails: e } = await this.send("Runtime.evaluate", { expression, returnByValue: true });
+    if (e) throw new Error(`${this.path}: ${expression}: ${e.exception?.description ?? e.text}`);
+    return result.value;
+  }
+
+  /** until waits for expression to pass test, and returns what it was. */
+  async until(what, expression, test) {
+    let last;
+    await waitFor(
+      `${what} on ${this.path}`,
+      async () => {
+        this.ok();
+        last = await this.eval(expression);
+        return test(last);
+      },
+      () => ` (last: ${JSON.stringify(last)})`,
+    );
+    return last;
+  }
+
+  async shares() {
+    const { data } = await this.send("Page.captureScreenshot", { format: "png" });
+    return alphaShares(Buffer.from(data, "base64"));
+  }
+
+  /** done is the last look for errors, then closes the tab. */
+  async done() {
+    this.ok();
+    await this.#chrome.send("Target.closeTarget", { targetId: this.#target });
+  }
+}
+
+const short = (url = "") => (url.length > 200 ? `${url.slice(0, 200)}…` : url);
+const percent = (share) => `${(share * 100).toFixed(1)}%`;
+
+/** seeThrough waits for a picture that's mostly clear with something solid on it. */
+async function seeThrough(page, before = async () => {}) {
+  let last;
+  await waitFor(
+    `${page.path} to be see-through with something on it`,
+    async () => {
+      page.ok();
+      await before();
+      last = await page.shares();
+      return last.clear > 0.5 && last.opaque > 0.001;
+    },
+    () => ` (last: ${percent(last.clear)} clear, ${percent(last.opaque)} opaque)`,
+  );
+  return `${percent(last.clear)} clear, ${percent(last.opaque)} opaque`;
+}
+
+async function avatars(chrome, base) {
+  const page = await Page.open(chrome, base, "/");
+  const count = await page.until(`${CROWD} avatars`, "window.spritewright?.view.count ?? 0", (n) => n >= CROWD);
+  const look = await seeThrough(page);
+  await page.done();
+  return `${count} avatars; ${look}`;
+}
+
+async function emotes(chrome, base) {
+  const page = await Page.open(chrome, base, "/emotes");
+  // As the settings page's button does; false until the page's socket is up.
+  const fire = async () => {
+    const res = await fetch(`${base}/api/test/emotes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Spritewright": "1" },
+      body: JSON.stringify({ preset: "rain", count: 50, text: "" }),
+    });
+    await res.text();
+    return res.ok;
+  };
+  let drawn = 0;
+  const look = await seeThrough(page, async () => {
+    // An effect can be over before a slow machine has taken its picture, so
+    // set off another whenever nothing's in the air.
+    const flying = "window.spritewright?.view.count ?? 0";
+    if ((await page.eval(flying)) === 0) await waitFor("an effect to fire", () => (page.ok(), fire()));
+    drawn = await page.until("emotes", "window.spritewright?.view.drawn ?? 0", (n) => n > 0);
+  });
+  await page.done();
+  return `${drawn} emotes; ${look}`;
+}
+
+async function settings(chrome, base) {
+  const page = await Page.open(chrome, base, "/settings");
+  const fields = "document.querySelectorAll('#app form input, #app form select, #app form textarea').length";
+  // The page catches its own errors and says so in place of the form.
+  const count = await page.until("a form", `document.querySelector("#app > .bad")?.textContent ?? ${fields}`, (got) => {
+    if (typeof got === "string") throw new Error(`/settings says: ${got}`);
+    return got > 0;
+  });
+  await page.done();
+  return `${count} fields`;
+}
+
+async function main() {
+  const binary = resolve(process.argv[2] ?? "spritewright");
+  const program = findChrome();
+  const dir = mkdtempSync(join(tmpdir(), "spritewright-browser-"));
+  // Registered first, so it runs last: Chrome's still writing until it's dead.
+  cleanups.push(() => rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
+  const { server, base } = await startServer(binary, dir);
+  const chrome = new Chrome(program, join(dir, "chrome"));
+  console.log(`${(await chrome.send("Browser.getVersion")).product}, spritewright -demo ${CROWD} at ${base}`);
+  for (const [name, check] of Object.entries({ avatars, emotes, settings })) {
+    console.log(`ok    ${name}: ${await check(chrome, base)}`);
+  }
+  if (server.state) throw new Error(`spritewright ${server.state}`);
+}
+
+async function cleanup() {
+  while (cleanups.length) await cleanups.pop()();
+}
+
+function report(err) {
+  console.error(`FAIL  ${err.message}`);
+  for (const page of pages) {
+    for (const p of page.problems) console.error(`      ${page.path}: ${p}`);
+  }
+  for (const page of pages) console.error(`\n--- ${page.path} console\n${page.console.slice(-50).join("\n")}`);
+  console.error(`\n--- spritewright\n${serverLog.join("").split("\n").slice(-50).join("\n")}`);
+  console.error(`\n--- Chrome\n${chromeLog.join("").split("\n").slice(-50).join("\n")}`);
+}
+
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.once(signal, () => void cleanup().finally(() => process.exit(1)));
+}
+
+try {
+  await main();
+} catch (err) {
+  report(err);
+  process.exitCode = 1;
+} finally {
+  await cleanup();
+}
