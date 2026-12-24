@@ -1,7 +1,7 @@
 // What the server sends over /ws. Mirrors internal/wire/wire.go; change
 // both together.
 
-export type AvatarState = "idle" | "walk" | "jump" | "fall";
+export type AvatarState = "idle" | "walk" | "jump" | "fall" | "dance" | "sit" | "hug";
 
 export interface Part {
   type: "text" | "emote";

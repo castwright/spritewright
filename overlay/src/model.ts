@@ -141,9 +141,9 @@ export function apply(scene: Scene, cmd: Command): void {
         a.speed = cmd.speed ?? 60;
         if (cmd.x !== a.x) a.facing = cmd.x < a.x ? -1 : 1;
       } else {
-        // Standing, jumping or falling happen where it is; the server's x
-        // is where it thinks that is, and it's right once a walk is done.
-        if (cmd.x !== undefined && cmd.state === "idle") a.x = cmd.x;
+        // Everything else happens where it is; the server's x is where it
+        // thinks that is. Mid-air isn't the time to correct it.
+        if (cmd.x !== undefined && cmd.state !== "jump" && cmd.state !== "fall") a.x = cmd.x;
         a.targetX = a.x;
         a.speed = 0;
       }
@@ -252,10 +252,41 @@ export function resolveAnimation(name: string, has: (n: string) => boolean): str
     jump: ["jump", "idle"],
     attack: ["attack", "idle"],
     walk: ["walk", "idle"],
+    dance: ["walk", "idle"], // motion() does the rest
+    sit: ["idle"],
+    hug: ["idle"],
     idle: ["idle"],
   };
   for (const n of chain[name] ?? [name, "idle"]) if (has(n)) return n;
   return "idle";
+}
+
+/** How a sprite is moved about on top of its animation. */
+export interface Motion {
+  lift: number; // art pixels off the ground
+  flip: 1 | -1; // -1 turns it around from the way it's facing
+  lean: number; // radians, towards the way it's facing
+  wide: number; // stretch
+  tall: number;
+}
+
+const STILL: Motion = { lift: 0, flip: 1, lean: 0, wide: 1, tall: 1 };
+const BEAT_MS = 400;
+
+/** Dancing, sitting and hugging, from the art every pack has. t is scene time. */
+export function motion(state: AvatarState, t: number): Motion {
+  const beat = Math.floor(t / BEAT_MS);
+  const swing = Math.sin((Math.PI * (t % BEAT_MS)) / BEAT_MS); // 0 → 1 → 0 each beat
+  switch (state) {
+    case "dance": // hop from side to side, turning around every other hop
+      return { ...STILL, lift: 4 * swing, flip: beat % 4 < 2 ? 1 : -1, lean: (beat % 2 ? 0.15 : -0.15) * swing };
+    case "sit":
+      return { ...STILL, wide: 1.1, tall: 0.7 };
+    case "hug":
+      return { ...STILL, lean: 0.15 + 0.05 * swing };
+    default:
+      return STILL;
+  }
 }
 
 /** toScreen maps a stage x to pixels on a canvas this wide. */

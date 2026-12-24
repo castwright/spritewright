@@ -77,7 +77,7 @@ type Avatars struct {
 	RaidParty     int               `json:"raid_party"`
 	RaidMinutes   int               `json:"raid_minutes"`
 	EventEffects  map[string]string `json:"event_effects"` // stream event kind → effect ("" for none)
-	Redemptions   map[string]string `json:"redemptions"`   // reward title → jump, attack or an effect
+	Redemptions   map[string]string `json:"redemptions"`   // reward title → jump, attack, dance, sit or an effect
 }
 
 // Commands is the chat commands.
@@ -187,8 +187,8 @@ func (s Settings) Validate() []string {
 		if strings.TrimSpace(title) == "" {
 			bad("avatars.redemptions: a reward title is empty")
 		}
-		if action != avatars.ActionJump && action != avatars.ActionAttack && !isEffect(action) {
-			bad("avatars.redemptions.%q: %q isn't jump, attack or an effect", title, action)
+		if !avatars.IsAction(action) && !isEffect(action) {
+			bad("avatars.redemptions.%q: %q isn't jump, attack, dance, sit or an effect", title, action)
 		}
 	}
 
@@ -326,10 +326,36 @@ func Load(path string) (Settings, error) {
 	if err := Decode(b, &s); err != nil {
 		return Defaults(), fmt.Errorf("%s: %w", path, err)
 	}
+	if err := s.yieldWords(b); err != nil {
+		return Defaults(), fmt.Errorf("%s: %w", path, err)
+	}
 	if errs := s.Validate(); len(errs) > 0 {
 		return Defaults(), fmt.Errorf("%s: %s", path, strings.Join(errs, "; "))
 	}
 	return s, nil
+}
+
+// yieldWords turns off commands file doesn't mention whose word it already
+// uses for another. Someone who renamed jump to "dance" before there was a
+// !dance keeps theirs, rather than losing the whole config to a duplicate.
+func (s *Settings) yieldWords(file []byte) error {
+	var in Settings
+	if err := Decode(file, &in); err != nil {
+		return err
+	}
+	used := map[string]bool{}
+	for _, c := range in.Commands.Commands {
+		if c.Enabled {
+			used[strings.ToLower(c.Word)] = true
+		}
+	}
+	for id, c := range s.Commands.Commands {
+		if _, ok := in.Commands.Commands[id]; !ok && used[strings.ToLower(c.Word)] {
+			c.Enabled = false
+			s.Commands.Commands[id] = c
+		}
+	}
+	return nil
 }
 
 // Decode reads JSON strictly into s (unknown keys are errors).

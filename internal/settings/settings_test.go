@@ -28,7 +28,7 @@ func TestValidateCatches(t *testing.T) {
 		"spawn rule":          {func(s *Settings) { s.Avatars.Spawn = "followers" }, "avatars.spawn"},
 		"cap":                 {func(s *Settings) { s.Avatars.MaxAvatars = 0 }, "avatars.max_avatars: 0"},
 		"effect":              {func(s *Settings) { s.Avatars.EventEffects["sub"] = "fireworks" }, `no effect called "fireworks"`},
-		"redemption":          {func(s *Settings) { s.Avatars.Redemptions["Hydrate"] = "dance" }, `"dance" isn't jump`},
+		"redemption":          {func(s *Settings) { s.Avatars.Redemptions["Hydrate"] = "cartwheel" }, `"cartwheel" isn't jump`},
 		"prefix":              {func(s *Settings) { s.Commands.Prefix = "" }, "commands.prefix"},
 		"two words": {func(s *Settings) {
 			c := s.Commands.Commands["jump"]
@@ -47,6 +47,16 @@ func TestValidateCatches(t *testing.T) {
 		if errs := strings.Join(s.Validate(), "\n"); !strings.Contains(errs, tc.want) {
 			t.Errorf("%s: errors %q lack %q", name, errs, tc.want)
 		}
+	}
+}
+
+func TestEveryActionIsARedemption(t *testing.T) {
+	s := Defaults()
+	for _, a := range []string{"jump", "attack", "dance", "sit", "hearts"} {
+		s.Avatars.Redemptions["Do a "+a] = a
+	}
+	if errs := s.Validate(); len(errs) > 0 {
+		t.Fatal(errs)
 	}
 }
 
@@ -119,6 +129,69 @@ func TestLoadAndSave(t *testing.T) {
 		if s, err := Load(path); err == nil || s.Avatars.MaxAvatars != 50 {
 			t.Errorf("%s: %v, %+v; want an error and the defaults", name, err, s.Avatars)
 		}
+	}
+}
+
+// A config.json from before !dance, !hug and !sit gains them, minus any whose
+// word it already uses.
+func TestLoadAddsNewCommands(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	old := func(jump string, on bool) Settings {
+		s := Defaults()
+		for _, id := range []string{"dance", "hug", "sit"} {
+			delete(s.Commands.Commands, id)
+		}
+		c := s.Commands.Commands["jump"]
+		c.Word, c.Enabled = jump, on
+		s.Commands.Commands["jump"] = c
+		s.Avatars.MaxAvatars = 21
+		return s
+	}
+	for name, tc := range map[string]struct {
+		file      Settings
+		dance     bool // whether it ends up on
+		wantDance string
+	}{
+		"untouched":          {old("jump", true), true, "dance"},
+		"word taken":         {old("Dance", true), false, "jump"},
+		"taken but off":      {old("dance", false), true, "dance"},
+		"other word renamed": {old("hop", true), true, "dance"},
+	} {
+		if err := Save(path, tc.file); err != nil {
+			t.Fatal(err)
+		}
+		s, err := Load(path)
+		if err != nil || s.Avatars.MaxAvatars != 21 {
+			t.Errorf("%s: the config was thrown away: %v", name, err)
+			continue
+		}
+		got := s.Commands.Commands
+		want := Defaults().Commands.Commands
+		want["dance"] = CommandSpec{Word: "dance", Enabled: tc.dance, Level: "everyone", UserCooldown: 10}
+		for _, id := range []string{"dance", "hug", "sit"} {
+			if got[id] != want[id] {
+				t.Errorf("%s: %s = %+v, want %+v", name, id, got[id], want[id])
+			}
+		}
+		if call, ok := s.CommandConfig().Parse("!dance"); !ok || call.ID != tc.wantDance {
+			t.Errorf("%s: !dance runs %q, want %q", name, call.ID, tc.wantDance)
+		}
+		// It stays that way once the settings page has saved it.
+		if err := Save(path, s); err != nil {
+			t.Fatal(err)
+		}
+		if again, err := Load(path); err != nil || again.Commands.Commands["dance"] != got["dance"] {
+			t.Errorf("%s: after saving: %+v, %v", name, again.Commands.Commands["dance"], err)
+		}
+	}
+
+	// Two commands the file itself gives one word are still an error.
+	s := old("attack", true)
+	if err := Save(path, s); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err == nil {
+		t.Error("a duplicate in the file loaded")
 	}
 }
 

@@ -5,6 +5,7 @@ import {
   FixedStep,
   STEP_MS,
   apply,
+  motion,
   newScene,
   opacity,
   resolveAnimation,
@@ -71,6 +72,25 @@ describe("apply", () => {
     apply(s, { type: "spawn", avatar: slime("twitch:a", 500) });
     apply(s, { type: "move", id: "twitch:a", state: "idle", x: 510 });
     expect(s.avatars.get("twitch:a")!.x).toBe(510);
+  });
+
+  it("dancing, sitting and hugging stop a walk where the server says", () => {
+    for (const state of ["dance", "sit", "hug"] as const) {
+      const s = newScene();
+      apply(s, { type: "spawn", avatar: slime("twitch:a", 500) });
+      apply(s, { type: "move", id: "twitch:a", state: "walk", x: 900, speed: 100 });
+      run(s, 500);
+      apply(s, { type: "move", id: "twitch:a", state, x: 552 });
+      run(s, 500);
+      const a = s.avatars.get("twitch:a")!;
+      expect([a.state, a.x]).toEqual([state, 552]);
+    }
+  });
+
+  it("a snapshot mid-dance or mid-sit picks the state up", () => {
+    const s = newScene();
+    apply(s, { type: "snapshot", avatars: [{ ...slime("twitch:a", 100), state: "dance" }, { ...slime("twitch:b", 200), state: "sit" }] });
+    expect([...s.avatars.values()].map((a) => a.state)).toEqual(["dance", "sit"]);
   });
 
   it("bubbles expire, and unsay only removes the named message", () => {
@@ -199,6 +219,29 @@ describe("resolveAnimation", () => {
     expect(resolveAnimation("attack", only("idle", "walk"))).toBe("idle");
     expect(resolveAnimation("walk", only("idle", "walk"))).toBe("walk");
     expect(resolveAnimation("dance", only("idle"))).toBe("idle");
+    // The new states use what every pack has, even if one has a row by that name.
+    expect(resolveAnimation("dance", only("idle", "walk", "dance"))).toBe("walk");
+    expect(resolveAnimation("sit", only("idle", "walk"))).toBe("idle");
+    expect(resolveAnimation("hug", only("idle", "walk"))).toBe("idle");
+  });
+});
+
+describe("motion", () => {
+  const still = { lift: 0, flip: 1, lean: 0, wide: 1, tall: 1 };
+  it("leaves the other states alone", () => {
+    for (const s of ["idle", "walk", "jump", "fall"] as const) expect(motion(s, 1234)).toEqual(still);
+  });
+  it("a dance hops, lands on the beat and turns around", () => {
+    expect(motion("dance", 0).lift).toBe(0);
+    expect(motion("dance", 200).lift).toBeCloseTo(4);
+    expect(motion("dance", 400).lift).toBeCloseTo(0);
+    expect([200, 600, 1000, 1400, 1800].map((t) => motion("dance", t).flip)).toEqual([1, 1, -1, -1, 1]);
+    expect(motion("dance", 200).lean).toBeCloseTo(-motion("dance", 600).lean);
+  });
+  it("a sitter is low and doesn't move; a hugger leans in", () => {
+    expect(motion("sit", 0).tall).toBeLessThan(1);
+    expect(motion("sit", 0)).toEqual(motion("sit", 777));
+    for (const t of [0, 200, 399]) expect(motion("hug", t).lean).toBeGreaterThan(0);
   });
 });
 
