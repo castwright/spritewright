@@ -2,6 +2,7 @@ package source
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -164,6 +165,22 @@ func TestBackoff(t *testing.T) {
 	for i, w := range want {
 		if got := Backoff(i); got != w*time.Second {
 			t.Errorf("Backoff(%d) = %s, want %s", i, got, w*time.Second)
+		}
+	}
+}
+
+// A redemption keeps its reward, so avatars.redemptions can match the title.
+// Twitch's built-in rewards have a title and no id.
+func TestChatwrightRedemptionReward(t *testing.T) {
+	m := newFeedMapper()
+	for i, want := range []Reward{{ID: "92af127c", Title: "Hydrate"}, {Title: "Highlight My Message"}} {
+		reward, err := json.Marshal(want)
+		if err != nil {
+			t.Fatal(err)
+		}
+		evs := m.mapFrame([]byte(`{"type":"event","event":{"platform_id":"r` + strconv.Itoa(i) + `","at":"2026-12-24T20:00:00Z","platform":"twitch","kind":"redemption","user":{"id":"1","login":"viewer"},"reward":` + string(reward) + `}}`))
+		if len(evs) != 1 || evs[0].Stream == nil || evs[0].Stream.Reward == nil || *evs[0].Stream.Reward != want {
+			t.Errorf("redemption of %+v gave %+v", want, evs)
 		}
 	}
 }
