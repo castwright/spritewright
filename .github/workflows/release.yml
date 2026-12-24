@@ -69,6 +69,7 @@ jobs:
           - { goos: linux, goarch: arm64 }
           - { goos: windows, goarch: amd64 }
           - { goos: windows, goarch: arm64 }
+          - { goos: darwin, goarch: universal }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -81,6 +82,14 @@ jobs:
         with:
           go-version-file: go.mod
           check-latest: true # the newest patch, not whatever the runner has cached
+      # Mac builds aren't signed, so they don't need a Mac: Go cross-compiles
+      # them, and LLVM's lipo joins the two. Go signs each half ad hoc, which
+      # Apple silicon insists on.
+      - name: Get lipo
+        if: matrix.goos == 'darwin'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq llvm
+          sudo ln -s "$(command -v llvm-lipo)" /usr/local/bin/lipo
       - name: Build and archive
         env:
           CGO_ENABLED: "0"
@@ -93,33 +102,8 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  macos:
-    needs: overlay
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TAG }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: overlay-dist
-          path: overlay/dist
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          check-latest: true
-      - name: Build universal and archive
-        env:
-          CGO_ENABLED: "0"
-        run: scripts/package.sh "${TAG#v}" darwin universal
-      - uses: actions/upload-artifact@v7
-        with:
-          name: darwin-universal
-          path: dist/*
-          if-no-files-found: error
-
   publish:
-    needs: [build, macos]
+    needs: build
     if: inputs.upload
     runs-on: ubuntu-latest
     steps:

@@ -47,13 +47,14 @@ jobs:
         with:
           version: v2.16.0
 
-  # Go tests on the other systems and CPUs the binaries ship for.
+  # Go tests on the other systems and CPUs the binaries ship for. macOS is in
+  # ci-macos.yml, where waiting for a Mac holds nothing up.
   go-other-os:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-24.04-arm]
+        os: [windows-latest, ubuntu-24.04-arm]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -61,13 +62,14 @@ jobs:
           go-version-file: go.mod
       - run: go test ./...
 
-  # The overlay's type check, tests and production build, on every OS.
+  # The overlay's type check, tests and production build. macOS is in
+  # ci-macos.yml.
   overlay:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     defaults:
       run:
         working-directory: overlay
