@@ -39,7 +39,18 @@ var DefaultEventEffects = map[string]string{
 const (
 	ActionJump   = "jump"
 	ActionAttack = "attack"
+	ActionDance  = "dance"
+	ActionSit    = "sit"
 )
+
+// IsAction reports whether name is one of those.
+func IsAction(name string) bool {
+	switch name {
+	case ActionJump, ActionAttack, ActionDance, ActionSit:
+		return true
+	}
+	return false
+}
 
 // stream handles a stream event: a raid brings a party, a redemption runs
 // its mapped action, and the rest play an effect on the viewer's avatar,
@@ -69,8 +80,8 @@ func (e *Engine) stream(ev source.Event, now time.Time) []wire.Command {
 	return e.playAction(ev, name, now)
 }
 
-// playAction runs a jump, an attack animation or an effect on the event's
-// viewer, spawning them first if they have no avatar.
+// playAction runs one of the actions above or an effect on the event's viewer,
+// spawning them first if they have no avatar.
 func (e *Engine) playAction(ev source.Event, action string, now time.Time) []wire.Command {
 	out, a := e.ensure(ev, now)
 	switch action {
@@ -81,6 +92,10 @@ func (e *Engine) playAction(ev source.Event, action string, now time.Time) []wir
 		}
 	case ActionAttack:
 		out = append(out, wire.Command{Type: wire.TypeAct, ID: a.ID, Name: ActionAttack})
+	case ActionDance:
+		out = append(out, e.dance(a, now))
+	case ActionSit:
+		out = append(out, e.toggleSit(a, now))
 	default:
 		spec, ok := e.cfg.Effects[action]
 		if !ok {

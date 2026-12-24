@@ -2,6 +2,7 @@ package avatars
 
 import (
 	"hash/fnv"
+	"math"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -54,10 +55,13 @@ type avatar struct {
 	lastChat time.Time
 
 	// Movement: x is where it was at from; it reaches target at until
-	// (walk), or until is when the current state ends (idle, jump, fall).
+	// (walk), or until is when the current state ends (idle, jump, fall, dance, hug).
 	from   time.Time
 	target float64
 	until  time.Time
+
+	sitting bool    // sits back down whenever something else ends
+	hugging *avatar // who it's walking over to hug
 
 	bubble  string // message id of the bubble showing, "" for none
 	bubbled time.Time
@@ -360,6 +364,13 @@ func (e *Engine) Tick(now time.Time) []wire.Command {
 		if now.Before(a.until) {
 			continue
 		}
+		if a.State == wire.StateWalk && a.hugging != nil {
+			out = append(out, e.embrace(a, now)...)
+			continue
+		}
+		if a.State == wire.StateIdle && e.awaited(a) {
+			continue
+		}
 		if cmd, ok := e.next(a, now); ok {
 			out = append(out, cmd)
 		}
@@ -377,8 +388,10 @@ func (e *Engine) next(a *avatar, now time.Time) (wire.Command, bool) {
 		a.State = wire.StateFall
 		a.from, a.until = now, now.Add(400*time.Millisecond)
 		return wire.Command{Type: wire.TypeMove, ID: a.ID, State: wire.StateFall, X: a.X}, true
-	case wire.StateFall:
+	case wire.StateFall, wire.StateDance, wire.StateHug:
 		return e.idle(a, now), true
+	case wire.StateSit:
+		return wire.Command{}, false
 	}
 	// Idle has run out: mostly wander, sometimes hop, sometimes stay.
 	switch r := e.rng.Float64(); {
@@ -392,11 +405,13 @@ func (e *Engine) next(a *avatar, now time.Time) (wire.Command, bool) {
 	}
 }
 
+// idle puts a at rest where it is: standing, or sitting if that's what its
+// viewer asked for.
 func (e *Engine) idle(a *avatar, now time.Time) wire.Command {
-	a.State = wire.StateIdle
-	a.from, a.until = now, now.Add(e.idleFor())
-	a.target = a.X
-	return wire.Command{Type: wire.TypeMove, ID: a.ID, State: wire.StateIdle, X: a.X}
+	if a.sitting {
+		return e.pose(a, wire.StateSit, 0, now)
+	}
+	return e.pose(a, wire.StateIdle, e.idleFor(), now)
 }
 
 func (e *Engine) walk(a *avatar, now time.Time) wire.Command {
@@ -405,14 +420,15 @@ func (e *Engine) walk(a *avatar, now time.Time) wire.Command {
 
 // walkFromTo sends a walking from where it is to target.
 func (e *Engine) walkFromTo(a *avatar, target float64, now time.Time) wire.Command {
-	dist := target - a.X
-	if dist < 0 {
-		dist = -dist
-	}
-	if dist < 1 {
+	if math.Abs(target-a.X) < 1 {
 		return e.idle(a, now)
 	}
-	speed := e.cfg.WalkSpeed * (0.8 + 0.4*e.rng.Float64())
+	return e.walkAt(a, target, e.cfg.WalkSpeed*(0.8+0.4*e.rng.Float64()), now)
+}
+
+func (e *Engine) walkAt(a *avatar, target, speed float64, now time.Time) wire.Command {
+	dist := math.Abs(target - a.X)
+	a.hugging = nil
 	a.State = wire.StateWalk
 	a.target = target
 	if target < a.X {
@@ -426,6 +442,7 @@ func (e *Engine) walkFromTo(a *avatar, target float64, now time.Time) wire.Comma
 }
 
 func (e *Engine) jump(a *avatar, now time.Time) wire.Command {
+	a.hugging = nil
 	a.State = wire.StateJump
 	a.from, a.until = now, now.Add(500*time.Millisecond)
 	return wire.Command{Type: wire.TypeMove, ID: a.ID, State: wire.StateJump, X: a.X}
@@ -503,6 +520,24 @@ func (e *Engine) update(a *avatar) wire.Command {
 	return wire.Command{Type: wire.TypeUpdate, ID: a.ID, Avatar: &w}
 }
 
+// other finds the avatar a viewer means by login or name: on a's platform,
+// and not a itself. It's nil when there's none.
+func (e *Engine) other(a *avatar, name string) *avatar {
+	if name == "" { // a raid party's names are empty too
+		return nil
+	}
+	for _, v := range e.ordered() {
+		if v == a || platformOf(v.ID) != platformOf(a.ID) {
+			continue
+		}
+		user := v.ID[len(platformOf(v.ID))+1:]
+		if strings.EqualFold(user, name) || strings.EqualFold(v.Name, name) {
+			return v
+		}
+	}
+	return nil
+}
+
 // Attack has a viewer's avatar swing at another's, found by login or name
 // on the same platform: the attacker turns to face them and attacks, and
 // the target is knocked into a hop.
@@ -513,27 +548,13 @@ func (e *Engine) Attack(attacker source.ViewerID, target string, now time.Time) 
 	if a == nil {
 		return nil, false
 	}
-	var victim *avatar
-	for _, v := range e.ordered() {
-		if v == a || platformOf(v.ID) != platformOf(a.ID) {
-			continue
-		}
-		user := v.ID[len(platformOf(v.ID))+1:]
-		if strings.EqualFold(user, target) || strings.EqualFold(v.Name, target) {
-			victim = v
-			break
-		}
-	}
+	victim := e.other(a, target)
 	if victim == nil {
 		return nil, false
 	}
 	a.X = a.posAt(now)
 	victim.X = victim.posAt(now)
-	if victim.X < a.X {
-		a.Facing = -1
-	} else {
-		a.Facing = 1
-	}
+	a.face(victim)
 	out := []wire.Command{e.idle(a, now), e.update(a), {Type: wire.TypeAct, ID: a.ID, Name: "attack"}}
 	if victim.State != wire.StateJump && victim.State != wire.StateFall {
 		out = append(out, e.jump(victim, now))

@@ -4,7 +4,7 @@
 
 import { AnimatedSprite, Application, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { emoteTexture } from "./emoteTexture";
-import { animationFor, opacity, resolveAnimation, tagText, toScreen, type AvatarModel, type Bubble, type Scene } from "./model";
+import { animationFor, motion, opacity, resolveAnimation, tagText, toScreen, type AvatarModel, type Bubble, type Scene } from "./model";
 import type { Options } from "./options";
 import type { Packs, Sheet } from "./packs";
 
@@ -17,6 +17,8 @@ class AvatarView extends Container {
   look = "";
   sprite: AnimatedSprite | null = null;
   anim = "";
+  private lift = 0; // screen pixels
+  private tall = 1;
   readonly tag: Text;
   bubble: Container | null = null;
   bubbleFor: Bubble | null = null;
@@ -35,7 +37,7 @@ class AvatarView extends Container {
   /** height of the art above the ground, in screen pixels */
   head(): number {
     if (!this.sheet) return 24 * this.opts.scale;
-    return this.sheet.height * this.opts.scale;
+    return this.sheet.height * this.opts.scale * this.tall;
   }
 
   update(model: AvatarModel, packs: Packs, sceneTime: number) {
@@ -69,14 +71,21 @@ class AvatarView extends Container {
         this.sprite.loop = spec.loop ?? false;
         this.sprite.gotoAndPlay(0);
       }
-      this.sprite.scale.set(model.facing * this.opts.scale, this.opts.scale);
+      const m = motion(model.state, sceneTime);
+      const facing = model.facing * m.flip;
+      this.lift = Math.round(m.lift * this.opts.scale);
+      this.tall = m.tall;
+      this.sprite.scale.set(facing * this.opts.scale * m.wide, this.opts.scale * m.tall);
+      this.sprite.rotation = m.lean * facing;
+      this.sprite.y = -this.lift;
     }
     const tag = tagText(model);
     if (this.tag.text !== tag) this.tag.text = tag;
     if (this.tag.style.fill !== model.color) this.tag.style.fill = model.color;
-    this.tag.y = -this.head() - 2;
+    this.tag.y = -this.head() - this.lift - 2;
     this.alpha = opacity(model, sceneTime);
     this.syncBubble(model.bubble);
+    if (this.bubble) this.bubble.y = this.tag.y - (this.opts.names ? this.tag.height + 4 : 0);
   }
 
   private syncBubble(b: Bubble | null) {
@@ -86,7 +95,6 @@ class AvatarView extends Container {
     this.bubble = null;
     if (!b || !this.opts.bubbles) return;
     this.bubble = drawBubble(b);
-    this.bubble.y = this.tag.y - (this.opts.names ? this.tag.height + 4 : 0);
     this.addChild(this.bubble);
   }
 }

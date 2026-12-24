@@ -135,7 +135,7 @@ function render(v: View) {
     el("p", { class: "hint" }, "Map a reward's title to what happens to the redeemer's avatar."),
   );
   const rdTable = el("table", {}, el("tr", {}, el("th", {}, "Reward title"), el("th", {}, "Does"), el("th", {}, "")));
-  const actions = ["jump", "attack", ...v.effects];
+  const actions = ["jump", "attack", "dance", "sit", ...v.effects];
   const addRow = (title = "", action = "jump") => {
     const del = el("button", { type: "button" }, "Remove");
     const row = el("tr", { class: "redemption" }, el("td", {}, input("rd-title", title)), el("td", {}, select("rd-action", action, actions)), el("td", {}, del));

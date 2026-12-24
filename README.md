@@ -75,8 +75,11 @@ Under Castwright, its event rules and Stream Deck keys set them off: a sub explo
 | `!avatar <name>` | picks a different avatar | 10 s each |
 | `!avatars` | lists the avatars in your bubble | 30 s for everyone |
 | `!attack @someone` | swings at another viewer's avatar, which gets knocked into a hop | 15 s each, 2 s for everyone |
+| `!hug @someone` | walks over to another viewer's avatar and hugs it, hearts included | 15 s each, 2 s for everyone |
+| `!dance` | dances on the spot for a few seconds | 10 s each |
+| `!sit` | sits down and stays put until you use a command, or `!sit` again | 2 s each |
 
-Your first message can be a command — it spawns your avatar and runs. Command messages don't show in bubbles. Moderators and the broadcaster skip cooldowns. Each command can be turned off, renamed or limited to subscribers, VIPs, mods or the broadcaster on the settings page.
+Your first message can be a command — it spawns your avatar and runs. Command messages don't show in bubbles. Moderators and the broadcaster skip cooldowns. Each command can be turned off, renamed or limited to subscribers, VIPs, mods or the broadcaster on the settings page. If an upgrade adds a command whose word you already gave to another one, yours keeps it and the new one starts turned off.
 
 ## Stream events
 
@@ -84,7 +87,7 @@ Under Castwright, stream events land on the avatars too:
 
 - **Follows, subs, resubs, gifts, memberships, cheers, Super Chats and donations** play an effect on that viewer's avatar — confetti, sparkles, coins or hearts — and bring it on screen if they haven't chatted yet. Anonymous gifts have nobody to celebrate, so they're skipped.
 - **A raid** walks the raider in from the left with up to 8 of their viewers behind them. The party has no name tags and leaves after two minutes; the raider stays like anyone who chatted.
-- **Channel-point redemptions** do whatever their reward title is mapped to: `jump`, `attack`, or an effect by name. Nothing is mapped out of the box; the settings page is where you do it.
+- **Channel-point redemptions** do whatever their reward title is mapped to: `jump`, `attack`, `dance`, `sit`, or an effect by name. Nothing is mapped out of the box; the settings page is where you do it.
 
 Effects are data, not code: each is a particle burst (how many, colours, shape, size, speed, gravity, lifetime) the server sends with the event, so new ones and changes don't need a new overlay. Standalone with Chatwright there are no stream events — Chatwright's feed carries chat only.
 

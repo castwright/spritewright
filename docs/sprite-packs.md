@@ -28,8 +28,8 @@ The **anchor** is the pixel in a frame where the feet touch the ground. The over
 
 | Name | Needed | Played when |
 |---|---|---|
-| `idle` | yes | standing around |
-| `walk` | yes | wandering |
+| `idle` | yes | standing around, `!sit` and `!hug` |
+| `walk` | yes | wandering, `!dance` |
 | `jump` | no | `!jump`, a raid arrival; falls back to `idle` |
 | `fall` | no | coming back down; falls back to `jump`, then `idle` |
 | `attack` | no | `!attack`; falls back to `idle` |

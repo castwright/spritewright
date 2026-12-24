@@ -18,6 +18,9 @@ const (
 	Avatar  = "avatar"
 	Attack  = "attack"
 	Avatars = "avatars"
+	Dance   = "dance"
+	Hug     = "hug"
+	Sit     = "sit"
 )
 
 // Permission levels, lowest first.
@@ -58,6 +61,9 @@ func Defaults() Config {
 			Avatar:  {Word: "avatar", Enabled: true, Level: Everyone, UserCooldown: 10 * time.Second},
 			Attack:  {Word: "attack", Enabled: true, Level: Everyone, UserCooldown: 15 * time.Second, GlobalCooldown: 2 * time.Second},
 			Avatars: {Word: "avatars", Enabled: true, Level: Everyone, GlobalCooldown: 30 * time.Second},
+			Dance:   {Word: "dance", Enabled: true, Level: Everyone, UserCooldown: 10 * time.Second},
+			Hug:     {Word: "hug", Enabled: true, Level: Everyone, UserCooldown: 15 * time.Second, GlobalCooldown: 2 * time.Second},
+			Sit:     {Word: "sit", Enabled: true, Level: Everyone, UserCooldown: 2 * time.Second},
 		},
 	}
 }

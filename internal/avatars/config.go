@@ -37,7 +37,7 @@ type Config struct {
 
 	Effects      map[string]wire.EffectSpec // particle effects by name
 	EventEffects map[string]string          // stream event kind → effect name
-	Redemptions  map[string]string          // channel-point reward title (any case) → jump, attack or an effect name
+	Redemptions  map[string]string          // channel-point reward title (any case) → an Action or an effect name
 	RaidParty    int                        // at most this many walk in behind a raider
 	RaidStay     time.Duration              // how long the raid party stays
 }

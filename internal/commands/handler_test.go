@@ -125,6 +125,57 @@ func TestAttack(t *testing.T) {
 	}
 }
 
+func TestHug(t *testing.T) {
+	e, _ := setup()
+	send(e, chat("victim", "hi"), t0)
+	if got := types(send(e, chat("a", "!hug @Victim"), t0)); got != "spawn/ move/walk" {
+		t.Fatalf("hug = %s", got)
+	}
+	for i, text := range []string{"!hug", "!hug @nobody", "!hug @b"} {
+		want := ""
+		if i == 0 {
+			want = "spawn/"
+		}
+		if got := types(send(e, chat("b", text), t0.Add(time.Duration(i+1)*time.Minute))); got != want {
+			t.Errorf("%s = %q, want %q", text, got, want)
+		}
+	}
+}
+
+func TestDance(t *testing.T) {
+	e, _ := setup()
+	if got := types(send(e, chat("a", "!dance"), t0)); got != "spawn/ move/dance" {
+		t.Fatalf("dance = %s", got)
+	}
+}
+
+func TestSitLastsUntilACommand(t *testing.T) {
+	e, _ := setup()
+	now := t0
+	say := func(text string) string {
+		now = now.Add(time.Minute)
+		return types(send(e, chat("a", text), now))
+	}
+	for _, tc := range []struct{ text, want string }{
+		{"!sit", "spawn/ move/sit"},
+		{"just chatting", "say/"},
+		{"!sit", "move/idle"},
+		{"!sit", "move/sit"},
+		{"!jump", "move/idle move/jump"},
+		{"!sit", "move/sit"},
+		{"!color red", "move/idle update/"},
+	} {
+		if got := say(tc.text); got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.text, got, tc.want)
+		}
+	}
+	// A refused command doesn't get them up.
+	say("!sit")
+	if got := types(send(e, chat("a", "!color blue"), now.Add(-55*time.Second))); got != "" {
+		t.Errorf("command in its cooldown = %q", got)
+	}
+}
+
 func TestPermissionAndCooldownGateTheEffect(t *testing.T) {
 	e, h := setup()
 	spec := h.Config.Commands[Jump]

@@ -32,12 +32,17 @@ const (
 const StageWidth = 1920
 
 // Avatar states. Walk and jump move the avatar; fall brings it back to the
-// ground.
+// ground. Dance, sit and hug happen on the spot, and the overlay draws them
+// with the idle and walk animations every pack has.
 const (
 	StateIdle = "idle"
 	StateWalk = "walk"
 	StateJump = "jump"
 	StateFall = "fall"
+
+	StateDance = "dance"
+	StateSit   = "sit"
+	StateHug   = "hug"
 )
 
 // Command is one message to the overlay. Only the fields for its Type are

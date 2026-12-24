@@ -23,7 +23,7 @@ func TestParse(t *testing.T) {
 		{"jump", false, "", nil},
 		{"!", false, "", nil},
 		{"! jump", true, Jump, nil},
-		{"!dance", false, "", nil},
+		{"!cartwheel", false, "", nil},
 		{"hey !jump", false, "", nil},
 	} {
 		c, ok := cfg.Parse(tc.text)

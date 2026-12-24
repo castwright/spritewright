@@ -60,7 +60,13 @@ func (h *Handler) Hook(ev source.Event) (source.Event, func(time.Time) []wire.Co
 			h.logf("%s %s: refused (%s)", viewer, call.ID, why)
 			return nil
 		}
-		return h.run(cfg, call, viewer, now)
+		var out []wire.Command
+		if call.ID != Sit { // which does its own standing up
+			if c, ok := h.Engine.Stand(viewer, now); ok {
+				out = append(out, c)
+			}
+		}
+		return append(out, h.run(cfg, call, viewer, now)...)
 	}
 }
 
@@ -127,6 +133,16 @@ func (h *Handler) run(cfg Config, call Call, viewer source.ViewerID, now time.Ti
 		}
 		cmds, _ := e.Attack(viewer, strings.TrimPrefix(call.Args[0], "@"), now)
 		return cmds
+	case Dance:
+		return one(e.Dance(viewer, now))
+	case Hug:
+		if len(call.Args) == 0 {
+			return nil
+		}
+		cmds, _ := e.Hug(viewer, strings.TrimPrefix(call.Args[0], "@"), now)
+		return cmds
+	case Sit:
+		return one(e.Sit(viewer, now))
 	}
 	return nil
 }
