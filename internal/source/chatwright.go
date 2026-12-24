@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -17,8 +18,8 @@ const DefaultChatwrightURL = "http://127.0.0.1:3131/events"
 
 // Chatwright reads chat from a standalone Chatwright's /events feed
 // (server-sent events). It's the source when spritewright runs next to OBS
-// without Castwright. The feed carries chat and its removals, not stream
-// events: under Castwright those come from the engine.
+// without Castwright. It asks for stream events too (?events=1); a Chatwright
+// from before it had them ignores that and sends chat alone.
 type Chatwright struct {
 	URL    string // the feed, e.g. DefaultChatwrightURL
 	Client *http.Client
@@ -64,7 +65,7 @@ func (c *Chatwright) logf(format string, args ...any) {
 // session reads one connection to the feed until it ends. greeted reports
 // whether the feed's hello arrived.
 func (c *Chatwright) session(ctx context.Context, emit func(Event)) (greeted bool, err error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, withEvents(c.URL), nil)
 	if err != nil {
 		return false, err
 	}
@@ -118,6 +119,22 @@ func (c *Chatwright) session(ctx context.Context, emit func(Event)) (greeted boo
 	return greeted, fmt.Errorf("feed closed")
 }
 
+// withEvents asks the feed for typed stream events, unless the URL already
+// says either way.
+func withEvents(feed string) string {
+	u, err := url.Parse(feed)
+	if err != nil {
+		return feed // the request will say what's wrong with it
+	}
+	q := u.Query()
+	if q.Has("events") {
+		return feed
+	}
+	q.Set("events", "1")
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
 // feedFrame is one frame of Chatwright's feed (its hub and app.BuildMsg).
 type feedFrame struct {
 	Type     string      `json:"type"`
@@ -132,6 +149,9 @@ type feedFrame struct {
 	System   string      `json:"system"`
 	Sources  []feedSrc   `json:"sources"`
 	History  []feedFrame `json:"history"`
+	// On an "event" frame, in Castwright's shape. Some chat lines carry one
+	// too, which comes again as a frame of its own.
+	Event json.RawMessage `json:"event"`
 }
 
 type feedAuthor struct {
@@ -168,12 +188,15 @@ type feedMapper struct {
 	sources map[string]string // source id → platform
 	recent  map[string]string // message id → platform
 	order   []string
+
+	events     map[string]bool // stream events already passed on
+	eventOrder []string
 }
 
 const recentCap = 500
 
 func newFeedMapper() *feedMapper {
-	return &feedMapper{sources: map[string]string{}, recent: map[string]string{}}
+	return &feedMapper{sources: map[string]string{}, recent: map[string]string{}, events: map[string]bool{}}
 }
 
 func knownPlatform(p string) bool { return p == "twitch" || p == "youtube" }
@@ -230,6 +253,10 @@ func (m *feedMapper) mapFrame(raw []byte) []Event {
 	switch f.Type {
 	case "msg":
 		if ev, ok := feedChat(f); ok {
+			return []Event{ev}
+		}
+	case "event":
+		if ev, ok := castwrightEvent("stream.event", f.Event); ok && !m.again(ev.Stream) {
 			return []Event{ev}
 		}
 	case "remove":
@@ -320,4 +347,23 @@ func feedChat(f feedFrame) (Event, bool) {
 		Kind: KindChat, Platform: f.Platform, At: at,
 		MessageID: f.ID, User: u, Parts: parts, ChatKind: kind,
 	}, true
+}
+
+// again reports whether an event has come before: from two sources on one
+// channel, or a redelivery. Castwright's engine drops those itself.
+func (m *feedMapper) again(s *StreamEvent) bool {
+	if s.PlatformID == "" {
+		return false
+	}
+	key := s.Platform + "\x00" + s.Kind + "\x00" + s.PlatformID
+	if m.events[key] {
+		return true
+	}
+	m.events[key] = true
+	m.eventOrder = append(m.eventOrder, key)
+	if len(m.eventOrder) > recentCap {
+		delete(m.events, m.eventOrder[0])
+		m.eventOrder = m.eventOrder[1:]
+	}
+	return false
 }
