@@ -133,6 +133,6 @@ jobs:
           TAG: ${{ steps.publish.outputs.tag_name || steps.rp.outputs.tag_name }}
         run: |
           id=$(scripts/dispatch-run.sh release.yml "$TAG" tag="$TAG")
-          # See it through: without this, a build that never got a Mac leaves a release
+          # See it through: without this, a build that never got a runner leaves a release
           # with no files on it.
           scripts/wait-for-run.sh "$id"
