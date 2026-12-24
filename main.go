@@ -169,8 +169,6 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	errc := make(chan error, 1)
-	go func() { errc <- srv.Serve(ln) }()
 	engineEvents, stopEngine := events.Subscribe(1024)
 	defer stopEngine()
 	go engine.Run(ctx, engineEvents, hub.Broadcast, nil)
@@ -222,6 +220,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return nil
 	}
 	settingsAPI.TestEmotes = show.Fire
+	// Only now: a request must not find the settings API half set up.
+	errc := make(chan error, 1)
+	go func() { errc <- srv.Serve(ln) }()
 	srcErr := make(chan error, 1)
 	go func() { srcErr <- runSources(ctx, src, nextSource, emit, logf) }()
 
