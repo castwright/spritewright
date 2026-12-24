@@ -106,7 +106,12 @@ Then put the folder in packs/ if it isn't there, restart spritewright and tick i
 func packCheck(dirs []string, stdout io.Writer) error {
 	failed := 0
 	for _, dir := range dirs {
-		rep := pack.Check(os.DirFS(dir))
+		abs, err := filepath.Abs(dir) // so "." and "zoo/" have the folder's name
+		if err != nil {
+			return err
+		}
+		// As the loader does it, folder name and all.
+		rep := pack.NewRegistry().Add(filepath.Base(abs), os.DirFS(dir))
 		for _, p := range rep.Problems {
 			fmt.Fprintf(stdout, "%s: %s\n", dir, p)
 		}
