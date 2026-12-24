@@ -33,13 +33,17 @@ The **anchor** is the pixel in a frame where the feet touch the ground. The over
 
 | Name | Needed | Played when |
 |---|---|---|
-| `idle` | yes | standing around, `!sit` and `!hug` |
-| `walk` | yes | wandering, `!dance` |
+| `idle` | yes | standing around |
+| `walk` | yes | wandering |
 | `jump` | no | `!jump`, a raid arrival; falls back to `idle` |
 | `fall` | no | coming back down; falls back to `jump`, then `idle` |
 | `attack` | no | `!attack`; falls back to `idle` |
+| `sit` | no | sitting down, on `!sit` or by itself now and then; without it, `idle` gets squashed |
+| `stand` | no | getting back up, once; without it, it's straight to `idle` |
+| `dance` | no | `!dance`; without it, `walk` hops from side to side |
+| `hug` | no | `!hug`, on both of them; without it, `idle` leans in |
 
-Each has a `row`, a number of `frames`, a speed in `fps` and whether it `loop`s. Two animations can share a row.
+Each has a `row`, a number of `frames`, a speed in `fps` and whether it `loop`s. Two animations can share a row. One that doesn't loop holds its last frame, so draw `sit` as the way down, ending seated — or loop it if you've only drawn the sitting.
 
 ## pack.json
 
@@ -96,12 +100,13 @@ The pack folder can't exist yet, unless it's empty. If something goes wrong, you
 |---|---|
 | 1, idle | `idle` |
 | 2, run | `walk` |
-| 3, sit | — |
-| 4, stand | — |
+| 3, sit | `sit` |
+| 4, stand | `stand` |
 | 5, jump | `jump` |
-| 6 and up, custom | `attack` with `-attack 6`, `fall` with `-fall 7` (whichever rows yours are) |
+| 6 and up, custom | `attack`, `fall`, `dance` or `hug`, with `-attack 6`, `-fall 7`, `-dance 8`, `-hug 9` (whichever rows yours are) |
 
 - **Everything plays at one speed**, 9 fps unless you pass `-fps`. Tune each animation in `pack.json` after.
+- **Sit and stand are read as sitting down and getting up,** each played once. Stream Avatars' docs don't say. If yours is a sitting loop, set `"loop": true` on `sit` in `pack.json`.
 - **Short animations get filled out.** Every avatar in a pack shares one frame count per animation, so a shorter loop repeats and a shorter jump holds its last frame.
 - **Feet go on the bottom edge of the frame**, which is where Stream Avatars sheets usually have them. Move `anchor` if yours float.
 - **Gear, color palettes, scale, move speed and collision boxes don't come along.** Neither does a `.zip` export — import the PNGs.

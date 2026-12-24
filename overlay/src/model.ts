@@ -29,6 +29,7 @@ export interface AvatarModel {
   state: AvatarState;
   action: string | null; // a one-off animation playing over the state (attack)
   actionUntil: number;
+  rising: number | null; // scene time it started getting up from a sit
   bubble: Bubble | null;
   leaving: number | null; // scene time the fade-out started
 }
@@ -108,6 +109,7 @@ function fromWire(a: Avatar): AvatarModel {
     state: a.state,
     action: null,
     actionUntil: 0,
+    rising: null,
     bubble: null,
     leaving: null,
   };
@@ -135,6 +137,7 @@ export function apply(scene: Scene, cmd: Command): void {
       a.bubble = null;
       return;
     case "move":
+      a.rising = a.state === "sit" && cmd.state === "idle" ? scene.time : null;
       a.state = cmd.state;
       if (cmd.state === "walk" && cmd.x !== undefined) {
         a.targetX = cmd.x;
@@ -160,6 +163,7 @@ export function apply(scene: Scene, cmd: Command): void {
       return;
     case "act":
       a.action = cmd.name;
+      a.rising = null;
       a.actionUntil = scene.time + ACTION_MS;
       return;
     case "effect":
@@ -240,9 +244,13 @@ export function tagText(a: AvatarModel): string {
   return a.level > 0 ? `${a.name} · Lv ${a.level}` : a.name;
 }
 
-/** The animation to play for an avatar, before fallbacks. */
-export function animationFor(a: AvatarModel): string {
-  return a.action ?? a.state;
+/**
+ * The animation to play for an avatar at scene time t, before fallbacks.
+ * standMs is how long the pack's stand animation is; 0 when it has none.
+ */
+export function animationFor(a: AvatarModel, t: number, standMs: number): string {
+  if (a.action) return a.action;
+  return a.rising !== null && t - a.rising < standMs ? "stand" : a.state;
 }
 
 /** Fallbacks when a pack lacks an animation, per docs/sprite-packs.md. */
@@ -252,9 +260,9 @@ export function resolveAnimation(name: string, has: (n: string) => boolean): str
     jump: ["jump", "idle"],
     attack: ["attack", "idle"],
     walk: ["walk", "idle"],
-    dance: ["walk", "idle"], // motion() does the rest
-    sit: ["idle"],
-    hug: ["idle"],
+    dance: ["dance", "walk", "idle"], // motion() does the rest
+    sit: ["sit", "idle"],
+    hug: ["hug", "idle"],
     idle: ["idle"],
   };
   for (const n of chain[name] ?? [name, "idle"]) if (has(n)) return n;
@@ -273,8 +281,13 @@ export interface Motion {
 const STILL: Motion = { lift: 0, flip: 1, lean: 0, wide: 1, tall: 1 };
 const BEAT_MS = 400;
 
-/** Dancing, sitting and hugging, from the art every pack has. t is scene time. */
-export function motion(state: AvatarState, t: number): Motion {
+/**
+ * Dancing, sitting and hugging, from the art every pack has. t is scene time.
+ * drawn is whether the pack has its own animation for the state, which needs
+ * no help.
+ */
+export function motion(state: AvatarState, t: number, drawn = false): Motion {
+  if (drawn) return STILL;
   const beat = Math.floor(t / BEAT_MS);
   const swing = Math.sin((Math.PI * (t % BEAT_MS)) / BEAT_MS); // 0 → 1 → 0 each beat
   switch (state) {

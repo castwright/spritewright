@@ -62,7 +62,7 @@ func TestSchemaMatchesManifest(t *testing.T) {
 		names = append(names, k)
 	}
 	slices.Sort(names)
-	want := append(slices.Clone(pack.RequiredAnimations), pack.OptionalAnimations...)
+	want := slices.Concat(pack.RequiredAnimations, pack.OptionalAnimations, pack.ExtraAnimations)
 	slices.Sort(want)
 	if !slices.Equal(names, want) {
 		t.Errorf("animations: schema has %v, Go has %v", names, want)

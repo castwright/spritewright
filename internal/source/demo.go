@@ -202,10 +202,18 @@ func (s *demoShow) typed(n int) string {
 		if s.N < 2 {
 			return ""
 		}
-		target := (n+s.rng.IntN(s.N-1))%s.N + 1 // anyone but n
-		id, arg = "attack", "@"+demoUser(target).Display
+		id, arg = "attack", s.other(n)
 	case r < 31:
 		id = "avatars"
+	case r < 37:
+		id = "dance"
+	case r < 42:
+		if s.N < 2 {
+			return ""
+		}
+		id, arg = "hug", s.other(n)
+	case r < 44:
+		id = "sit"
 	default:
 		return ""
 	}
@@ -214,6 +222,11 @@ func (s *demoShow) typed(n int) string {
 		return ""
 	}
 	return strings.TrimSpace(text + " " + arg)
+}
+
+// other is how anyone but chatter n is called in a command.
+func (s *demoShow) other(n int) string {
+	return "@" + demoUser((n+s.rng.IntN(s.N-1))%s.N+1).Display
 }
 
 func (s *demoShow) command(id string) string {

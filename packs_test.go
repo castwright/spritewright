@@ -325,12 +325,13 @@ func TestPackImportCommand(t *testing.T) {
 	if err := run(context.Background(), []string{"pack", "import", src, dest, "-frame", "8x8", "-fps", "12"}, &out, io.Discard); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
-	for _, want := range []string{"1 avatars", `skipped "notes.txt"`, "Not carried over", "sit and stand", "license", "12 fps"} {
+	for _, want := range []string{"1 avatars", `skipped "notes.txt"`, "Not carried over", "-dance or -hug", "license", "12 fps"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output doesn't say %q:\n%s", want, out.String())
 		}
 	}
-	if err := run(context.Background(), []string{"pack", "check", dest}, &out, io.Discard); err != nil {
+	out.Reset()
+	if err := run(context.Background(), []string{"pack", "check", dest}, &out, io.Discard); err != nil || strings.Contains(out.String(), "isn't one spritewright plays") {
 		t.Errorf("pack check: %v\n%s", err, out.String())
 	}
 }

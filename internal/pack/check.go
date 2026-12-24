@@ -144,7 +144,7 @@ func checkAnimations(r *Report, anims map[string]Animation) (rows, cols int) {
 	slices.Sort(names)
 	for _, name := range names {
 		a := anims[name]
-		if !slices.Contains(RequiredAnimations, name) && !slices.Contains(OptionalAnimations, name) {
+		if !slices.Contains(slices.Concat(RequiredAnimations, OptionalAnimations, ExtraAnimations), name) {
 			r.warnf("animation %q isn't one spritewright plays", name)
 		}
 		if a.Row < 0 {

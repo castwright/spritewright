@@ -128,9 +128,9 @@ func nothingLeft(t *testing.T, o Options) {
 
 func TestImport(t *testing.T) {
 	o := options(t, source(t, map[string][]byte{
-		"Blue_Frog.PNG": draw(t, "x", "xxxx", "x", "x", "xx", "xxxxxx", "xxx"),
+		"Blue_Frog.PNG": draw(t, "x", "xxxx", "xxx", "xx", "xx", "xxxxxx", "xxx", "xx", "x"),
 	}))
-	o.AttackRow, o.FallRow = 7, 6
+	o.AttackRow, o.FallRow, o.DanceRow, o.HugRow = 7, 6, 8, 9
 	res := mustImport(t, o)
 
 	m := res.Manifest
@@ -143,7 +143,7 @@ func TestImport(t *testing.T) {
 	if m.Anchor != (pack.Point{X: 2, Y: 6}) {
 		t.Errorf("anchor = %+v", m.Anchor)
 	}
-	for name, loop := range map[string]bool{"idle": true, "walk": true, "jump": false, "fall": true, "attack": false} {
+	for name, loop := range map[string]bool{"idle": true, "walk": true, "jump": false, "fall": true, "attack": false, "sit": false, "stand": false, "dance": true, "hug": true} {
 		if a, ok := m.Animations[name]; !ok || a.Loop != loop || a.FPS != DefaultFPS {
 			t.Errorf("%s = %+v, %v", name, a, ok)
 		}
@@ -151,6 +151,10 @@ func TestImport(t *testing.T) {
 	wantFrames(t, o.Dest, res, "blue-frog", "idle", image.Pt(0, 0))
 	wantFrames(t, o.Dest, res, "blue-frog", "walk", image.Pt(0, 1), image.Pt(1, 1), image.Pt(2, 1), image.Pt(3, 1))
 	wantFrames(t, o.Dest, res, "blue-frog", "jump", image.Pt(0, 4), image.Pt(1, 4))
+	wantFrames(t, o.Dest, res, "blue-frog", "sit", image.Pt(0, 2), image.Pt(1, 2), image.Pt(2, 2))
+	wantFrames(t, o.Dest, res, "blue-frog", "stand", image.Pt(0, 3), image.Pt(1, 3))
+	wantFrames(t, o.Dest, res, "blue-frog", "dance", image.Pt(0, 7), image.Pt(1, 7))
+	wantFrames(t, o.Dest, res, "blue-frog", "hug", image.Pt(0, 8))
 	wantFrames(t, o.Dest, res, "blue-frog", "attack", image.Pt(0, 6), image.Pt(1, 6), image.Pt(2, 6))
 	if a := m.Animations["fall"]; a.Frames != 6 {
 		t.Errorf("fall = %+v", a)
@@ -174,6 +178,30 @@ func TestShorterAnimationsAreFilledOut(t *testing.T) {
 	wantFrames(t, o.Dest, res, "b", "idle", idle(0, 1, 2, 0, 1, 2)...)
 	wantFrames(t, o.Dest, res, "b", "jump", image.Pt(0, 4), image.Pt(0, 4), image.Pt(0, 4))
 	if !hasNote(res, "c.png", "no jump", "idle") {
+		t.Errorf("notes = %q", res.Notes)
+	}
+}
+
+// An empty sit row leaves the overlay to draw sitting its own way.
+func TestNoSitRow(t *testing.T) {
+	o := options(t, source(t, map[string][]byte{"a.png": draw(t, "x", "x", "", "", "x")}))
+	res := mustImport(t, o)
+	for _, name := range []string{"sit", "stand", "dance", "hug"} {
+		if a, ok := res.Manifest.Animations[name]; ok {
+			t.Errorf("%s = %+v, want none", name, a)
+		}
+	}
+}
+
+func TestDanceFallsBackToWalking(t *testing.T) {
+	o := options(t, source(t, map[string][]byte{
+		"a.png": draw(t, "x", "xx", "x", "x", "x", "xx"),
+		"b.png": draw(t, "x", "xx"),
+	}))
+	o.DanceRow = 6
+	res := mustImport(t, o)
+	wantFrames(t, o.Dest, res, "b", "dance", image.Pt(0, 1), image.Pt(1, 1))
+	if !hasNote(res, "b.png", "no dance", "walk") {
 		t.Errorf("notes = %q", res.Notes)
 	}
 }

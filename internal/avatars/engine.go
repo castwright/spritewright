@@ -411,14 +411,19 @@ func (e *Engine) next(a *avatar, now time.Time) (wire.Command, bool) {
 	case wire.StateFall, wire.StateDance, wire.StateHug:
 		return e.idle(a, now), true
 	case wire.StateSit:
-		return wire.Command{}, false
+		if a.sitting {
+			return wire.Command{}, false // until its viewer says otherwise
+		}
+		return e.idle(a, now), true
 	}
-	// Idle has run out: mostly wander, sometimes hop, sometimes stay.
+	// Idle has run out: mostly wander, sometimes hop or sit a while, sometimes stay.
 	switch r := e.rng.Float64(); {
-	case r < 0.65:
+	case r < 0.60:
 		return e.walk(a, now), true
-	case r < 0.75:
+	case r < 0.70:
 		return e.jump(a, now), true
+	case r < 0.80:
+		return e.pose(a, wire.StateSit, e.restFor(), now), true
 	default:
 		a.until = now.Add(e.idleFor())
 		return wire.Command{}, false
@@ -483,6 +488,11 @@ func (e *Engine) Jump(viewer source.ViewerID, now time.Time) (wire.Command, bool
 
 func (e *Engine) idleFor() time.Duration {
 	return time.Duration(2000+e.rng.IntN(5000)) * time.Millisecond
+}
+
+// restFor is how long an avatar that sat down by itself stays there.
+func (e *Engine) restFor() time.Duration {
+	return time.Duration(8000+e.rng.IntN(12000)) * time.Millisecond
 }
 
 func (e *Engine) randomX() float64 {

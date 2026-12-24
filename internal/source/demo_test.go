@@ -106,8 +106,8 @@ func TestDemoDoesABitOfEverything(t *testing.T) {
 		if s := text(e); strings.HasPrefix(s, "!") {
 			fields := strings.Fields(s)
 			commands[fields[0]]++
-			if fields[0] == "!attack" && fields[1] == "@"+e.User.Display {
-				t.Errorf("%s attacks themselves", e.User.Display)
+			if (fields[0] == "!attack" || fields[0] == "!hug") && fields[1] == "@"+e.User.Display {
+				t.Errorf("%s attacks or hugs themselves", e.User.Display)
 			}
 		}
 		for _, p := range e.Parts {
@@ -124,7 +124,7 @@ func TestDemoDoesABitOfEverything(t *testing.T) {
 			t.Errorf("no %s", k)
 		}
 	}
-	for _, c := range []string{"!jump", "!color", "!avatar", "!avatars", "!attack"} {
+	for _, c := range []string{"!jump", "!color", "!avatar", "!avatars", "!attack", "!dance", "!hug", "!sit"} {
 		if commands[c] == 0 {
 			t.Errorf("nobody used %s", c)
 		}

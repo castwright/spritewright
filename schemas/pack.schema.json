@@ -38,7 +38,7 @@
       }
     },
     "animations": {
-      "description": "idle and walk are required. jump, fall and attack are optional: the overlay falls back to idle (fall tries jump first).",
+      "description": "idle and walk are required. jump, fall and attack are optional: the overlay falls back to idle (fall tries jump first). sit, stand, dance and hug are optional too: without them the overlay draws those moves from idle and walk.",
       "type": "object",
       "required": ["idle", "walk"],
       "additionalProperties": { "$ref": "#/$defs/animation" },
@@ -47,7 +47,11 @@
         "walk": { "$ref": "#/$defs/animation" },
         "jump": { "$ref": "#/$defs/animation" },
         "fall": { "$ref": "#/$defs/animation" },
-        "attack": { "$ref": "#/$defs/animation" }
+        "attack": { "$ref": "#/$defs/animation" },
+        "sit": { "$ref": "#/$defs/animation" },
+        "stand": { "$ref": "#/$defs/animation" },
+        "dance": { "$ref": "#/$defs/animation" },
+        "hug": { "$ref": "#/$defs/animation" }
       }
     },
     "avatars": {

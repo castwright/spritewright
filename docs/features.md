@@ -27,6 +27,7 @@ The list is in the [README](../README.md#chat-commands). The rules around it:
 - **Command messages don't show in bubbles**, unless you turn that off.
 - **Moderators and the broadcaster skip cooldowns.**
 - **`!attack` and `!hug` find people by login or display name**, on your own platform, and only if they're on screen.
+- **They sit down by themselves too,** now and then, for 8 to 20 seconds. `!sit` is for staying down.
 - **`!sit` survives other people.** Get attacked or hugged and you sit back down after. Any command of your own stands you up.
 - **`!avatar` with a name it doesn't know** answers with the list, like `!avatars`.
 - **Each command can be turned off, renamed or limited** to subscribers, VIPs, mods or the broadcaster on the settings page.
