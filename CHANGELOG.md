@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/castwright/spritewright/compare/v0.11.0...v0.12.0) (2026-12-24)
+
+
+### Features
+
+* **commands:** !dance, !hug and !sit ([#61](https://github.com/castwright/spritewright/issues/61)) ([34a5b8d](https://github.com/castwright/spritewright/commit/34a5b8d5f660f2f7445a2097dc1145ab6eff7ae8))
+
 ## [0.11.0](https://github.com/castwright/spritewright/compare/v0.10.0...v0.11.0) (2026-12-24)
 
 
