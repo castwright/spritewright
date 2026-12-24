@@ -56,7 +56,7 @@ chat twitch:somebody (Somebody): 1 parts
 
 Chat from before spritewright connected doesn't count. Someone has to say something new.
 
-**Chat works but follows, subs and raids don't?** Without Castwright, they need Chatwright 2.2 or later; an older one only sends chat. Follows also need Twitch events turned on in Chatwright's panel. Channel points need Castwright.
+**Chat works but follows, subs and raids don't?** Without Castwright, they need Chatwright 2.2 or later; an older one only sends chat. Follows and channel points also need Twitch events turned on in Chatwright's panel, and channel points need a Chatwright newer than 2.2.0 — older ones don't say which reward it was.
 
 ## Black or white background in OBS
 

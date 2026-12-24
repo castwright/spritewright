@@ -24,7 +24,7 @@ You need [Chatwright](https://github.com/castwright/chatwright) (duplexchat befo
 
 For emote effects, add a second **Browser** source: URL `http://127.0.0.1:3232/emotes`, your canvas width and height, at the top of the scene. The buttons under *Try the emote effects* on the settings page set them off.
 
-Subs, gifts, cheers and raids work standalone too, with Chatwright 2.2 or later. Follows need Chatwright's [Twitch events](https://github.com/castwright/chatwright/blob/main/docs/TWITCH-EVENTS.md) turned on, and channel points need Castwright.
+Subs, gifts, cheers and raids work standalone too, with Chatwright 2.2 or later. Follows and channel points need Chatwright's [Twitch events](https://github.com/castwright/chatwright/blob/main/docs/TWITCH-EVENTS.md) turned on, and channel points need a Chatwright newer than 2.2.0.
 
 ## With Castwright
 
