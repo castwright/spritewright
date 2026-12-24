@@ -126,3 +126,56 @@ func TestRunExitsOnPluginShutdown(t *testing.T) {
 		}
 	}
 }
+
+// TestHelloAddress is what Castwright is told: the public address when there
+// is one, and never the 0.0.0.0 it listens on.
+func TestHelloAddress(t *testing.T) {
+	for name, c := range map[string]struct{ args, want []string }{
+		"public":          {[]string{"-addr", "127.0.0.1:0", "-public-url", "https://avatars.example.com/"}, []string{"https://avatars.example.com", "overlay at https://avatars.example.com/", "settings at http://127.0.0.1:"}},
+		"every interface": {[]string{"-addr", "0.0.0.0:0"}, []string{"http://127.0.0.1:", "overlay at http://127.0.0.1:"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			told := make(chan string, 1)
+			engine := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				c, err := websocket.Accept(w, r, nil)
+				if err != nil {
+					return
+				}
+				defer c.CloseNow()
+				_, b, err := c.Read(r.Context())
+				var hello struct {
+					Params struct {
+						BaseURL string `json:"base_url"`
+					} `json:"params"`
+				}
+				if err != nil || json.Unmarshal(b, &hello) != nil {
+					return
+				}
+				select {
+				case told <- hello.Params.BaseURL:
+				default:
+				}
+				_ = c.Write(r.Context(), websocket.MessageText, []byte(`{"id":1,"result":{"api":"1"}}`))
+				_ = c.Write(r.Context(), websocket.MessageText, []byte(`{"event":"plugin.shutdown","data":{}}`))
+				_, _, _ = c.Read(r.Context())
+			}))
+			defer engine.Close()
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			dir := t.TempDir()
+			var out bytes.Buffer
+			args := append(c.args, "-castwright", engine.URL, "-castwright-token-file", tokenFile(t, "tok"), "-config", filepath.Join(dir, "config.json"), "-db", filepath.Join(dir, "x.db"))
+			if err := run(ctx, args, &out, io.Discard); err != nil {
+				t.Fatal(err)
+			}
+			if got := <-told; !strings.HasPrefix(got, c.want[0]) {
+				t.Errorf("base_url = %q, want %s", got, c.want[0])
+			}
+			for _, w := range c.want[1:] {
+				if !strings.Contains(out.String(), w) {
+					t.Errorf("log lacks %q:\n%s", w, out.String())
+				}
+			}
+		})
+	}
+}

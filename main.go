@@ -56,6 +56,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet("spritewright", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	addr := flags.String("addr", defaultAddr, "address to serve the overlay on")
+	public := flags.String("public-url", "", "address other machines reach this on, like https://avatars.example.com; left out, it's the one it listens on")
 	packsDir := flags.String("packs", defaultPacksDir(), "folder of sprite packs, one per subfolder")
 	dbPath := flags.String("db", defaultDBPath(), "where viewers' avatar choices are saved")
 	configPath := flags.String("config", defaultConfigPath(), "settings file; the settings page edits it")
@@ -73,6 +74,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if *showVersion {
 		fmt.Fprintf(stdout, "spritewright %s\n", version)
 		return nil
+	}
+	publicURL, err := parsePublicURL(*public)
+	if err != nil {
+		return err
 	}
 	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "spritewright: "+format+"\n", a...) }
 	set := map[string]bool{}
@@ -160,7 +165,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	baseURL := "http://" + ln.Addr().String()
+	localURL := localAddress(ln.Addr())
+	baseURL := cmp.Or(publicURL, localURL)
 	// newSource is pickSource, with the emote effects on offer when it's
 	// Castwright, and the commands and avatars to use when it's a demo.
 	newSource := func(f sourceFlags, getenv func(string) string) (source.Source, error) {
@@ -180,7 +186,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if err != nil && sourceNote == "" {
 		// config.json's source, not a flag's: stay up, or the settings page
 		// that could fix it is out of reach.
-		logf("%v; fix it at %s/settings. Reading Chatwright until then", err, baseURL)
+		logf("%v; fix it at %s/settings. Reading Chatwright until then", err, localURL)
 		conf.Source = settings.Source{Chatwright: cmp.Or(conf.Source.Chatwright, source.DefaultChatwrightURL)}
 		src, err = newSource(configSource(conf.Source), getenv)
 	}
@@ -190,7 +196,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	logf("overlay at %s/", baseURL)
 	logf("emote effects at %s/emotes", baseURL)
-	logf("settings at %s/settings", baseURL)
+	logf("settings at %s/settings", localURL) // they only change from this machine
 	logf("reading events from %s", src.Name())
 
 	ctx, cancel := context.WithCancel(ctx)
