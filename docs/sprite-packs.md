@@ -2,7 +2,12 @@
 
 A sprite pack is a folder: a `pack.json` manifest and one PNG sprite sheet per avatar. Spritewright ships with two built in (`default` and `questwright`) and loads more from a `packs/` folder next to the binary — one subfolder per pack, named with the pack's id (lowercase letters, digits and dashes).
 
-**To put your own avatars on stream, name the folder `default`.** It replaces the built-in pack, and that's the only one new viewers and `!avatar` draw from for now. Restart spritewright to load it.
+**To put your own avatars on stream,** restart spritewright so it loads the folder, then tick the pack under *Sprite packs* on the settings page. New viewers and `!avatar` draw from every pack that's ticked. Out of the box that's `default` alone; untick it to use only yours. A folder named `default` replaces the built-in pack, and `questwright` replaces the hero looks, which can't be ticked.
+
+- **Two packs, same avatar name:** `!avatar pack/name` picks one, like `!avatar my-pack/knight`. The name alone gets the one from `default`, or else from the first pack alphabetically.
+- **Turning a pack off** changes anyone on screen who's wearing it. Their saved pick stays in the database and comes back when the pack does.
+- **Turning a pack on** leaves everyone on screen as they are, unless they'd saved a pick from it. Viewers without a saved pick may get a different avatar next time they show up, because there are more to draw from.
+- **A pack that's ticked but not there** is skipped. With no usable pack left, everyone gets `default`.
 
 Check a pack before you share it:
 
@@ -80,6 +85,8 @@ Only `pack.json` and the sheets it names are served to the overlay; anything els
 ```bash
 ./spritewright pack import -frame 32x32 path/to/avatars packs/my-avatars
 ```
+
+4. Restart spritewright and tick the pack under *Sprite packs* on the settings page.
 
 The pack folder can't exist yet, unless it's empty. If something goes wrong, you don't get half a pack.
 

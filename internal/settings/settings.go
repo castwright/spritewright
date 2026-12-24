@@ -18,6 +18,8 @@ import (
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/emotes"
+	"github.com/castwright/spritewright/internal/pack"
+	"github.com/castwright/spritewright/internal/pack/heropack"
 	"github.com/castwright/spritewright/internal/questwright"
 	"github.com/castwright/spritewright/internal/source"
 )
@@ -66,6 +68,7 @@ func (s *Source) UnmarshalJSON(b []byte) error {
 // Avatars is how avatars behave.
 type Avatars struct {
 	Spawn         string            `json:"spawn"` // everyone or subscribers
+	Packs         []string          `json:"packs"` // ids of the sprite packs viewers can get; none means the default one
 	IdleMinutes   int               `json:"idle_minutes"`
 	MaxAvatars    int               `json:"max_avatars"`
 	Ignore        []string          `json:"ignore"`
@@ -124,7 +127,7 @@ func Defaults() Settings {
 	return Settings{
 		Source: Source{Chatwright: "http://127.0.0.1:3131/events"},
 		Avatars: Avatars{
-			Spawn: avatars.SpawnEveryone, IdleMinutes: 10, MaxAvatars: 50,
+			Spawn: avatars.SpawnEveryone, Packs: []string{pack.DefaultID}, IdleMinutes: 10, MaxAvatars: 50,
 			Ignore: slices.Clone(avatars.DefaultIgnore), WalkSpeed: 60, BubbleSeconds: 5,
 			RaidParty: 8, RaidMinutes: 2, EventEffects: effects, Redemptions: map[string]string{},
 		},
@@ -158,6 +161,8 @@ func (s Settings) Validate() []string {
 		bad("source: set Castwright or Chatwright")
 	}
 
+	// avatars.packs isn't checked: a pack folder that's gone, or a typo, mustn't
+	// cost someone the rest of their config.json. Unknown ones are skipped.
 	a := s.Avatars
 	if a.Spawn != avatars.SpawnEveryone && a.Spawn != avatars.SpawnSubscribers {
 		bad("avatars.spawn: %q; use everyone or subscribers", a.Spawn)
@@ -258,6 +263,10 @@ func (s Settings) AvatarConfig() avatars.Config {
 			effects[k] = v
 		}
 	}
+	raidParty := a.RaidParty
+	if raidParty == 0 {
+		raidParty = -1 // the engine takes 0 as not set
+	}
 	return avatars.Config{
 		Spawn:        a.Spawn,
 		IdleTimeout:  time.Duration(a.IdleMinutes) * time.Minute,
@@ -267,7 +276,7 @@ func (s Settings) AvatarConfig() avatars.Config {
 		BubbleTTL:    time.Duration(a.BubbleSeconds) * time.Second,
 		EventEffects: effects,
 		Redemptions:  a.Redemptions,
-		RaidParty:    max(a.RaidParty, 0),
+		RaidParty:    raidParty,
 		RaidStay:     time.Duration(a.RaidMinutes) * time.Minute,
 		Heroes:       s.Questwright.Heroes,
 		HeroLevels:   s.Questwright.Levels,
@@ -327,7 +336,12 @@ func Load(path string) (Settings, error) {
 func Decode(b []byte, s *Settings) error {
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
-	return dec.Decode(s)
+	if err := dec.Decode(s); err != nil {
+		return err
+	}
+	// The questwright pack only ever means a hero, so it can't be turned on.
+	s.Avatars.Packs = slices.DeleteFunc(s.Avatars.Packs, func(id string) bool { return id == heropack.ID })
+	return nil
 }
 
 // Save writes s to path atomically: a crash mid-write leaves the old file.

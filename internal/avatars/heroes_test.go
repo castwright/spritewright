@@ -193,3 +193,45 @@ func TestLevelUps(t *testing.T) {
 		t.Fatalf("turned off, but got %s", types(cmds))
 	}
 }
+
+func TestRelook(t *testing.T) {
+	e := newEngine(Config{Heroes: 5})
+	e.Handle(chat("twitch", "a", "A", "m1", "hi"), t0)
+	e.Handle(chat("twitch", "b", "B", "m2", "hi"), t0)
+	e.Handle(chat("twitch", "c", "C", "m3", "hi"), t0)
+	e.SetHeroes([]Hero{
+		{ID: "h1", Name: "One", Class: "bard", Chat: []source.ViewerID{"twitch:c"}},
+		{ID: "h2", Name: "Two", Class: "wizard"},
+	}, t0)
+	asked := map[source.ViewerID]Look{}
+	e.Relook(func(viewer source.ViewerID, now Look) Look {
+		asked[viewer] = now
+		if viewer == "twitch:b" {
+			return now
+		}
+		return Look{Pack: "zoo", Sprite: "cat", Color: "#123456"}
+	})
+
+	cmds := e.Tick(t0)
+	if len(cmds) != 1 || cmds[0].Type != wire.TypeUpdate || cmds[0].ID != "twitch:a" || cmds[0].Avatar.Pack != "zoo" || cmds[0].Avatar.Sprite != "cat" || cmds[0].Avatar.Color != nameColor("twitch:a", "") {
+		t.Fatalf("commands = %+v; want a's new look, and nothing else", cmds)
+	}
+	// c is asked about the look under their hero, and heroes aren't asked about.
+	if len(asked) != 3 || asked["twitch:c"].Pack != "default" {
+		t.Errorf("asked about %+v", asked)
+	}
+	if cmds := e.Tick(t0); len(cmds) != 0 {
+		t.Errorf("a second tick did it again: %+v", cmds)
+	}
+	// c's hero logs off: the new look is there.
+	for _, c := range e.SetHeroes(nil, t0) {
+		if c.ID == "twitch:c" && (c.Avatar == nil || c.Avatar.Pack != "zoo") {
+			t.Errorf("after the hero = %+v", c)
+		}
+	}
+	for _, a := range e.Snapshot(t0) {
+		if want := map[string]string{"twitch:a": "zoo", "twitch:b": "default", "twitch:c": "zoo"}[a.ID]; a.Pack != want {
+			t.Errorf("%s wears %s, want %s", a.ID, a.Pack, want)
+		}
+	}
+}

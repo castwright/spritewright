@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"hash/fnv"
 	"image"
 	"image/png"
 	"io"
@@ -12,10 +14,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
+	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/pack"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
 	"github.com/castwright/spritewright/internal/pack/heropack"
+	"github.com/castwright/spritewright/internal/settings"
 	"github.com/castwright/spritewright/internal/source"
 )
 
@@ -122,7 +127,8 @@ func TestHeroLooksAreBuiltInButNotOffered(t *testing.T) {
 	if got := heroes.Avatar("a-class-from-later").ID; got != "adventurer" {
 		t.Errorf("an unknown class looks like %s, want adventurer", got)
 	}
-	choices := packChoices(reg)()
+	on := newViewerPacks(reg, []string{pack.DefaultID, heropack.ID}, t.Logf)
+	choices := on.choices()
 	if len(choices) == 0 {
 		t.Fatal("!avatar offers nothing")
 	}
@@ -131,11 +137,120 @@ func TestHeroLooksAreBuiltInButNotOffered(t *testing.T) {
 			t.Errorf("!avatar offers %s from %s", c.Sprite, c.Pack)
 		}
 	}
-	choose := packChooser(reg)
 	for i := range 200 {
-		if look := choose(source.NewViewerID("twitch", fmt.Sprint(i))); look.Pack != pack.DefaultID {
+		if look := on.choose(source.NewViewerID("twitch", fmt.Sprint(i))); look.Pack != pack.DefaultID {
 			t.Fatalf("a new viewer got %+v", look)
 		}
+	}
+}
+
+// addPack adds a pack to reg that's the default one's art under other ids.
+func addPack(t *testing.T, reg *pack.Registry, id string, sprites ...string) {
+	t.Helper()
+	files, err := defaultpack.Generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m pack.Manifest
+	if err := json.Unmarshal(files[pack.ManifestName], &m); err != nil {
+		t.Fatal(err)
+	}
+	sheet := m.Avatars[0].Sheet
+	m.Name, m.Avatars = "Pack "+id, nil
+	for _, s := range sprites {
+		m.Avatars = append(m.Avatars, pack.Avatar{ID: s, Name: s, Sheet: sheet})
+	}
+	b, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep := reg.Add(id, fstest.MapFS{pack.ManifestName: {Data: b}, sheet: {Data: files[sheet]}}); !rep.OK() {
+		t.Fatalf("pack %s: %v", id, rep.Problems)
+	}
+}
+
+func packIDs(packs []*pack.Pack) string {
+	var ids []string
+	for _, p := range packs {
+		ids = append(ids, p.ID)
+	}
+	return strings.Join(ids, " ")
+}
+
+func TestViewerPacks(t *testing.T) {
+	reg, err := loadPacks(filepath.Join(t.TempDir(), "none"), t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	addPack(t, reg, "zoo", "cat", "dog")
+	addPack(t, reg, "arcade", "bot", "ship")
+	var logged []string
+	logf := func(f string, a ...any) { logged = append(logged, fmt.Sprintf(f, a...)) }
+	on := newViewerPacks(reg, []string{"default"}, logf)
+
+	if got := packIDs(on.offered()); got != "default arcade zoo" {
+		t.Errorf("offered = %s", got)
+	}
+	if l := on.list(); len(l) != 3 || l[2] != (settings.Pack{ID: "zoo", Name: "Pack zoo"}) {
+		t.Errorf("list = %+v", l)
+	}
+	for _, tc := range []struct{ ids, want string }{
+		{"default", "default"},
+		{"zoo default", "default zoo"}, // the settings' order doesn't matter
+		{"zoo zoo arcade", "arcade zoo"},
+		{"gone zoo", "zoo"},
+		{"gone", "default"},
+		{"questwright", "default"},
+		{"", "default"},
+	} {
+		on.use(strings.Fields(tc.ids))
+		if got := packIDs(on.packs()); got != tc.want {
+			t.Errorf("%q turns on %q, want %q", tc.ids, got, tc.want)
+		}
+	}
+
+	logged = nil
+	if !on.use([]string{"zoo", "gone"}) || on.use([]string{"zoo", "gone"}) {
+		t.Error("use should report a change once")
+	}
+	if len(logged) != 1 || !strings.Contains(logged[0], "gone") {
+		t.Errorf("log = %q; want one line about the missing pack", logged)
+	}
+}
+
+func TestChooseFromPacks(t *testing.T) {
+	reg, err := loadPacks(filepath.Join(t.TempDir(), "none"), t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	addPack(t, reg, "zoo", "cat", "dog")
+	on := newViewerPacks(reg, []string{"default"}, t.Logf)
+
+	// The default pack alone gives everyone what it always has: the FNV-1a
+	// hash of their id, over its avatars in order.
+	def := reg.Get("default").Manifest.Avatars
+	for i := range 50 {
+		id := source.NewViewerID("twitch", fmt.Sprint(i))
+		h := fnv.New32a()
+		_, _ = h.Write([]byte(id))
+		want := avatars.Look{Pack: "default", Sprite: def[h.Sum32()%uint32(len(def))].ID}
+		if got := on.choose(id); got != want {
+			t.Errorf("%s = %+v, want %+v", id, got, want)
+		}
+	}
+
+	on.use([]string{"zoo", "default"})
+	seen := map[string]int{}
+	for i := range 200 {
+		id := source.NewViewerID("twitch", fmt.Sprint(i))
+		look := on.choose(id)
+		seen[look.Pack]++
+		if !on.has(look) || on.choose(id) != look {
+			t.Fatalf("%s = %+v", id, look)
+		}
+	}
+	if seen["default"] == 0 || seen["zoo"] == 0 || len(seen) != 2 {
+		t.Errorf("avatars came from %v", seen)
 	}
 }
 

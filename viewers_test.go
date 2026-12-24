@@ -85,8 +85,9 @@ func TestSavedChooser(t *testing.T) {
 	must(s.SetLook("twitch:gone", "retired-pack", "knight", now))
 	must(s.SetColor("twitch:gone", "#5aa0ff", now))
 
+	on := newViewerPacks(reg, []string{"default"}, t.Logf)
 	fallback := func(source.ViewerID) avatars.Look { return avatars.Look{Pack: "default", Sprite: "slime"} }
-	choose := savedChooser(s, reg, fallback, func(string, ...any) {})
+	choose := savedChooser(s, on, fallback, func(string, ...any) {})
 
 	if l := choose("twitch:a"); l != (avatars.Look{Pack: "default", Sprite: "bot", Color: "#ffcc33"}) {
 		t.Errorf("saved viewer = %+v", l)
@@ -98,7 +99,60 @@ func TestSavedChooser(t *testing.T) {
 	if l := choose("twitch:gone"); l != (avatars.Look{Pack: "default", Sprite: "slime", Color: "#5aa0ff"}) {
 		t.Errorf("viewer with a missing pack = %+v", l)
 	}
-	if l := savedChooser(nil, reg, fallback, nil)("twitch:a"); l.Sprite != "slime" {
+	if l := savedChooser(nil, on, fallback, nil)("twitch:a"); l.Sprite != "slime" {
 		t.Errorf("no store = %+v", l)
+	}
+}
+
+func TestPackOffAndOnAgain(t *testing.T) {
+	reg, err := loadPacks(filepath.Join(t.TempDir(), "none"), t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	addPack(t, reg, "zoo", "cat", "dog")
+	addPack(t, reg, "arcade", "ship")
+	s, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	now := time.Date(2026, 12, 20, 21, 0, 0, 0, time.UTC)
+	if err := s.SetLook("twitch:a", "zoo", "cat", now); err != nil {
+		t.Fatal(err)
+	}
+	// An import can hold anything; a hero look still isn't a viewer's to have.
+	if err := s.SetLook("twitch:fake", "questwright", "wizard", now); err != nil {
+		t.Fatal(err)
+	}
+
+	on := newViewerPacks(reg, []string{"default", "zoo"}, t.Logf)
+	choose, again := savedChooser(s, on, on.choose, t.Logf), relook(s, on, t.Logf)
+	cat, dog := avatars.Look{Pack: "zoo", Sprite: "cat"}, avatars.Look{Pack: "zoo", Sprite: "dog"}
+	if l := choose("twitch:a"); l != cat {
+		t.Fatalf("saved pick = %+v", l)
+	}
+	if l := choose("twitch:fake"); l.Pack == "questwright" {
+		t.Errorf("a saved hero look showed: %+v", l)
+	}
+
+	on.use([]string{"default"})
+	for _, l := range []avatars.Look{choose("twitch:a"), again("twitch:a", cat), again("twitch:b", dog)} {
+		if l.Pack != "default" {
+			t.Errorf("with the pack off = %+v", l)
+		}
+	}
+	if v, _, _ := s.Get("twitch:a"); v.Pack != "zoo" || v.Sprite != "cat" {
+		t.Errorf("the saved pick is now %+v", v)
+	}
+
+	on.use([]string{"default", "zoo", "arcade"})
+	if l := again("twitch:a", avatars.Look{Pack: "default", Sprite: "bot"}); l != cat {
+		t.Errorf("back on = %+v, want the saved pick", l)
+	}
+	for _, sprite := range []string{"bot", "slime"} {
+		was := avatars.Look{Pack: "default", Sprite: sprite}
+		if l := again("twitch:b", was); l != was {
+			t.Errorf("turning packs on changed %+v to %+v", was, l)
+		}
 	}
 }
