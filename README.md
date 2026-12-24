@@ -52,6 +52,7 @@ Your first message can be a command — it spawns your avatar and runs. The rest
 ## Guides
 
 - [Setting up](docs/setup.md) — OBS, Castwright, Questwright, systemd, macOS, Windows, upgrading, every flag
+- [Containers](docs/containers.md) — Docker and Kubernetes
 - [Features](docs/features.md) — what everything does, in detail
 - [Settings](docs/settings.md) — every `config.json` key, and the browser source's URL options
 - [Sprite packs](docs/sprite-packs.md) — making your own avatars
