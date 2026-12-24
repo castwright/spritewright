@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.11.0](https://github.com/castwright/spritewright/compare/v0.10.0...v0.11.0) (2026-12-24)
+
+
+### Features
+
+* **demo:** add -demo with made-up chatters and a ?stats=1 frame-rate readout ([#59](https://github.com/castwright/spritewright/issues/59)) ([998e2c5](https://github.com/castwright/spritewright/commit/998e2c50eceb45411f622faf5b2a1f331ad2d49b))
+* **emotes:** play animated emotes ([#60](https://github.com/castwright/spritewright/issues/60)) ([4e93239](https://github.com/castwright/spritewright/commit/4e93239ec714be410ff619fdf5c297638763114a))
+* **packs:** import Stream Avatars sprite sheets with pack import ([#58](https://github.com/castwright/spritewright/issues/58)) ([1d21dac](https://github.com/castwright/spritewright/commit/1d21daca16e9d872f89de70b33300d8a804a9d2a))
+* **packs:** use more than one sprite pack ([#57](https://github.com/castwright/spritewright/issues/57)) ([9f89f35](https://github.com/castwright/spritewright/commit/9f89f35502854e382cd9d0172055b71dd9dd0bb4))
+
+
+### Bug Fixes
+
+* **avatars:** let a raid party of 0 mean just the raider ([#66](https://github.com/castwright/spritewright/issues/66)) ([be382cf](https://github.com/castwright/spritewright/commit/be382cfec7b83db7576c648c35163602bf61464a))
+* don't answer settings requests until startup is finished ([#76](https://github.com/castwright/spritewright/issues/76)) ([e48edb6](https://github.com/castwright/spritewright/commit/e48edb6349fd206c21d5ebe9dadb3476d107ec6e))
+* **packs:** make pack check refuse a folder name that won't load ([#68](https://github.com/castwright/spritewright/issues/68)) ([bcf91b5](https://github.com/castwright/spritewright/commit/bcf91b512f01a0c5468f525960879f65c45b2b89))
+* quit promptly when a browser leaves an unused connection open ([#78](https://github.com/castwright/spritewright/issues/78)) ([fd8d3a2](https://github.com/castwright/spritewright/commit/fd8d3a2ed14b0933dba6326717ddff7480cccbaa))
+* **settings:** say which chatters don't set off emote bursts ([#69](https://github.com/castwright/spritewright/issues/69)) ([314d216](https://github.com/castwright/spritewright/commit/314d2161a2ec18bd3078dce44465aee8bebb0401))
+
 ## [0.10.0](https://github.com/castwright/spritewright/compare/v0.9.0...v0.10.0) (2026-12-23)
 
 
