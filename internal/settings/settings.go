@@ -263,6 +263,10 @@ func (s Settings) AvatarConfig() avatars.Config {
 			effects[k] = v
 		}
 	}
+	raidParty := a.RaidParty
+	if raidParty == 0 {
+		raidParty = -1 // the engine takes 0 as not set
+	}
 	return avatars.Config{
 		Spawn:        a.Spawn,
 		IdleTimeout:  time.Duration(a.IdleMinutes) * time.Minute,
@@ -272,7 +276,7 @@ func (s Settings) AvatarConfig() avatars.Config {
 		BubbleTTL:    time.Duration(a.BubbleSeconds) * time.Second,
 		EventEffects: effects,
 		Redemptions:  a.Redemptions,
-		RaidParty:    max(a.RaidParty, 0),
+		RaidParty:    raidParty,
 		RaidStay:     time.Duration(a.RaidMinutes) * time.Minute,
 		Heroes:       s.Questwright.Heroes,
 		HeroLevels:   s.Questwright.Levels,
