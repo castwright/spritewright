@@ -6,23 +6,29 @@ import { EmoteView } from "./emoteView";
 import { readEmoteOptions } from "./options";
 import { connect, socketURL } from "./socket";
 import { stageOptions } from "./stage";
+import { statsBox } from "./statsBox";
 
 const app = new Application();
 // Emotes are pictures, not pixel art: let them move between pixels.
 await app.init({ ...stageOptions(window), roundPixels: false });
 document.body.appendChild(app.canvas);
 
-const { scale } = readEmoteOptions(location.search);
+const opts = readEmoteOptions(location.search);
 const view = new EmoteView(app);
-app.ticker.add(() => view.sync());
+const stats = opts.stats ? statsBox("emotes", () => view.drawn) : null;
+app.ticker.add(() => {
+  stats?.frame();
+  view.sync();
+});
 
 connect({
   url: socketURL(location, "/ws/emotes"),
   onCommand: (cmd) => {
-    if (cmd.type === "emotes") void view.play({ ...cmd.burst, size: cmd.burst.size * scale });
+    if (cmd.type === "emotes") void view.play({ ...cmd.burst, size: cmd.burst.size * opts.scale });
     if (cmd.type === "emotes_drop") view.drop(cmd.urls);
   },
 });
 
-// For checking an effect by hand: window.spritewright.
-Object.assign(window, { spritewright: { view, app } });
+// For CI and checking an effect by hand: window.spritewright. view.drawn is
+// how many emotes are on screen; stats is null without ?stats=1.
+Object.assign(window, { spritewright: { view, app, stats } });

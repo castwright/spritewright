@@ -4,6 +4,7 @@ import { readOptions } from "./options";
 import { Packs } from "./packs";
 import { connect, socketURL } from "./socket";
 import { stageOptions } from "./stage";
+import { statsBox } from "./statsBox";
 import { View } from "./view";
 
 const app = new Application();
@@ -15,12 +16,16 @@ const scene = newScene();
 const view = new View(app, new Packs("./packs"), opts);
 const loop = new FixedStep((dt) => step(scene, dt));
 
+const stats = opts.stats ? statsBox("avatars", () => view.count) : null;
+
 app.ticker.add((t) => {
+  stats?.frame();
   loop.advance(t.deltaMS);
   view.sync(scene);
 });
 
 connect({ url: socketURL(location), onCommand: (cmd) => apply(scene, cmd) });
 
-// For the bench and for checking a scene by hand: window.spritewright.
-Object.assign(window, { spritewright: { scene, view, app } });
+// For CI, the bench and checking a scene by hand: window.spritewright.
+// view.count is how many avatars are drawn; stats is null without ?stats=1.
+Object.assign(window, { spritewright: { scene, view, app, stats } });

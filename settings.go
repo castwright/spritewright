@@ -26,6 +26,10 @@ func defaultConfigPath() string {
 // Flags and a managed plugin's environment win, so it reports whether they
 // decided, and why, for the settings page.
 func sourceFromSettings(f sourceFlags, getenv func(string) string, s settings.Source, chatwrightFlagSet bool) (sourceFlags, string) {
+	if f.demo > 0 {
+		return f, fmt.Sprintf("A demo is running (-demo %d): the chatters are made up, and Castwright, Chatwright and Questwright aren't being read. "+
+			"The source, who gets an avatar, how long they stay and how many fit apply once you restart without it.", f.demo)
+	}
 	if getenv("CASTWRIGHT_API") != "" {
 		return f, "Castwright started spritewright as a plugin, so it's the source."
 	}

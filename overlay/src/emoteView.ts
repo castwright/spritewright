@@ -15,6 +15,8 @@ export class EmoteView {
   private readonly sprites: Sprite[] = [];
   private readonly layer = new Container();
   private readonly shapes: Texture[];
+  /** How many emotes the last frame drew. */
+  drawn = 0;
 
   constructor(
     private readonly app: Application,
@@ -67,6 +69,7 @@ export class EmoteView {
       // By the longer side, so wide emotes keep their shape.
       s.scale.set((p.size * k) / Math.max(tex.width, tex.height, 1));
     }
+    this.drawn = used;
     for (const s of this.sprites.slice(used)) {
       s.visible = false;
       s.texture = Texture.EMPTY; // or a spare sprite keeps an old emote in memory
