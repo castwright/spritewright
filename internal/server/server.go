@@ -24,14 +24,18 @@ func New(pages fs.FS, hub *Hub) http.Handler {
 	files := http.FileServerFS(pages)
 	_, err := fs.Stat(pages, "index.html")
 	built := err == nil
-	// /emotes has no trailing slash, so the page's relative URLs still work.
-	mux.HandleFunc("GET /emotes", func(w http.ResponseWriter, r *http.Request) {
-		if !built {
-			http.Error(w, notBuilt, http.StatusServiceUnavailable)
-			return
-		}
-		http.ServeFileFS(w, r, pages, "emotes.html")
-	})
+	// "/" is the avatars' page too; /overlay is the address people type into
+	// Castwright. Neither has a trailing slash, so the pages' relative URLs
+	// still work.
+	for path, page := range map[string]string{"/overlay": "index.html", "/emotes": "emotes.html"} {
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+			if !built {
+				http.Error(w, notBuilt, http.StatusServiceUnavailable)
+				return
+			}
+			http.ServeFileFS(w, r, pages, page)
+		})
+	}
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		if !built {
 			http.Error(w, notBuilt, http.StatusServiceUnavailable)
