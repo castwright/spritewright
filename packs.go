@@ -17,6 +17,7 @@ import (
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/pack"
+	"github.com/castwright/spritewright/internal/pack/artpacks"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
 	"github.com/castwright/spritewright/internal/pack/heropack"
 	"github.com/castwright/spritewright/internal/pack/importsa"
@@ -145,7 +146,11 @@ func defaultPacksDir() string {
 // and skipped.
 func loadPacks(dir string, logf func(string, ...any)) (*pack.Registry, error) {
 	reg := pack.NewRegistry()
-	for id, files := range map[string]fs.FS{pack.DefaultID: defaultpack.Files(), heropack.ID: heropack.Files()} {
+	builtin := map[string]fs.FS{pack.DefaultID: defaultpack.Files(), heropack.ID: heropack.Files()}
+	for _, id := range artpacks.IDs {
+		builtin[id] = artpacks.Files(id)
+	}
+	for id, files := range builtin {
 		if rep := reg.Add(id, files); !rep.OK() {
 			return nil, fmt.Errorf("built-in pack %s: %v", id, rep.Problems) // a build that ships a broken pack is a bug
 		}

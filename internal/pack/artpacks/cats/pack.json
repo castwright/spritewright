@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../../schemas/pack.schema.json",
+  "anchor": {
+    "x": 15,
+    "y": 15
+  },
+  "animations": {
+    "attack": {
+      "fps": 8,
+      "frames": 4,
+      "loop": false,
+      "row": 3
+    },
+    "dance": {
+      "fps": 6,
+      "frames": 5,
+      "loop": true,
+      "row": 6
+    },
+    "hug": {
+      "fps": 10,
+      "frames": 13,
+      "loop": false,
+      "row": 7
+    },
+    "idle": {
+      "fps": 8,
+      "frames": 10,
+      "loop": true,
+      "row": 0
+    },
+    "jump": {
+      "fps": 14,
+      "frames": 8,
+      "loop": false,
+      "row": 2
+    },
+    "sit": {
+      "fps": 10,
+      "frames": 8,
+      "loop": false,
+      "row": 4
+    },
+    "stand": {
+      "fps": 12,
+      "frames": 8,
+      "loop": false,
+      "row": 5
+    },
+    "walk": {
+      "fps": 10,
+      "frames": 8,
+      "loop": true,
+      "row": 1
+    }
+  },
+  "author": "LuizMelo",
+  "avatars": [
+    {
+      "id": "ginger-cat",
+      "name": "Ginger cat",
+      "sheet": "ginger-cat.png"
+    },
+    {
+      "id": "black-cat",
+      "name": "Black cat",
+      "sheet": "black-cat.png"
+    },
+    {
+      "id": "siamese-cat",
+      "name": "Siamese cat",
+      "sheet": "siamese-cat.png"
+    },
+    {
+      "id": "sphynx-cat",
+      "name": "Sphynx cat",
+      "sheet": "sphynx-cat.png"
+    },
+    {
+      "id": "fluffy-cat",
+      "name": "Fluffy cat",
+      "sheet": "fluffy-cat.png"
+    },
+    {
+      "id": "tabby-cat",
+      "name": "Tabby cat",
+      "sheet": "tabby-cat.png"
+    }
+  ],
+  "format": 0,
+  "frame": {
+    "height": 16,
+    "width": 31
+  },
+  "homepage": "https://luizmelo.itch.io/pet-cat-pack",
+  "license": "CC0-1.0",
+  "name": "Pet cats"
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../schemas/pack.schema.json",
+  "anchor": {
+    "x": 38,
+    "y": 70
+  },
+  "animations": {
+    "attack": {
+      "fps": 12,
+      "frames": 7,
+      "loop": false,
+      "row": 4
+    },
+    "fall": {
+      "fps": 8,
+      "frames": 3,
+      "loop": true,
+      "row": 3
+    },
+    "idle": {
+      "fps": 10,
+      "frames": 11,
+      "loop": true,
+      "row": 0
+    },
+    "jump": {
+      "fps": 8,
+      "frames": 3,
+      "loop": false,
+      "row": 2
+    },
+    "walk": {
+      "fps": 10,
+      "frames": 8,
+      "loop": true,
+      "row": 1
+    }
+  },
+  "author": "LuizMelo",
+  "avatars": [
+    {
+      "id": "knight",
+      "name": "Hero knight",
+      "sheet": "knight.png"
+    }
+  ],
+  "format": 0,
+  "frame": {
+    "height": 71,
+    "width": 72
+  },
+  "homepage": "https://luizmelo.itch.io/hero-knight",
+  "license": "CC0-1.0",
+  "name": "Hero knight"
+}

@@ -29,6 +29,7 @@ Real chat comes from [Chatwright](https://github.com/castwright/chatwright) runn
 - **[Chat commands](#chat-commands)** — eight of them, each one renamable, limitable to a role, or off.
 - **[Stream events](docs/features.md#stream-events)** — follows, subs, cheers, raids and channel points play out on the avatars.
 - **[Emote effects](docs/features.md#emote-effects)** — a second page that throws chat's emotes around the whole canvas: explode, fountain, rain, firework, spell.
+- **[Built-in packs](docs/sprite-packs.md#the-built-in-packs)** — cats, dogs, monsters, a knight, and a treasure chest with teeth. Tick the ones you want.
 - **[Your own art](docs/sprite-packs.md)** — a sprite pack is a `pack.json` and a PNG sheet per character. Stream Avatars sheets [can be converted](docs/sprite-packs.md#coming-from-stream-avatars).
 - **[Questwright heroes](docs/features.md#questwright-heroes)** — chatters who play [Questwright](https://github.com/castwright/questwright) look like their hero.
 - **[A settings page](docs/settings.md)** — changes apply the moment you save, no restart, and only this machine can make them.

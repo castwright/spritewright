@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../../schemas/pack.schema.json",
+  "anchor": {
+    "x": 29,
+    "y": 33
+  },
+  "animations": {
+    "attack": {
+      "fps": 8,
+      "frames": 3,
+      "loop": false,
+      "row": 3
+    },
+    "dance": {
+      "fps": 6,
+      "frames": 2,
+      "loop": true,
+      "row": 6
+    },
+    "hug": {
+      "fps": 10,
+      "frames": 10,
+      "loop": false,
+      "row": 7
+    },
+    "idle": {
+      "fps": 8,
+      "frames": 10,
+      "loop": true,
+      "row": 0
+    },
+    "jump": {
+      "fps": 14,
+      "frames": 8,
+      "loop": false,
+      "row": 2
+    },
+    "sit": {
+      "fps": 10,
+      "frames": 7,
+      "loop": false,
+      "row": 4
+    },
+    "stand": {
+      "fps": 12,
+      "frames": 7,
+      "loop": false,
+      "row": 5
+    },
+    "walk": {
+      "fps": 10,
+      "frames": 8,
+      "loop": true,
+      "row": 1
+    }
+  },
+  "author": "LuizMelo",
+  "avatars": [
+    {
+      "id": "golden-retriever",
+      "name": "Golden Retriever",
+      "sheet": "golden-retriever.png"
+    },
+    {
+      "id": "akita",
+      "name": "Akita",
+      "sheet": "akita.png"
+    },
+    {
+      "id": "great-dane",
+      "name": "Great Dane",
+      "sheet": "great-dane.png"
+    },
+    {
+      "id": "schnauzer",
+      "name": "Schnauzer",
+      "sheet": "schnauzer.png"
+    },
+    {
+      "id": "saint-bernard",
+      "name": "Saint Bernard",
+      "sheet": "saint-bernard.png"
+    },
+    {
+      "id": "siberian-husky",
+      "name": "Siberian Husky",
+      "sheet": "siberian-husky.png"
+    }
+  ],
+  "format": 0,
+  "frame": {
+    "height": 34,
+    "width": 62
+  },
+  "homepage": "https://luizmelo.itch.io/pet-dogs-pack",
+  "license": "CC0-1.0",
+  "name": "Pet dogs"
+}
