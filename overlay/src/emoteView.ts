@@ -3,25 +3,39 @@
 import { Container, Graphics, Sprite, Texture, type Application } from "pixi.js";
 import { STAGE_WIDTH, launch, pose, prune, type Flyer } from "./emoteModel";
 import { EmoteImages } from "./emoteImages";
+import type { EmoteMotions, Motion } from "./emoteMotion";
 import { emoteTexture } from "./emoteTexture";
 import type { EmoteBurst } from "./wire";
 
 /** How long an effect waits for its images before starting without them. */
 const LOAD_WAIT = 800;
 
+/** An emote as it's thrown: its first frame, and the rest once they're decoded. */
+interface Picture {
+  still: Texture;
+  motion?: Motion<Texture>;
+}
+
+interface Playing {
+  images: EmoteImages<Picture>;
+  motions: Motion<Texture>[]; // held until the effect's over
+  until: number;
+}
+
 export class EmoteView {
   private flyers: Flyer[] = [];
-  private readonly playing = new Map<EmoteBurst, { images: EmoteImages<Texture>; until: number }>();
+  private readonly playing = new Map<EmoteBurst, Playing>();
   private readonly sprites: Sprite[] = [];
   private readonly layer = new Container();
-  private readonly shapes: Texture[];
+  private readonly shapes: Picture[];
 
   constructor(
     private readonly app: Application,
+    private readonly motions: EmoteMotions<Texture> | null, // null: first frames only
     private readonly now: () => number = () => performance.now(),
   ) {
     app.stage.addChild(this.layer);
-    this.shapes = drawShapes(app);
+    this.shapes = drawShapes(app).map((still) => ({ still }));
   }
 
   private get scale(): number {
@@ -30,21 +44,30 @@ export class EmoteView {
 
   /** play starts a burst once its emotes have loaded, or without the slow ones. */
   async play(burst: EmoteBurst): Promise<void> {
-    const images = new EmoteImages<Texture>();
-    const playing = { images, until: Infinity };
+    const playing: Playing = { images: new EmoteImages(), motions: [], until: Infinity };
     this.playing.set(burst, playing);
-    const loads = (burst.urls ?? []).map((u) => emoteTexture(u).then((t) => t && images.add(u, t)));
+    const loads = (burst.urls ?? []).map((u) => emoteTexture(u).then((t) => t && this.add(burst, playing, u, t)));
     await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, LOAD_WAIT))]);
     const now = this.now();
     this.flyers = prune(this.flyers, now);
     launch(this.flyers, burst, now, this.app.screen.height / this.scale);
     playing.until = this.flyers.reduce((end, f) => (f.burst === burst ? Math.max(end, f.born + f.life) : end), now);
-    for (const [b, p] of this.playing) if (p.until < now) this.playing.delete(b);
+    this.sync(); // clears out what's over, even if the page is hidden and nothing's drawing
+  }
+
+  private add(burst: EmoteBurst, playing: Playing, url: string, still: Texture): void {
+    const picture: Picture = { still };
+    if (!playing.images.add(url, picture) || !this.motions) return;
+    if (this.playing.get(burst) !== playing) return; // over before this one loaded
+    picture.motion = this.motions.hold(url, { width: still.width, height: still.height });
+    playing.motions.push(picture.motion);
   }
 
   /** drop takes images out of whatever's playing; with no list, everything. */
   drop(urls?: string[]): void {
     for (const { images } of this.playing.values()) images.drop(urls);
+    this.sync(); // takes them off the sprites, so their frames can go
+    this.motions?.drop(urls);
   }
 
   sync(): void {
@@ -55,8 +78,9 @@ export class EmoteView {
     for (const f of this.flyers) {
       const p = pose(f, now);
       if (!p) continue;
-      const tex = this.playing.get(f.burst)?.images.pick(f.image, this.shapes);
-      if (!tex) continue;
+      const picture = this.playing.get(f.burst)?.images.pick(f.image, this.shapes);
+      if (!picture) continue;
+      const tex = picture.motion?.frame(now) ?? picture.still;
       const s = this.sprites[used] ?? this.addSprite();
       used++;
       if (s.texture !== tex) s.texture = tex;
@@ -70,6 +94,12 @@ export class EmoteView {
     for (const s of this.sprites.slice(used)) {
       s.visible = false;
       s.texture = Texture.EMPTY; // or a spare sprite keeps an old emote in memory
+    }
+    // Last, when no sprite has their frames any more.
+    for (const [b, p] of this.playing) {
+      if (p.until >= now) continue;
+      this.playing.delete(b);
+      for (const m of p.motions) this.motions?.release(m);
     }
   }
 

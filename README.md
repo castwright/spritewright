@@ -60,11 +60,11 @@ A second page, `http://127.0.0.1:3232/emotes`, throws emotes around the whole ca
 - **firework** — shells that climb, then burst
 - **spell** — a word or two (up to 16 characters) written in emotes
 
-Bigger moments get more emotes, larger ones and more time — 5 gifts clearly beat 1, and it tops out before 5000 bits bury the stream. The emotes are the ones chat has used lately; until there are any, it throws plain shapes. When a moderator deletes a message or bans someone, their emotes leave the screen and the pool too, unless someone else has used the same ones. Animated emotes show their first frame.
+Bigger moments get more emotes, larger ones and more time — 5 gifts clearly beat 1, and it tops out before 5000 bits bury the stream. The emotes are the ones chat has used lately; until there are any, it throws plain shapes. When a moderator deletes a message or bans someone, their emotes leave the screen and the pool too, unless someone else has used the same ones. Animated emotes play — GIF, WebP and AVIF — once their frames are decoded. Ones the browser can't decode, or that are too big to keep in memory, show their first frame.
 
 Under Castwright, its event rules and Stream Deck keys set them off: a sub explodes, a raid rains, a key spells GG. The rules are in [docs/setup.md](docs/setup.md#emote-effects-from-castwright). Chat can too: turn on *Emotes in chat set off a small burst* on the settings page, and a message with emotes throws a handful of them, at most once every 10 seconds (you pick). It's off out of the box. The buttons at the bottom of that page fire any preset by hand, with or without Castwright. Either way the page has to be open somewhere — with nowhere to draw, whoever asked gets told so.
 
-`?scale=1.5` makes every emote half as big again (0.25–4). Don't add the source and nothing loads — it's a separate page with its own socket.
+`?scale=1.5` makes every emote half as big again (0.25–4), and `?animate=0` keeps animated ones on their first frame, for slower machines. Don't add the source and nothing loads — it's a separate page with its own socket.
 
 ## Chat commands
 
