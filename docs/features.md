@@ -35,13 +35,13 @@ If an upgrade adds a command whose word you already gave to another one, yours k
 
 ## Stream events
 
-Under Castwright, stream events land on the avatars too:
+Stream events land on the avatars too:
 
 - **Follows, subs, resubs, gifts, memberships, cheers, Super Chats and donations** play an effect on that viewer's avatar — confetti, sparkles, coins or hearts — and bring it on screen if they haven't chatted yet. Anonymous gifts have nobody to celebrate, so they're skipped.
 - **A raid** walks the raider in from the left with up to 8 of their viewers behind them. The party has no name tags and leaves after two minutes; the raider stays like anyone who chatted. Set the party to 0 and the raider comes alone.
-- **Channel-point redemptions** do whatever their reward title is mapped to: `jump`, `attack`, `dance`, `sit`, or an effect by name. Nothing is mapped out of the box; the settings page is where you do it.
+- **Channel-point redemptions** do whatever their reward title is mapped to: `jump`, `attack`, `dance`, `sit`, or an effect by name. Nothing is mapped out of the box; the settings page is where you do it. These need Castwright: Chatwright doesn't say which reward it was.
 
-Effects are data, not code: each is a particle burst (how many, colours, shape, size, speed, gravity, lifetime) the server sends with the event, so new ones and changes don't need a new overlay. Standalone with Chatwright there are no stream events — Chatwright's feed carries chat only.
+Effects are data, not code: each is a particle burst (how many, colours, shape, size, speed, gravity, lifetime) the server sends with the event, so new ones and changes don't need a new overlay. They come from Castwright, or from Chatwright 2.2 or later when you run without it. An older Chatwright sends chat only.
 
 ## Emote effects
 

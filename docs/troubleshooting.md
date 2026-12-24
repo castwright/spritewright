@@ -56,7 +56,7 @@ chat twitch:somebody (Somebody): 1 parts
 
 Chat from before spritewright connected doesn't count. Someone has to say something new.
 
-**Chat works but follows, subs and raids don't?** Those need Castwright. Chatwright's feed only carries chat.
+**Chat works but follows, subs and raids don't?** Without Castwright, they need Chatwright 2.2 or later; an older one only sends chat. Follows also need Twitch events turned on in Chatwright's panel. Channel points need Castwright.
 
 ## Black or white background in OBS
 

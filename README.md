@@ -27,7 +27,7 @@ Real chat comes from [Chatwright](https://github.com/castwright/chatwright) runn
 
 - **Avatars** — they wander, talk in bubbles, and leave after a while of quiet. Each viewer's `!avatar` and `!color` are saved for next stream.
 - **[Chat commands](#chat-commands)** — eight of them, each one renamable, limitable to a role, or off.
-- **[Stream events](docs/features.md#stream-events)** — follows, subs, cheers, raids and channel points play out on the avatars. These need Castwright.
+- **[Stream events](docs/features.md#stream-events)** — follows, subs, cheers, raids and channel points play out on the avatars.
 - **[Emote effects](docs/features.md#emote-effects)** — a second page that throws chat's emotes around the whole canvas: explode, fountain, rain, firework, spell.
 - **[Your own art](docs/sprite-packs.md)** — a sprite pack is a `pack.json` and a PNG sheet per character. Stream Avatars sheets [can be converted](docs/sprite-packs.md#coming-from-stream-avatars).
 - **[Questwright heroes](docs/features.md#questwright-heroes)** — chatters who play [Questwright](https://github.com/castwright/questwright) look like their hero.

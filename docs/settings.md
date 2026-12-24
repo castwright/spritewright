@@ -59,7 +59,7 @@ The effects are `sparkle`, `confetti`, `hearts` and `coins`; `""` is none. Event
 | `charity` | `hearts` |
 | `hero_level_up` | `sparkle` |
 
-`hero_level_up` comes from Questwright; the rest need Castwright. Raids and redemptions aren't here because they have settings of their own.
+`hero_level_up` comes from Questwright; the rest come from Castwright, or Chatwright 2.2 or later. Raids and redemptions aren't here because they have settings of their own.
 
 ### Commands
 
