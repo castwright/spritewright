@@ -37,7 +37,12 @@ class AvatarView extends Container {
   /** height of the art above the ground, in screen pixels */
   head(): number {
     if (!this.sheet) return 24 * this.opts.scale;
-    return this.sheet.height * this.opts.scale * this.tall;
+    return this.sheet.height * this.scaled() * this.tall;
+  }
+
+  /** scaled is how many screen pixels one of this avatar's art pixels takes. */
+  private scaled(): number {
+    return this.opts.scale * (this.sheet?.scale ?? 1);
   }
 
   update(model: AvatarModel, packs: Packs, sceneTime: number) {
@@ -76,9 +81,9 @@ class AvatarView extends Container {
       }
       const m = motion(model.state, sceneTime, has(model.state));
       const facing = model.facing * m.flip;
-      this.lift = Math.round(m.lift * this.opts.scale);
+      this.lift = Math.round(m.lift * this.scaled());
       this.tall = m.tall;
-      this.sprite.scale.set(facing * this.opts.scale * m.wide, this.opts.scale * m.tall);
+      this.sprite.scale.set(facing * this.scaled() * m.wide, this.scaled() * m.tall);
       this.sprite.rotation = m.lean * facing;
       this.sprite.y = -this.lift;
     }

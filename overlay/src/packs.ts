@@ -15,7 +15,7 @@ export interface Manifest {
   frame: { width: number; height: number };
   anchor: { x: number; y: number };
   animations: Record<string, AnimationSpec>;
-  avatars: { id: string; name: string; sheet: string }[];
+  avatars: { id: string; name: string; sheet: string; scale?: number }[];
 }
 
 export interface Rect {
@@ -41,6 +41,8 @@ export interface Sheet {
   frames: Record<string, Texture[]>;
   /** art pixels from the anchor up to the top of the idle pose */
   height: number;
+  /** how big it's drawn, times everyone else */
+  scale: number;
 }
 
 /**
@@ -130,7 +132,7 @@ export class Packs {
         frames[name] = list.map((r) => new Texture({ source: tex.source, frame: new Rectangle(r.x, r.y, r.width, r.height) }));
       }
       const height = artHeight(tex.source.resource as CanvasImageSource, tex.source.width, tex.source.height, m, rects.idle?.[0]);
-      return { manifest: m, frames, height };
+      return { manifest: m, frames, height, scale: avatar.scale ?? 1 };
     } catch {
       return null;
     }

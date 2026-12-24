@@ -66,12 +66,14 @@ Each has a `row`, a number of `frames`, a speed in `fps` and whether it `loop`s.
   },
   "avatars": [
     { "id": "knight", "name": "Knight", "sheet": "knight.png" },
-    { "id": "wizard", "name": "Wizard", "sheet": "wizard.png" }
+    { "id": "wizard", "name": "Wizard", "sheet": "wizard.png" },
+    { "id": "giant", "name": "Giant", "sheet": "giant.png", "scale": 2, "speed": 0.5 }
   ]
 }
 ```
 
 - `format` is `0`. A later format gets a new number, and a spritewright that doesn't know it says so instead of guessing.
+- `scale` and `speed` are optional, per avatar: how big it's drawn and how fast it walks, times everyone else. Both are 0.25 to 4, and 1 when you leave them out. Whole-number scales keep pixels even; others can look a little ragged.
 - `license` is an SPDX id. The built-in pack is `CC0-1.0`; anything you're allowed to share works for your own.
 - Unknown keys are errors, so a typo doesn't quietly do nothing. [`schemas/pack.schema.json`](https://github.com/castwright/spritewright/blob/main/schemas/pack.schema.json) is the same rules as a JSON Schema, for editors.
 - Limits: frames up to 512×512, 64 frames per animation, 60 fps, 200 avatars, 4 MiB per sheet.
@@ -109,7 +111,8 @@ The pack folder can't exist yet, unless it's empty. If something goes wrong, you
 - **Sit and stand are read as sitting down and getting up,** each played once. Stream Avatars' docs don't say. If yours is a sitting loop, set `"loop": true` on `sit` in `pack.json`.
 - **Short animations get filled out.** Every avatar in a pack shares one frame count per animation, so a shorter loop repeats and a shorter jump holds its last frame.
 - **Feet go on the bottom edge of the frame**, which is where Stream Avatars sheets usually have them. Move `anchor` if yours float.
-- **Gear, color palettes, scale, move speed and collision boxes don't come along.** Neither does a `.zip` export — import the PNGs.
+- **Scale and move speed don't come along,** because they're in that settings file too. Set `scale` and `speed` per avatar in `pack.json`. Both are times 1; Stream Avatars' normal move speed is 10, so its 5 is about `0.5` here.
+- **Gear, color palettes and collision boxes don't come along.** Neither does a `.zip` export — import the PNGs.
 
 `author` and `license` come out as `FILL ME IN` and `LicenseRef-FILL-ME-IN`. The pack loads like that, but fill them in before it goes anywhere: plenty of avatars aren't yours to share.
 

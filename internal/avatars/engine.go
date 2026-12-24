@@ -34,6 +34,8 @@ type Engine struct {
 	Heroes <-chan []Hero
 	// HeroLook is the look for a hero's class.
 	HeroLook func(class string) Look
+	// Speed, when set, is how fast a pack's avatar walks, times WalkSpeed.
+	Speed func(pack, sprite string) float64
 
 	cfg    Config
 	choose Chooser
@@ -448,7 +450,15 @@ func (e *Engine) walkFromTo(a *avatar, target float64, now time.Time) wire.Comma
 	if math.Abs(target-a.X) < 1 {
 		return e.idle(a, now)
 	}
-	return e.walkAt(a, target, e.cfg.WalkSpeed*(0.8+0.4*e.rng.Float64()), now)
+	return e.walkAt(a, target, e.pace(a)*(0.8+0.4*e.rng.Float64()), now)
+}
+
+// pace is how fast a walks, before the bit of chance.
+func (e *Engine) pace(a *avatar) float64 {
+	if e.Speed == nil {
+		return e.cfg.WalkSpeed
+	}
+	return e.cfg.WalkSpeed * e.Speed(a.Pack, a.Sprite)
 }
 
 func (e *Engine) walkAt(a *avatar, target, speed float64, now time.Time) wire.Command {

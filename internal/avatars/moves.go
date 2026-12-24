@@ -112,7 +112,7 @@ func (e *Engine) Hug(hugger source.ViewerID, target string, now time.Time) ([]wi
 		a.target, a.hugging = a.X, b
 		return append(out, e.embrace(a, now)...), true
 	}
-	speed := max(3*e.cfg.WalkSpeed, dist/hugWalk.Seconds())
+	speed := max(3*e.pace(a), dist/hugWalk.Seconds())
 	out = append(out, e.walkAt(a, x, speed, now))
 	a.hugging = b
 	return out, true

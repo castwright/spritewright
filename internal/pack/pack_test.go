@@ -110,6 +110,8 @@ func TestCheckBadPacks(t *testing.T) {
 		"not a png":       {func(f fstest.MapFS) { f["a.png"] = &fstest.MapFile{Data: []byte("GIF89a")} }, "isn't a PNG"},
 		"sheet too small": {func(f fstest.MapFS) { f["a.png"] = &fstest.MapFile{Data: sheetPNG(t, 2, 4, 16, 16)} }, "need at least 48x64"},
 		"empty frame":     {func(f fstest.MapFS) { f["a.png"] = &fstest.MapFile{Data: sheetPNG(t, 3, 4, 16, 16, "1,2")} }, "walk frame 3 (row 1, column 2) is empty"},
+		"zero scale":      {func(f fstest.MapFS) { replace(f, `"a.png"}`, `"a.png", "scale": 0}`) }, "avatar a: scale is 0; must be 0.25 to 4"},
+		"silly speed":     {func(f fstest.MapFS) { replace(f, `"a.png"}`, `"a.png", "speed": 4.5}`) }, "avatar a: speed is 4.5"},
 		"duplicate avatar": {func(f fstest.MapFS) {
 			replace(f, `"sheet": "a.png"}]`, `"sheet": "a.png"}, {"id": "a", "name": "A2", "sheet": "a.png"}]`)
 		}, "id used twice"},
@@ -133,6 +135,23 @@ func replace(f fstest.MapFS, old, repl string) {
 		panic("fixture lacks " + old)
 	}
 	f["pack.json"] = &fstest.MapFile{Data: []byte(strings.Replace(s, old, repl, 1))}
+}
+
+func TestSpeed(t *testing.T) {
+	f := goodPack(t)
+	replace(f, `"a.png"}]`, `"a.png", "scale": 0.25, "speed": 4}, {"id": "b", "name": "B", "sheet": "a.png"}]`)
+	r := pack.NewRegistry()
+	if rep := r.Add("mine", f); !rep.OK() {
+		t.Fatal(rep.Problems)
+	}
+	for _, tc := range []struct {
+		pack, sprite string
+		want         float64
+	}{{"mine", "a", 4}, {"mine", "b", 1}, {"gone", "a", 1}} {
+		if got := r.Speed(tc.pack, tc.sprite); got != tc.want {
+			t.Errorf("%s/%s: %v, want %v", tc.pack, tc.sprite, got, tc.want)
+		}
+	}
 }
 
 func TestCheckWarnsOnUnevenSheet(t *testing.T) {

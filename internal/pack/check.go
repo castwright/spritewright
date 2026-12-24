@@ -54,6 +54,10 @@ const (
 	MaxFPS        = 60
 	MaxAvatars    = 200
 	MaxSheetBytes = 4 << 20
+
+	// An avatar's scale and speed.
+	MinFactor = 0.25
+	MaxFactor = 4
 )
 
 // Check reads the pack in dir and reports everything wrong with it: the
@@ -118,9 +122,17 @@ func Check(dir fs.FS) Report {
 		if strings.TrimSpace(a.Name) == "" {
 			r.errorf("%s: name is empty", label)
 		}
+		checkFactor(&r, label, "scale", a.Scale)
+		checkFactor(&r, label, "speed", a.Speed)
 		checkSheet(&r, dir, label, a.Sheet, m, rows, cols)
 	}
 	return r
+}
+
+func checkFactor(r *Report, label, key string, f *float64) {
+	if f != nil && (*f < MinFactor || *f > MaxFactor) {
+		r.errorf("%s: %s is %v; must be %v to %v", label, key, *f, MinFactor, MaxFactor)
+	}
 }
 
 // checkAnimations checks the animation table and returns the rows and
