@@ -1,0 +1,10 @@
+.git
+.github
+.claude
+dist
+overlay/node_modules
+overlay/dist
+spritewright
+spritewright.db*
+config.json
+.env

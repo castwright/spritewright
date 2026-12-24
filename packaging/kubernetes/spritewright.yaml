@@ -1,0 +1,76 @@
+# Spritewright on Kubernetes. Read docs/containers.md first, then:
+#
+#   kubectl create namespace spritewright
+#   kubectl -n spritewright apply -f spritewright.yaml
+#
+# Change the -chatwright address, and pin the image to a version.
+#
+# The overlay has no login. Keep whatever you put in front of this Service on
+# your own network.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: spritewright
+  labels: { app.kubernetes.io/name: spritewright }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spritewright
+  labels: { app.kubernetes.io/name: spritewright }
+spec:
+  # One, always: the database is SQLite, and each copy would run its own show.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app.kubernetes.io/name: spritewright }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: spritewright }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: spritewright
+          image: ghcr.io/castwright/spritewright:latest
+          args: ["-chatwright", "http://192.168.1.20:3131/events"]
+          ports:
+            - { name: http, containerPort: 3232 }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: spritewright }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spritewright
+  labels: { app.kubernetes.io/name: spritewright }
+spec:
+  selector: { app.kubernetes.io/name: spritewright }
+  ports:
+    - { name: http, port: 80, targetPort: http }
