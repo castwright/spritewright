@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.15.0](https://github.com/castwright/spritewright/compare/v0.14.0...v0.15.0) (2026-12-24)
+
+
+### Features
+
+* **emotes:** let emotes land, bounce and pile up ([#100](https://github.com/castwright/spritewright/issues/100)) ([e459a9a](https://github.com/castwright/spritewright/commit/e459a9a4ee738035a0697641178bcb7c4e90d274))
+* **emotes:** use the channel's own emotes until chat has sent enough ([#99](https://github.com/castwright/spritewright/issues/99)) ([edfe6f4](https://github.com/castwright/spritewright/commit/edfe6f49c40117d02530fe12a0505dd73c947cf9))
+
+
+### Bug Fixes
+
+* **server:** serve the avatar page at /overlay, as the docs say ([27682a1](https://github.com/castwright/spritewright/commit/27682a1656c5486670a187fa7f862d7757733f96))
+
 ## [0.14.0](https://github.com/castwright/spritewright/compare/v0.13.0...v0.14.0) (2026-12-24)
 
 
