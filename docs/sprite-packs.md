@@ -69,6 +69,40 @@ Each has a `row`, a number of `frames`, a speed in `fps` and whether it `loop`s.
 
 Only `pack.json` and the sheets it names are served to the overlay; anything else in the folder stays put.
 
+## Coming from Stream Avatars
+
+`pack import` turns your Stream Avatars sprite sheets into a pack. It reads files you already have — nothing's downloaded, and the source folder is never written to.
+
+1. In Stream Avatars, click the folder icon on the top bar. The `avatars` folder in there has one PNG per avatar.
+2. Look up the avatar's **Width : Height** under Avatars & Gears.
+3. Run it with that size and a new folder for the pack:
+
+```bash
+./spritewright pack import -frame 32x32 path/to/avatars packs/my-avatars
+```
+
+The pack folder can't exist yet, unless it's empty. If something goes wrong, you don't get half a pack.
+
+**You give the frame size because spritewright can't read it.** Stream Avatars keeps it in its own settings file, along with speeds and custom animation names, and that file's format isn't public. A pack has one frame size, so if your avatars don't all match, copy the ones that do into their own folder and import each folder separately. A sheet that doesn't divide evenly into frames is skipped and listed. One that divides evenly at the wrong size isn't caught, so look at the result.
+
+| Stream Avatars row | Becomes |
+|---|---|
+| 1, idle | `idle` |
+| 2, run | `walk` |
+| 3, sit | — |
+| 4, stand | — |
+| 5, jump | `jump` |
+| 6 and up, custom | `attack` with `-attack 6`, `fall` with `-fall 7` (whichever rows yours are) |
+
+- **Everything plays at one speed**, 9 fps unless you pass `-fps`. Tune each animation in `pack.json` after.
+- **Short animations get filled out.** Every avatar in a pack shares one frame count per animation, so a shorter loop repeats and a shorter jump holds its last frame.
+- **Feet go on the bottom edge of the frame**, which is where Stream Avatars sheets usually have them. Move `anchor` if yours float.
+- **Gear, color palettes, scale, move speed and collision boxes don't come along.** Neither does a `.zip` export — import the PNGs.
+
+`author` and `license` come out as `FILL ME IN` and `LicenseRef-FILL-ME-IN`. The pack loads like that, but fill them in before it goes anywhere: plenty of avatars aren't yours to share.
+
+The row layout is from [Stream Avatars' own docs](https://docs.streamavatars.com/stream-avatars/content-creating/creating-avatars). It's tested with made-up sheets in that layout, not with real avatars yet, so if one of yours comes out wrong, open an issue with its sheet size and frame size.
+
 ## The built-in packs
 
 `internal/pack/defaultpack` draws the built-in characters in code, so they're CC0 by construction and anyone can change them: edit `draw.go`, run `go generate ./internal/pack/defaultpack`, and commit the PNGs with it. A test fails if they drift apart. They're placeholders until someone who draws makes a better set — see [#14](https://github.com/castwright/spritewright/issues/14).

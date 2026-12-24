@@ -119,4 +119,4 @@ Castwright wins when both are around: under Castwright, Chatwright is the chat c
 A viewer is `platform + user id`, never a display name. `-v` logs every event as it arrives.
 ## Sprite packs
 
-Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. To use your own, put it in `packs/default` next to the binary (`-packs` moves the `packs/` folder) and it replaces the built-in one. Check it first with `./spritewright pack check <folder>`. The format is in [docs/sprite-packs.md](docs/sprite-packs.md).
+Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. To use your own, put it in `packs/default` next to the binary (`-packs` moves the `packs/` folder) and it replaces the built-in one. Check it first with `./spritewright pack check <folder>`. Coming from Stream Avatars? `./spritewright pack import` [converts your sprite sheets](docs/sprite-packs.md#coming-from-stream-avatars). The format is in [docs/sprite-packs.md](docs/sprite-packs.md).
