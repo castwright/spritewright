@@ -17,4 +17,7 @@ describe("readEmoteOptions", () => {
   it("reads a fractional scale, within limits", () => {
     expect(["", "?scale=1.5", "?scale=99", "?scale=0.01", "?scale=big"].map((q) => readEmoteOptions(q).scale)).toEqual([1, 1.5, 4, 0.25, 1]);
   });
+  it("animates unless told not to", () => {
+    expect(["", "?animate=1", "?animate=0", "?animate=off"].map((q) => readEmoteOptions(q).animate)).toEqual([true, true, false, false]);
+  });
 });
