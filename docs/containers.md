@@ -25,7 +25,7 @@ Point OBS's browser source at port 3232 on that machine. To see it move before c
 
 ## Kubernetes
 
-[`packaging/kubernetes/spritewright.yaml`](../packaging/kubernetes/spritewright.yaml) is a volume, a deployment and a service. Change the `-chatwright` address and pin the image, then:
+[`packaging/kubernetes/spritewright.yaml`](https://github.com/castwright/spritewright/blob/main/packaging/kubernetes/spritewright.yaml) is a volume, a deployment and a service. Change the `-chatwright` address and pin the image, then:
 
 ```bash
 kubectl create namespace spritewright
