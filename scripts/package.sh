@@ -40,8 +40,9 @@ grep -qx "version = \"${ver}\"" "$out/castwright-plugin.toml"
 cp -R castwright/schemas "$out/" # its actions' params schemas
 
 cp LICENSE NOTICE README.md "$out/"
-mkdir -p "$out/docs"
-cp docs/setup.md docs/sprite-packs.md "$out/docs/"
+mkdir -p "$out/docs/images"
+cp docs/*.md "$out/docs/"
+cp docs/images/*.png "$out/docs/images/"
 [[ "$goos" == linux ]] && cp packaging/linux/spritewright.service "$out/"
 
 cd dist
