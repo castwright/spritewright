@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.13.0](https://github.com/castwright/spritewright/compare/v0.12.0...v0.13.0) (2026-12-24)
+
+
+### Features
+
+* container image and an example Kubernetes manifest ([#85](https://github.com/castwright/spritewright/issues/85)) ([68f7b11](https://github.com/castwright/spritewright/commit/68f7b1195588b5a29c7ececb55673981da109620))
+* **packs:** let packs draw sitting, standing, dancing and hugging, and have idle avatars sit down ([#72](https://github.com/castwright/spritewright/issues/72)) ([9c12a3d](https://github.com/castwright/spritewright/commit/9c12a3d8e6d5861fad82849e9dbb436f349f203e))
+* **source:** react to subs, cheers and raids from Chatwright without Castwright ([#83](https://github.com/castwright/spritewright/issues/83)) ([14dcbe3](https://github.com/castwright/spritewright/commit/14dcbe30f389b3c5b7eea5cbd9ff4760d62fa0b6))
+
 ## [0.12.0](https://github.com/castwright/spritewright/compare/v0.11.0...v0.12.0) (2026-12-24)
 
 
