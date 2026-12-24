@@ -187,7 +187,7 @@ function render(v: View) {
     "section",
     {},
     el("h2", {}, "Emote effects"),
-    el("p", { class: "hint" }, "Plays on the ", el("a", { href: "./emotes", target: "_blank" }, "/emotes"), " page. Chatters who never get an avatar don't set it off."),
+    el("p", { class: "hint" }, "Plays on the ", el("a", { href: "./emotes", target: "_blank" }, "/emotes"), " page. Chatters on the \"Never give these chatters an avatar\" list don't set it off."),
     el(
       "div",
       { class: "grid" },
