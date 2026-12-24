@@ -60,7 +60,15 @@ Bigger moments get more emotes, larger ones and more time — 5 gifts clearly be
 
 Animated emotes play — GIF, WebP and AVIF — once their frames are decoded. Ones the browser can't decode, or that are too big to keep in memory, show their first frame.
 
-What sets them off:
+### Where they land
+
+On the bottom edge of the canvas. Emotes bounce, settle and pile up on each other, then fade about five seconds later — one that's holding others up waits for them. Words from **spell** fall apart onto the same heap. Firework sparks mostly burn out in the air, and a third of them make it down.
+
+A pile stops at a quarter of the canvas and spills the rest off the bottom. A new effect that needs the room clears it. Emotes don't land on avatars: those are a separate page.
+
+Rather have the bottom of the screen to yourself? Untick *Emotes land on the bottom edge and pile up for a few seconds* on the settings page, and they fall past it.
+
+### What sets them off
 
 - **Castwright's event rules and Stream Deck keys** — a sub explodes, a raid rains, a key spells GG. The rules are in [setup.md](setup.md#emote-effects-from-castwright).
 - **Chat** — turn on *Emotes in chat set off a small burst* on the settings page, and a message with emotes throws a handful of them, at most once every 10 seconds (you pick). It's off out of the box.

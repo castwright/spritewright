@@ -42,6 +42,7 @@ export interface EmoteBurst {
   spread_ms: number; // how long they keep coming; for spell, how long the word stays
   shells?: number; // firework
   text?: string; // spell
+  land?: boolean; // land on the bottom edge and pile up, instead of falling off it
 }
 
 export type Command =
