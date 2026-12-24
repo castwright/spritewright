@@ -64,7 +64,7 @@ The overlay and `/emotes` are transparent, so a solid background comes from some
 
 - **It's not a browser source.** A window or display capture of a browser brings the browser's own background. Add a **Browser** source with the URL instead.
 - **Custom CSS.** If you've put a `background` in the browser source's *Custom CSS* box, take it out.
-- **Wrong page.** `/settings` has a background. The overlay is `/`, the effects are `/emotes`.
+- **Wrong page.** `/settings` has a background. The overlay is `/` (or `/overlay`), the effects are `/emotes`.
 
 In an ordinary browser tab the page looks white or black. That's the tab, not the overlay.
 

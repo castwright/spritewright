@@ -1,13 +1,19 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"unicode"
+
+	"github.com/castwright/spritewright/internal/server"
+	"github.com/castwright/spritewright/internal/source"
 )
 
 var (
@@ -125,4 +131,74 @@ func anchors(text string) map[string]bool {
 		out[slug] = true
 	}
 	return out
+}
+
+var (
+	pluginAddress  = regexp.MustCompile("plugin://" + source.PluginID + "/([^\\s`)\"'<>]*)")
+	manifestSource = regexp.MustCompile(`\{ id = "([a-z]+)", name = "[^"]+", path = "([^"]+)"`)
+)
+
+// Castwright turns plugin://spritewright/<name> into /<name> on spritewright.
+// Every such address the docs give is a page the manifest offers, and asking
+// for it, with a browser-source query string or without, serves that page.
+func TestDocumentedPluginAddresses(t *testing.T) {
+	sources := map[string]string{} // source id → path in the manifest
+	for _, m := range manifestSource.FindAllStringSubmatch(readDoc(t, "castwright/castwright-plugin.toml"), -1) {
+		sources[m[1]] = m[2]
+	}
+	if len(sources) == 0 {
+		t.Fatal("found no sources in the manifest; update manifestSource")
+	}
+
+	docs := []string{"README.md", "CONTRIBUTING.md"}
+	found, err := filepath.Glob(filepath.Join("docs", "*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs = append(docs, found...)
+	addresses := map[string][]string{} // /<name>, query string kept → the docs that give it
+	for _, doc := range docs {
+		for _, m := range pluginAddress.FindAllStringSubmatch(readDoc(t, doc), -1) {
+			addresses["/"+m[1]] = append(addresses["/"+m[1]], filepath.ToSlash(doc))
+		}
+	}
+	if len(addresses) == 0 {
+		t.Fatal("found no plugin:// addresses in the docs; update pluginAddress")
+	}
+
+	pages := fstest.MapFS{
+		"index.html":  {Data: []byte("<!doctype html><title>avatars</title>")},
+		"emotes.html": {Data: []byte("<!doctype html><title>emotes</title>")},
+	}
+	h := server.New(pages, nil)
+	get := func(path string) (int, string) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		return rec.Code, rec.Body.String()
+	}
+	for address, from := range addresses {
+		name, _, _ := strings.Cut(strings.TrimPrefix(address, "/"), "?")
+		want, ok := sources[name]
+		if !ok {
+			t.Errorf("%v: plugin://%s%s isn't a source in the manifest", from, source.PluginID, address)
+			continue
+		}
+		wantCode, wantBody := get(want)
+		if wantCode != http.StatusOK {
+			t.Fatalf("the manifest's %s path %s: got %d", name, want, wantCode)
+		}
+		for _, path := range []string{address, address + query(address) + "scale=4&animate=0"} {
+			if code, body := get(path); code != http.StatusOK || body != wantBody {
+				t.Errorf("%v: GET %s got %d %q, want the page at %s", from, path, code, body, want)
+			}
+		}
+	}
+}
+
+// query is what goes before another parameter on the end of address.
+func query(address string) string {
+	if strings.Contains(address, "?") {
+		return "&"
+	}
+	return "?"
 }

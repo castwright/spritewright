@@ -43,6 +43,16 @@ func TestServesOverlayPage(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(body, "<title>emotes</title>") {
 		t.Fatalf("/emotes: got %d %q", code, body)
 	}
+	for _, path := range []string{"/overlay", "/overlay?scale=4&ground=40", "/?scale=4"} {
+		code, body = get(t, h, path)
+		if code != http.StatusOK || !strings.Contains(body, "<title>overlay</title>") {
+			t.Fatalf("%s: got %d %q", path, code, body)
+		}
+	}
+	code, body = get(t, h, "/emotes?animate=0")
+	if code != http.StatusOK || !strings.Contains(body, "<title>emotes</title>") {
+		t.Fatalf("/emotes?animate=0: got %d %q", code, body)
+	}
 	code, body = get(t, h, "/assets/app.js")
 	if code != http.StatusOK || body != "console.log(1)" {
 		t.Fatalf("/assets/app.js: got %d %q", code, body)
@@ -54,9 +64,11 @@ func TestServesOverlayPage(t *testing.T) {
 
 func TestOverlayNotBuilt(t *testing.T) {
 	// A fresh clone built without `make overlay` embeds only .gitkeep.
-	code, body := get(t, New(fstest.MapFS{".gitkeep": {}}, nil), "/")
-	if code != http.StatusServiceUnavailable || !strings.Contains(body, "make overlay") {
-		t.Fatalf("got %d %q, want 503 pointing at make overlay", code, body)
+	for _, path := range []string{"/", "/overlay", "/emotes"} {
+		code, body := get(t, New(fstest.MapFS{".gitkeep": {}}, nil), path)
+		if code != http.StatusServiceUnavailable || !strings.Contains(body, "make overlay") {
+			t.Fatalf("%s: got %d %q, want 503 pointing at make overlay", path, code, body)
+		}
 	}
 }
 
