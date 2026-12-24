@@ -1,6 +1,7 @@
 package avatars
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -360,5 +361,32 @@ func TestSitDuringARestStays(t *testing.T) {
 	}
 	if cmds := tickTo(e, from+1, from+120); len(cmds) > 0 {
 		t.Errorf("moved: %+v", cmds)
+	}
+}
+
+// A snail walks slower than a horse, hugs included.
+func TestPackSpeed(t *testing.T) {
+	speeds := map[string]float64{}
+	for sprite, factor := range map[string]float64{"snail": 0.5, "horse": 2} {
+		e := stage(Config{WalkSpeed: 100}, 300, 1500)
+		e.Speed = func(_, s string) float64 { return map[string]float64{sprite: factor}[s] }
+		a := e.avatars["twitch:a"]
+		a.Sprite = sprite
+		cmd := e.walkFromTo(a, 900, t0)
+		if cmd.Speed < 80*factor || cmd.Speed > 120*factor {
+			t.Errorf("%s walks at %v", sprite, cmd.Speed)
+		}
+		if d := a.until.Sub(t0).Seconds(); math.Abs(d-600/cmd.Speed) > 0.01 {
+			t.Errorf("%s arrives after %vs at %v", sprite, d, cmd.Speed)
+		}
+		a.X, a.target, a.State = 300, 300, wire.StateIdle
+		cmds, ok := e.Hug("twitch:a", "Name-b", t0)
+		if !ok {
+			t.Fatal("no hug")
+		}
+		speeds[sprite] = cmds[len(cmds)-1].Speed
+	}
+	if speeds["horse"] != 600 || speeds["snail"] >= speeds["horse"] || speeds["snail"] < 1100/hugWalk.Seconds() {
+		t.Errorf("hug speeds = %v", speeds)
 	}
 }

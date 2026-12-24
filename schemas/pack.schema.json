@@ -69,6 +69,20 @@
             "description": "A PNG in the pack folder, at most 4 MiB.",
             "type": "string",
             "pattern": "^[^/\\\\][^\\\\]*\\.[pP][nN][gG]$"
+          },
+          "scale": {
+            "description": "How big this avatar is drawn, times the others.",
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 4,
+            "default": 1
+          },
+          "speed": {
+            "description": "How fast this avatar walks, times the others.",
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 4,
+            "default": 1
           }
         }
       }

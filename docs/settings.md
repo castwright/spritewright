@@ -32,7 +32,7 @@ One of the two addresses has to be set.
 | `avatars.idle_minutes` | `10` | 1–240 | An avatar leaves after this long without a word from its viewer. |
 | `avatars.max_avatars` | `50` | 1–300 | The most on screen. When it's full, heroes who aren't chatting go first, then whoever's been there longest. |
 | `avatars.ignore` | `["nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "sery_bot", "soundalerts", "kofistreambot", "commanderroot", "botrixoficial"]` | logins, ids or names | Chatters whose messages never bring an avatar on — bots, mostly. Any case. Your list replaces this one, so keep the bots you still want out. |
-| `avatars.walk_speed` | `60` | 5–600 | Pixels per second on a 1920-wide canvas, give or take 20% so they don't march in step. |
+| `avatars.walk_speed` | `60` | 5–600 | Pixels per second on a 1920-wide canvas, give or take 20% so they don't march in step. A pack can make one of its avatars [faster or slower](sprite-packs.md#packjson). |
 | `avatars.bubble_seconds` | `5` | 1–60 | How long a short message stays up. Longer ones get more, up to three times this. |
 | `avatars.raid_party` | `8` | 0–50 | The most who walk in behind a raider. `0` is just the raider. |
 | `avatars.raid_minutes` | `2` | 1–60 | How long the raid party stays. |

@@ -95,7 +95,8 @@ Made %s: %d avatars.
 Not carried over:
 - custom rows you didn't name with -attack, -fall, -dance or -hug
 - speeds, frame delays and loop counts: everything plays at %d fps, which you can change in pack.json
-- gear, color palettes, scale, move speed and collision boxes
+- scale and move speed: set "scale" and "speed" on an avatar in pack.json
+- gear, color palettes and collision boxes
 
 Before you use it: open pack.json and fill in "author" and "license". They're placeholders. Only share art you're allowed to share.
 Then put the folder in packs/ if it isn't there, restart spritewright and tick it under Sprite packs on the settings page.

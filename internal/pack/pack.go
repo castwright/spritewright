@@ -66,6 +66,9 @@ type Avatar struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Sheet string `json:"sheet"`
+	// How big it's drawn and how fast it walks, times everyone else's; nil is 1.
+	Scale *float64 `json:"scale,omitempty"`
+	Speed *float64 `json:"speed,omitempty"`
 }
 
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
@@ -104,4 +107,16 @@ func (p *Pack) Avatar(id string) Avatar {
 		}
 	}
 	return p.Manifest.Avatars[0]
+}
+
+// Speed is how fast the avatar called sprite walks, times everyone else's.
+func (r *Registry) Speed(id, sprite string) float64 {
+	p := r.Get(id)
+	if p == nil {
+		return 1
+	}
+	if s := p.Avatar(sprite).Speed; s != nil {
+		return *s
+	}
+	return 1
 }

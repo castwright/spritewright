@@ -140,7 +140,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	engine.Commands = cmds.Hook
 	heroes := make(chan []avatars.Hero)
-	engine.Heroes, engine.HeroLook = heroes, heroLook(packs)
+	engine.Heroes, engine.HeroLook, engine.Speed = heroes, heroLook(packs), packs.Speed
 	heroFeed := questwright.NewFeed(world(conf), heroes, logf)
 	hub := server.NewHub(func() []wire.Avatar { return engine.Snapshot(time.Now()) })
 	// Emote effects have their own socket, so they never reach the avatar page
