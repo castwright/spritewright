@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 
 	"github.com/castwright/spritewright/internal/avatars"
-	"github.com/castwright/spritewright/internal/pack"
 	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/internal/store"
 )
@@ -24,9 +23,9 @@ func defaultDBPath() string {
 }
 
 // savedChooser gives a returning viewer the avatar and colour they chose
-// last time, as long as their pack and sprite still exist; anyone else gets
-// fallback's pick.
-func savedChooser(saved *store.Store, reg *pack.Registry, fallback avatars.Chooser, logf func(string, ...any)) avatars.Chooser {
+// last time, as long as their pack is on and still has that sprite; anyone
+// else gets fallback's pick.
+func savedChooser(saved *store.Store, packs *viewerPacks, fallback avatars.Chooser, logf func(string, ...any)) avatars.Chooser {
 	if saved == nil {
 		return fallback
 	}
@@ -40,11 +39,26 @@ func savedChooser(saved *store.Store, reg *pack.Registry, fallback avatars.Choos
 		if !ok {
 			return look
 		}
-		if p := reg.Get(v.Pack); p != nil && v.Sprite != "" && p.Avatar(v.Sprite).ID == v.Sprite {
+		if packs.has(avatars.Look{Pack: v.Pack, Sprite: v.Sprite}) {
 			look.Pack, look.Sprite = v.Pack, v.Sprite
 		}
 		look.Color = v.Color
 		return look
+	}
+}
+
+// relook is what a live avatar wears once the packs have changed. A saved pick
+// whose pack is on wins. Otherwise they keep what they have, unless its pack
+// went off: turning a pack on doesn't swap everyone's avatar mid-stream.
+func relook(saved *store.Store, packs *viewerPacks, logf func(string, ...any)) func(source.ViewerID, avatars.Look) avatars.Look {
+	return func(viewer source.ViewerID, now avatars.Look) avatars.Look {
+		fallback := func(viewer source.ViewerID) avatars.Look {
+			if packs.has(now) {
+				return now
+			}
+			return packs.choose(viewer)
+		}
+		return savedChooser(saved, packs, fallback, logf)(viewer)
 	}
 }
 

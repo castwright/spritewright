@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"strings"
 	"testing"
@@ -243,5 +244,65 @@ func TestAvatarWaitsForAHero(t *testing.T) {
 	last := cmds[len(cmds)-1]
 	if saved.looks["twitch:a"] != "default/bot" || last.Type != wire.TypeSay || !strings.Contains(last.Parts[0].Text, "offline") {
 		t.Fatalf("saved %v, commands %+v", saved.looks, cmds)
+	}
+}
+
+func TestAvatarNamesAcrossPacks(t *testing.T) {
+	choices := []Choice{
+		{"default", "slime", "Slime"}, {"default", "bot", "Bot"},
+		{"arcade", "bot", "Old Bot"}, {"arcade", "acdc", "AC/DC"},
+		{"zoo", "bot", "Bot"}, {"zoo", "cat", "Big Cat"},
+	}
+	for want, look := range map[string]string{
+		"bot": "default/bot", "BOT": "default/bot", // the first pack's
+		"arcade/bot": "arcade/bot", "Zoo/Bot": "zoo/bot", "default/bot": "default/bot",
+		"cat": "zoo/cat", "big cat": "zoo/cat", "zoo/big cat": "zoo/cat", "old bot": "arcade/bot",
+		"ac/dc": "arcade/acdc", // a slash in a name still works
+		"zoo/":  "", "arcade/cat": "", "nope/bot": "", "": "",
+	} {
+		got := ""
+		if ch, ok := find(choices, want); ok {
+			got = ch.Pack + "/" + ch.Sprite
+		}
+		if got != look {
+			t.Errorf("!avatar %s = %q, want %q", want, got, look)
+		}
+	}
+
+	e, h := setup()
+	h.Choices = func() []Choice { return choices }
+	saved := &fakeSaver{looks: map[string]string{}, colors: map[string]string{}}
+	h.Saved = saved
+	send(e, chat("a", "!avatar zoo/bot"), t0)
+	if saved.looks["twitch:a"] != "zoo/bot" {
+		t.Errorf("saved %v", saved.looks)
+	}
+	if got, want := h.list(Defaults()), "Pick one with !avatar: slime, bot, arcade/bot, acdc, zoo/bot, cat"; got != want {
+		t.Errorf("list = %q, want %q", got, want)
+	}
+}
+
+func TestLongListFitsABubble(t *testing.T) {
+	var choices []Choice
+	for _, pack := range []string{"default", "arcade", "zoo"} {
+		for i := range 60 {
+			id := fmt.Sprintf("%s%d", pack[:1], i)
+			choices = append(choices, Choice{pack, id, id})
+		}
+	}
+	h := &Handler{Choices: func() []Choice { return choices }}
+	got := h.list(Defaults())
+	if len(got) > avatars.DefaultBubbleText || !strings.HasPrefix(got, "Pick one with !avatar: d0, a0, z0, d1, a1, z1, ") {
+		t.Fatalf("list (%d) = %q", len(got), got)
+	}
+	names, more, _ := strings.Cut(strings.TrimPrefix(got, "Pick one with !avatar: "), " and ")
+	if n := len(strings.Split(names, ", ")); more != fmt.Sprintf("%d more", len(choices)-n) {
+		t.Errorf("%d names, then %q", n, more)
+	}
+
+	// One pack reads the way it did before there could be several.
+	choices = choices[:60]
+	if got := h.list(Defaults()); !strings.HasSuffix(got, ", d58, d59") {
+		t.Errorf("one pack = %q", got)
 	}
 }

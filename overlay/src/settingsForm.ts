@@ -30,3 +30,22 @@ export function int(value: string, fallback: number): number {
   const n = Number(value);
   return Number.isFinite(n) && value.trim() !== "" ? Math.round(n) : fallback;
 }
+
+/** A pack's checkbox. */
+export interface PackRow {
+  id: string;
+  label: string;
+  on: boolean;
+}
+
+/**
+ * packRows is a checkbox per loaded pack, then one per pack that's on but isn't
+ * loaded: saving the page keeps those, so a folder that comes back is still on.
+ */
+export function packRows(loaded: { id: string; name: string }[], on: string[]): PackRow[] {
+  const known = new Set(loaded.map((p) => p.id));
+  return [
+    ...loaded.map((p) => ({ id: p.id, label: `${p.name} (${p.id})`, on: on.includes(p.id) })),
+    ...[...new Set(on)].filter((id) => !known.has(id)).map((id) => ({ id, label: `${id} — not loaded`, on: true })),
+  ];
+}

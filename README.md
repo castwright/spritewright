@@ -72,8 +72,8 @@ Under Castwright, its event rules and Stream Deck keys set them off: a sub explo
 |---|---|---|
 | `!jump` | your avatar jumps | 5 s each |
 | `!color <name or #hex>` | changes your name tag colour: red, orange, yellow, green, teal, blue, purple, pink, white, gray, gold, or `#rrggbb` | 10 s each |
-| `!avatar <name>` | picks a different avatar | 10 s each |
-| `!avatars` | lists the avatars in your bubble | 30 s for everyone |
+| `!avatar <name>` | picks a different avatar; `!avatar pack/name` when two packs share a name | 10 s each |
+| `!avatars` | lists the avatars in your bubble, or a few from each pack when they don't all fit | 30 s for everyone |
 | `!attack @someone` | swings at another viewer's avatar, which gets knocked into a hop | 15 s each, 2 s for everyone |
 | `!hug @someone` | walks over to another viewer's avatar and hugs it, hearts included | 15 s each, 2 s for everyone |
 | `!dance` | dances on the spot for a few seconds | 10 s each |
@@ -122,4 +122,4 @@ Castwright wins when both are around: under Castwright, Chatwright is the chat c
 A viewer is `platform + user id`, never a display name. `-v` logs every event as it arrives.
 ## Sprite packs
 
-Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. To use your own, put it in `packs/default` next to the binary (`-packs` moves the `packs/` folder) and it replaces the built-in one. Check it first with `./spritewright pack check <folder>`. The format is in [docs/sprite-packs.md](docs/sprite-packs.md).
+Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. To use your own, put its folder in `packs/` next to the binary (`-packs` moves that), restart, and tick it under *Sprite packs* on the settings page. Tick as many as you like; only the built-in `default` is on out of the box. Check it first with `./spritewright pack check <folder>`. The format is in [docs/sprite-packs.md](docs/sprite-packs.md).

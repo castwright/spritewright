@@ -8,13 +8,16 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/pack"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
 	"github.com/castwright/spritewright/internal/pack/heropack"
+	"github.com/castwright/spritewright/internal/settings"
 	"github.com/castwright/spritewright/internal/source"
 )
 
@@ -81,20 +84,118 @@ func loadPacks(dir string, logf func(string, ...any)) (*pack.Registry, error) {
 	return reg, nil
 }
 
-// packChooser gives each new viewer an avatar from the default pack, picked
-// from their id so they get the same one every time. #8 will remember
-// choices made with !avatar.
-func packChooser(reg *pack.Registry) avatars.Chooser {
-	return func(viewer source.ViewerID) avatars.Look {
-		p := reg.Get(pack.DefaultID)
-		if p == nil || len(p.Manifest.Avatars) == 0 {
-			return avatars.Look{Pack: pack.DefaultID}
-		}
-		h := fnv.New32a()
-		_, _ = h.Write([]byte(viewer))
-		a := p.Manifest.Avatars[h.Sum32()%uint32(len(p.Manifest.Avatars))]
-		return avatars.Look{Pack: p.ID, Sprite: a.ID}
+// viewerPacks is the packs viewers can get an avatar from: the loaded ones
+// the settings turn on. The settings page changes them while the engine and
+// the commands read them.
+type viewerPacks struct {
+	reg  *pack.Registry
+	logf func(string, ...any)
+
+	mu     sync.Mutex
+	wanted []string
+	on     []*pack.Pack
+}
+
+// newViewerPacks turns on the packs called ids.
+func newViewerPacks(reg *pack.Registry, ids []string, logf func(string, ...any)) *viewerPacks {
+	v := &viewerPacks{reg: reg, logf: logf}
+	v.use(ids)
+	return v
+}
+
+// offered is every loaded pack viewers could get: the default first, then by
+// id. The questwright one isn't, because a hero look means that viewer is
+// playing.
+func (v *viewerPacks) offered() []*pack.Pack {
+	var out []*pack.Pack
+	if p := v.reg.Get(pack.DefaultID); p != nil {
+		out = append(out, p)
 	}
+	for _, id := range v.reg.IDs() {
+		if id != pack.DefaultID && id != heropack.ID {
+			out = append(out, v.reg.Get(id))
+		}
+	}
+	return out
+}
+
+// use turns on the packs called ids, and only those. It reports whether
+// that's a change. One that isn't loaded is skipped; with none left, it's the
+// default pack.
+func (v *viewerPacks) use(ids []string) bool {
+	offered := v.offered()
+	var on []*pack.Pack
+	for _, p := range offered {
+		if slices.Contains(ids, p.ID) {
+			on = append(on, p)
+		}
+	}
+	if p := v.reg.Get(pack.DefaultID); len(on) == 0 && p != nil {
+		on = append(on, p)
+	}
+
+	v.mu.Lock()
+	changed := !slices.Equal(v.wanted, ids)
+	v.wanted, v.on = slices.Clone(ids), on
+	v.mu.Unlock()
+	if changed {
+		for _, id := range ids {
+			if !slices.ContainsFunc(offered, func(p *pack.Pack) bool { return p.ID == id }) {
+				v.logf("pack %s: on in the settings, but viewers can't get it: it isn't loaded", id)
+			}
+		}
+	}
+	return changed
+}
+
+// packs is the ones that are on, in offered's order.
+func (v *viewerPacks) packs() []*pack.Pack {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.on // use replaces it, never edits it
+}
+
+// has reports whether look is an avatar from a pack that's on.
+func (v *viewerPacks) has(look avatars.Look) bool {
+	for _, p := range v.packs() {
+		if p.ID == look.Pack {
+			return look.Sprite != "" && p.Avatar(look.Sprite).ID == look.Sprite
+		}
+	}
+	return false
+}
+
+// choose gives each new viewer an avatar from the packs that are on, picked
+// from their id so they get the same one every time.
+func (v *viewerPacks) choose(viewer source.ViewerID) avatars.Look {
+	all := v.choices()
+	if len(all) == 0 {
+		return avatars.Look{Pack: pack.DefaultID}
+	}
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(viewer))
+	c := all[h.Sum32()%uint32(len(all))]
+	return avatars.Look{Pack: c.Pack, Sprite: c.Sprite}
+}
+
+// choices is what !avatar offers: every avatar in the packs that are on.
+func (v *viewerPacks) choices() []commands.Choice {
+	var out []commands.Choice
+	for _, p := range v.packs() {
+		for _, a := range p.Manifest.Avatars {
+			out = append(out, commands.Choice{Pack: p.ID, Sprite: a.ID, Name: a.Name})
+		}
+	}
+	return out
+}
+
+// list is the packs the settings page offers.
+func (v *viewerPacks) list() []settings.Pack {
+	var out []settings.Pack
+	for _, p := range v.offered() {
+		out = append(out, settings.Pack{ID: p.ID, Name: p.Manifest.Name})
+	}
+	return out
 }
 
 // heroLook is the look for a questwright class. One the pack has no art for,
@@ -110,21 +211,5 @@ func heroLook(reg *pack.Registry) func(class string) avatars.Look {
 			a = p.Avatar("adventurer")
 		}
 		return avatars.Look{Pack: p.ID, Sprite: a.ID}
-	}
-}
-
-// packChoices is what !avatar offers: the default pack's avatars, and only
-// those. A hero look means that viewer is playing questwright.
-func packChoices(reg *pack.Registry) func() []commands.Choice {
-	return func() []commands.Choice {
-		p := reg.Get(pack.DefaultID)
-		if p == nil {
-			return nil
-		}
-		out := make([]commands.Choice, 0, len(p.Manifest.Avatars))
-		for _, a := range p.Manifest.Avatars {
-			out = append(out, commands.Choice{Pack: p.ID, Sprite: a.ID, Name: a.Name})
-		}
-		return out
 	}
 }
