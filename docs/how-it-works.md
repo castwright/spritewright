@@ -74,6 +74,6 @@ Spritewright runs next to your stream and your chat, so it's built to be boring 
 - **A sprite pack folder doesn't leak.** Only `pack.json` and the sheets it names are served.
 - **It asks Castwright for what it uses** — reading chat and stream events, offering its two sources and its actions. It can't post to chat or control your stream.
 
-What it fetches from the internet: emote images, which the pages load from wherever chat's emotes live, and — only when an event rule asks for a raider's emotes — BTTV, FFZ and 7TV. Questwright, if you've set it up, is wherever you said it is.
+What it fetches from the internet: emote images, which the pages load from wherever chat's emotes live, and BTTV, FFZ and 7TV, which it asks for your channel's emotes by its Twitch id (untick the setting and it doesn't), and for a raider's when an event rule says to. It never talks to Twitch: your sub emotes come by way of Chatwright. Questwright, if you've set it up, is wherever you said it is.
 
 Want to change something? [CONTRIBUTING.md](https://github.com/castwright/spritewright/blob/main/CONTRIBUTING.md).

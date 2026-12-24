@@ -26,7 +26,7 @@ interface Settings {
     redemptions: Record<string, string>;
   };
   commands: { prefix: string; hide: boolean; commands: Record<string, CommandSpec> };
-  emotes: { chat: boolean; chat_cooldown: number };
+  emotes: { chat: boolean; chat_cooldown: number; channel: boolean };
   questwright: { url: string; token: string; heroes: number; levels: boolean };
 }
 
@@ -205,6 +205,7 @@ function render(v: View) {
     el(
       "div",
       { class: "grid" },
+      el("label", { class: "check" }, Object.assign(input("emotes_channel", "", "checkbox"), { checked: s.emotes.channel }), "Use your channel's own emotes until chat has sent enough"),
       el("label", { class: "check" }, Object.assign(input("emotes_chat", "", "checkbox"), { checked: s.emotes.chat }), "Emotes in chat set off a small burst"),
       field("Wait between bursts (seconds)", input("emotes_chat_cooldown", s.emotes.chat_cooldown, "number")),
     ),
@@ -265,7 +266,7 @@ function render(v: View) {
     "section",
     {},
     el("h2", {}, "Try the emote effects"),
-    el("p", { class: "hint" }, "Plays on the ", el("a", { href: "./emotes", target: "_blank" }, "/emotes"), " page, using emotes chat has sent since spritewright started — or plain shapes until it has."),
+    el("p", { class: "hint" }, "Plays on the ", el("a", { href: "./emotes", target: "_blank" }, "/emotes"), " page, using emotes chat has sent since spritewright started, then your channel's own — or plain shapes if there are none."),
     el(
       "div",
       { class: "grid" },
@@ -314,6 +315,7 @@ function render(v: View) {
       c.user_cooldown = int(val(form, `cmd:${id}:user`), c.user_cooldown);
       c.global_cooldown = int(val(form, `cmd:${id}:global`), c.global_cooldown);
     }
+    next.emotes.channel = checked(form, "emotes_channel");
     next.emotes.chat = checked(form, "emotes_chat");
     next.emotes.chat_cooldown = int(val(form, "emotes_chat_cooldown"), next.emotes.chat_cooldown);
     next.questwright = {
