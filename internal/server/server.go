@@ -24,14 +24,20 @@ func New(pages fs.FS, hub *Hub) http.Handler {
 	files := http.FileServerFS(pages)
 	_, err := fs.Stat(pages, "index.html")
 	built := err == nil
-	// /emotes has no trailing slash, so the page's relative URLs still work.
-	mux.HandleFunc("GET /emotes", func(w http.ResponseWriter, r *http.Request) {
-		if !built {
-			http.Error(w, notBuilt, http.StatusServiceUnavailable)
-			return
+	// /emotes and /overlay have no trailing slash, so the pages' relative URLs
+	// still work. /overlay is the avatar page under the name Castwright's
+	// plugin://spritewright/overlay turns into; / stays for OBS and old scenes.
+	page := func(name string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if !built {
+				http.Error(w, notBuilt, http.StatusServiceUnavailable)
+				return
+			}
+			http.ServeFileFS(w, r, pages, name)
 		}
-		http.ServeFileFS(w, r, pages, "emotes.html")
-	})
+	}
+	mux.HandleFunc("GET /emotes", page("emotes.html"))
+	mux.HandleFunc("GET /overlay", page("index.html"))
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		if !built {
 			http.Error(w, notBuilt, http.StatusServiceUnavailable)

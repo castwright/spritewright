@@ -77,6 +77,15 @@ function artHeight(source: CanvasImageSource, w: number, h: number, m: Manifest,
 }
 
 /**
+ * packsURL is where the packs are for a page at href. It's absolute because
+ * PixiJS resolves a relative sheet URL against the page's path as if it were a
+ * folder, so on /overlay "./packs" would become /overlay/packs.
+ */
+export function packsURL(href: string): string {
+  return new URL("packs", href).href;
+}
+
+/**
  * Packs fetches and caches packs and sheets. get() returns null until a
  * sheet is ready, and starts loading it on the first call.
  */
