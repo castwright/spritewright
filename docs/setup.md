@@ -4,7 +4,7 @@ Spritewright is one program. It reads chat from Castwright or Chatwright, and se
 
 ## Get it
 
-Download the archive for your machine from the [releases page](https://github.com/castwright/spritewright/releases) and unpack it. Each one has the `spritewright` binary, `castwright-plugin.toml` and its `schemas/`, the licenses, the README, this guide and the sprite pack guide; Linux's also has a systemd unit. `SHA256SUMS` on the release lets you check the download. On Linux, in the folder you saved both to:
+Download the archive for your machine from the [releases page](https://github.com/castwright/spritewright/releases) and unpack it. Each one has the `spritewright` binary, `castwright-plugin.toml` and its `schemas/`, the licenses, the README and these guides; Linux's also has a systemd unit. `SHA256SUMS` on the release lets you check the download. On Linux, in the folder you saved both to:
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
@@ -52,7 +52,7 @@ Emote effects need a permission older versions didn't ask for. After the new fil
 
 ### Emote effects from Castwright
 
-Spritewright offers five actions. Fire them from an event rule (booth → Plugins → **Event rules**, or the engine config) or a Stream Deck **Plugin action** key:
+Spritewright offers five actions, one per [effect](features.md#emote-effects). Fire them from an event rule (booth → Plugins → **Event rules**, or the engine config) or a Stream Deck **Plugin action** key:
 
 | Action | Takes |
 |---|---|
@@ -97,7 +97,7 @@ params = { text = "{user_login}", count = "{bits}" }
 
 Event rules need Castwright engine 0.1.99 or later. The avatars play their own effects on the same events; turn those off per event on spritewright's settings page if both is too much.
 
-If nothing shows, check that the **Emote effects** source is in a live scene. The engine's log says `no emotes page is open` when it isn't.
+If nothing shows, check that the **Emote effects** source is in a live scene. The rule or key that asked is told `no emotes page is open` when it isn't.
 
 ## Check your machine keeps up
 
@@ -175,4 +175,4 @@ Run `spritewright.exe`. Windows may warn that it's from an unknown publisher; **
 | `-v` | off | log every event |
 | `-version` | | print the version and exit |
 
-Making your own avatars: [sprite-packs.md](sprite-packs.md).
+Those flags against `config.json`, and every key in it: [settings.md](settings.md). Something's off: [troubleshooting.md](troubleshooting.md). Making your own avatars: [sprite-packs.md](sprite-packs.md).
