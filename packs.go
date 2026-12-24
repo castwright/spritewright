@@ -26,7 +26,12 @@ func packCommand(args []string, stdout io.Writer) error {
 	}
 	failed := 0
 	for _, dir := range args[1:] {
-		rep := pack.Check(os.DirFS(dir))
+		abs, err := filepath.Abs(dir) // so "." and "zoo/" have the folder's name
+		if err != nil {
+			return err
+		}
+		// As the loader does it, folder name and all.
+		rep := pack.NewRegistry().Add(filepath.Base(abs), os.DirFS(dir))
 		for _, p := range rep.Problems {
 			fmt.Fprintf(stdout, "%s: %s\n", dir, p)
 		}

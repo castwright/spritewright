@@ -65,6 +65,27 @@ func TestPackCheckCommand(t *testing.T) {
 	}
 }
 
+// A pack that passes the check has to load, so its folder's name counts too.
+func TestPackCheckFolderName(t *testing.T) {
+	dir := t.TempDir()
+	good, bad := filepath.Join(dir, "good"), filepath.Join(dir, "My_Pack")
+	copyDefaultPack(t, good)
+	copyDefaultPack(t, bad)
+
+	var out bytes.Buffer
+	err := run(context.Background(), []string{"pack", "check", bad}, &out, io.Discard)
+	if err == nil || !strings.Contains(out.String(), `pack folder "My_Pack" must be lowercase letters, digits and dashes`) {
+		t.Errorf("err = %v, output = %s", err, out.String())
+	}
+
+	t.Chdir(good)
+	for _, name := range []string{".", good + string(filepath.Separator)} {
+		if err := run(context.Background(), []string{"pack", "check", name}, io.Discard, io.Discard); err != nil {
+			t.Errorf("check %s: %v", name, err)
+		}
+	}
+}
+
 func TestRunServesPacks(t *testing.T) {
 	dir := t.TempDir()
 	copyDefaultPack(t, filepath.Join(dir, "extra"))
