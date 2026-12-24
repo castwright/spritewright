@@ -14,6 +14,7 @@ import (
 	"testing/fstest"
 
 	"github.com/castwright/spritewright/internal/pack"
+	"github.com/castwright/spritewright/internal/pack/artpacks"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
 	"github.com/castwright/spritewright/internal/pack/heropack"
 )
@@ -168,6 +169,24 @@ func TestHeroPackPasses(t *testing.T) {
 	// is the walk's first frame.
 	if !r.OK() || r.Manifest.License != "CC0-1.0" {
 		t.Fatalf("hero pack: %v, license %q", r.Problems, r.Manifest.License)
+	}
+}
+
+func TestArtPacksPass(t *testing.T) {
+	for _, id := range artpacks.IDs {
+		r := pack.Check(artpacks.Files(id))
+		if !r.OK() {
+			t.Errorf("%s: %v", id, r.Problems)
+			continue
+		}
+		for _, p := range messages(r, true) { // no jump or fall art is fine
+			if strings.Contains(p, "whole number") {
+				t.Errorf("%s: %s", id, p)
+			}
+		}
+		if m := r.Manifest; m.License != "CC0-1.0" || m.Author != "LuizMelo" || !strings.HasPrefix(m.Homepage, "https://luizmelo.itch.io/") {
+			t.Errorf("%s: license %q, author %q, homepage %q", id, m.License, m.Author, m.Homepage)
+		}
 	}
 }
 

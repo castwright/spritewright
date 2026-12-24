@@ -51,7 +51,7 @@ The one thing the page works out itself is what doesn't matter: animation frames
 | `internal/avatars` | The avatar engine: spawning, wandering, bubbles, moves, stream events, heroes. |
 | `internal/commands` | Reading `!commands`, roles and cooldowns. |
 | `internal/emotes` | The emote effects: which emotes, how many, how big, for how long. |
-| `internal/pack` | Reading, checking and serving sprite packs, the two built-in ones, and the Stream Avatars import. |
+| `internal/pack` | Reading, checking and serving sprite packs, the built-in ones, and the Stream Avatars import. |
 | `internal/questwright` | Asking a Questwright world who's online. |
 | `internal/settings` | `config.json`, its limits, and the settings page's API. |
 | `internal/store` | The viewer database. |

@@ -1,0 +1,73 @@
+{
+  "$schema": "../../../../schemas/pack.schema.json",
+  "anchor": {
+    "x": 43,
+    "y": 64
+  },
+  "animations": {
+    "attack": {
+      "fps": 14,
+      "frames": 12,
+      "loop": false,
+      "row": 2
+    },
+    "idle": {
+      "fps": 9,
+      "frames": 10,
+      "loop": true,
+      "row": 0
+    },
+    "walk": {
+      "fps": 10,
+      "frames": 8,
+      "loop": true,
+      "row": 1
+    }
+  },
+  "author": "LuizMelo",
+  "avatars": [
+    {
+      "id": "skeleton",
+      "name": "Skeleton",
+      "sheet": "skeleton.png"
+    },
+    {
+      "id": "mushroom",
+      "name": "Mushroom",
+      "sheet": "mushroom.png"
+    },
+    {
+      "id": "goblin",
+      "name": "Goblin",
+      "sheet": "goblin.png"
+    },
+    {
+      "id": "flying-eye",
+      "name": "Flying eye",
+      "sheet": "flying-eye.png"
+    },
+    {
+      "id": "rat",
+      "name": "Rat",
+      "sheet": "rat.png"
+    },
+    {
+      "id": "green-slime",
+      "name": "Green slime",
+      "sheet": "green-slime.png"
+    },
+    {
+      "id": "bat",
+      "name": "Bat",
+      "sheet": "bat.png"
+    }
+  ],
+  "format": 0,
+  "frame": {
+    "height": 65,
+    "width": 120
+  },
+  "homepage": "https://luizmelo.itch.io/monsters-creatures-fantasy",
+  "license": "CC0-1.0",
+  "name": "Monsters"
+}

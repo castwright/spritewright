@@ -12,12 +12,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/pack"
+	"github.com/castwright/spritewright/internal/pack/artpacks"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
 	"github.com/castwright/spritewright/internal/pack/heropack"
 	"github.com/castwright/spritewright/internal/settings"
@@ -209,10 +211,10 @@ func TestViewerPacks(t *testing.T) {
 	logf := func(f string, a ...any) { logged = append(logged, fmt.Sprintf(f, a...)) }
 	on := newViewerPacks(reg, []string{"default"}, logf)
 
-	if got := packIDs(on.offered()); got != "default arcade zoo" {
+	if got := packIDs(on.offered()); got != "default arcade cats dogs knight mimic monsters zoo" {
 		t.Errorf("offered = %s", got)
 	}
-	if l := on.list(); len(l) != 3 || l[2] != (settings.Pack{ID: "zoo", Name: "Pack zoo"}) {
+	if l := on.list(); len(l) != 8 || l[7] != (settings.Pack{ID: "zoo", Name: "Pack zoo"}) {
 		t.Errorf("list = %+v", l)
 	}
 	for _, tc := range []struct{ ids, want string }{
@@ -332,5 +334,45 @@ func TestPackImportCommand(t *testing.T) {
 	}
 	if err := run(context.Background(), []string{"pack", "check", dest}, &out, io.Discard); err != nil {
 		t.Errorf("pack check: %v\n%s", err, out.String())
+	}
+}
+
+// The built-in art packs are there to tick, off until someone does, and a
+// folder of the same name replaces one.
+func TestArtPacksAreOfferedButOff(t *testing.T) {
+	dir := t.TempDir()
+	files, err := defaultpack.Generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "cats"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, b := range files {
+		if err := os.WriteFile(filepath.Join(dir, "cats", name), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reg, err := loadPacks(dir, t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := newViewerPacks(reg, settings.Defaults().Avatars.Packs, t.Logf)
+	for _, c := range v.choices() {
+		if c.Pack != pack.DefaultID {
+			t.Errorf("%s/%s is on by default", c.Pack, c.Sprite)
+		}
+	}
+	for _, id := range artpacks.IDs {
+		if !slices.ContainsFunc(v.list(), func(p settings.Pack) bool { return p.ID == id }) {
+			t.Errorf("the settings page doesn't offer %s", id)
+		}
+	}
+	v.use([]string{"mimic"})
+	if c := v.choices(); len(c) != 1 || c[0].Sprite != "mimic" {
+		t.Errorf("with mimic on, !avatar offers %v", c)
+	}
+	if got := reg.Get("cats").Manifest.Name; got == "Pet cats" {
+		t.Error("packs/cats didn't replace the built-in one")
 	}
 }

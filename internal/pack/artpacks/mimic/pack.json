@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../schemas/pack.schema.json",
+  "anchor": {
+    "x": 45,
+    "y": 43
+  },
+  "animations": {
+    "attack": {
+      "fps": 14,
+      "frames": 14,
+      "loop": false,
+      "row": 2
+    },
+    "dance": {
+      "fps": 12,
+      "frames": 13,
+      "loop": true,
+      "row": 5
+    },
+    "idle": {
+      "fps": 9,
+      "frames": 9,
+      "loop": true,
+      "row": 0
+    },
+    "sit": {
+      "fps": 14,
+      "frames": 14,
+      "loop": false,
+      "row": 3
+    },
+    "stand": {
+      "fps": 14,
+      "frames": 14,
+      "loop": false,
+      "row": 4
+    },
+    "walk": {
+      "fps": 9,
+      "frames": 6,
+      "loop": true,
+      "row": 1
+    }
+  },
+  "author": "LuizMelo",
+  "avatars": [
+    {
+      "id": "mimic",
+      "name": "Mimic",
+      "sheet": "mimic.png"
+    }
+  ],
+  "format": 0,
+  "frame": {
+    "height": 44,
+    "width": 113
+  },
+  "homepage": "https://luizmelo.itch.io/monsters-creatures-fantasy-2",
+  "license": "CC0-1.0",
+  "name": "Mimic"
+}
