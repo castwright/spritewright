@@ -91,6 +91,7 @@ type Commands struct {
 type Emotes struct {
 	Chat         bool `json:"chat"`          // a message with emotes sets off a small burst
 	ChatCooldown int  `json:"chat_cooldown"` // seconds between those
+	Land         bool `json:"land"`          // effects land on the bottom edge and pile up before fading
 }
 
 // Questwright is the game whose heroes chatters' avatars become.
@@ -132,8 +133,9 @@ func Defaults() Settings {
 			RaidParty: 8, RaidMinutes: 2, EventEffects: effects, Redemptions: map[string]string{},
 		},
 		Commands: Commands{Prefix: cmd.Prefix, Hide: cmd.Hide, Commands: specs},
-		// Off until asked for: it lets chat draw over the whole canvas.
-		Emotes: Emotes{ChatCooldown: 10},
+		// Chat's off until asked for: it lets chat draw over the whole canvas.
+		// Landing is on: it changes how an effect ends, not who can set one off.
+		Emotes: Emotes{ChatCooldown: 10, Land: true},
 		// Levels are off because questwright's boards are public: a class and an
 		// exact level next to a chat name can say whose hero it is.
 		Questwright: Questwright{Heroes: 30},

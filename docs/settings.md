@@ -107,6 +107,7 @@ The id never changes; the word is yours. So `!jump` as `!hop`, for subscribers, 
 |---|---|---|---|
 | `emotes.chat` | `false` | `true` or `false` | A chat message with emotes sets off a small burst on `/emotes`. |
 | `emotes.chat_cooldown` | `10` | 0–3600 | Seconds between those bursts, for everyone together. |
+| `emotes.land` | `true` | `true` or `false` | Effects land on the bottom edge, bounce, pile up for about 4 seconds and fade. `false` lets them fall off the bottom or fade in the air. |
 
 ### Questwright
 

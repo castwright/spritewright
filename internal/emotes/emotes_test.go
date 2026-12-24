@@ -2,6 +2,7 @@ package emotes
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -154,6 +155,37 @@ func TestFire(t *testing.T) {
 	}
 	if err := s.Fire(Request{Preset: "nuke"}); err == nil || len(sent) != 1 {
 		t.Fatalf("bad preset: %v, sent %d", err, len(sent))
+	}
+	if sent[0].Burst.Land {
+		t.Error("landed before SetLand")
+	}
+}
+
+// Landing is the page's business: the server only says so on every burst it
+// sends from then on, chat's own included.
+func TestSetLand(t *testing.T) {
+	var sent []wire.Command
+	s := &Show{Pool: &Pool{}, Pages: func() int { return 1 }, Send: func(c wire.Command) { sent = append(sent, c) }}
+	s.SetChat(ChatConfig{On: true})
+	s.SetLand(true)
+	if err := s.Fire(Request{Preset: Explode}); err != nil {
+		t.Fatal(err)
+	}
+	s.Chat(chat("twitch", "a", "1", "https://x/a"), time.Unix(100, 0))
+	s.SetLand(false)
+	if err := s.Fire(Request{Preset: Spell, Text: "gg"}); err != nil {
+		t.Fatal(err)
+	}
+	var got []bool
+	for _, c := range sent {
+		got = append(got, c.Burst.Land)
+	}
+	if !slices.Equal(got, []bool{true, true, false}) {
+		t.Errorf("land = %v, want [true true false]", got)
+	}
+	b, _ := json.Marshal(sent[2].Burst)
+	if strings.Contains(string(b), "land") {
+		t.Errorf("land is sent when it's off: %s", b)
 	}
 }
 

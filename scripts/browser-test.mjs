@@ -351,8 +351,10 @@ async function emotes(chrome, base) {
     if ((await page.eval(flying)) === 0) await waitFor("an effect to fire", () => (page.ok(), fire()));
     drawn = await page.until("emotes", "window.spritewright?.view.drawn ?? 0", (n) => n > 0);
   });
+  // Landing is on out of the box: the rain comes down onto the bottom edge and stays a while.
+  const piled = await page.until("emotes to pile up", "window.spritewright?.view.piled ?? 0", (n) => n > 0);
   await page.done();
-  return `${drawn} emotes; ${look}`;
+  return `${drawn} emotes, ${piled} piled up; ${look}`;
 }
 
 async function settings(chrome, base) {

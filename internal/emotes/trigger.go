@@ -23,6 +23,14 @@ func (s *Show) SetChat(c ChatConfig) {
 	s.chat = c
 }
 
+// SetLand says whether effects sent from now on land and pile up at the
+// bottom. What's already playing carries on as it was sent.
+func (s *Show) SetLand(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.land = on
+}
+
 // Chat plays a small fountain of a message's own emotes, when that's on and
 // the last one was long enough ago. It's meant for every event.
 func (s *Show) Chat(e source.Event, now time.Time) {

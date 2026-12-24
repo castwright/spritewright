@@ -1,7 +1,9 @@
 // How emote effects move, without PixiJS: launch turns a burst from the
-// server into flyers, and pose says where a flyer is at a given time. Motion
+// server into flyers, and pose says where a flyer is at a given time. Flight
 // is a formula of time rather than stepped, so a dropped frame changes
-// nothing. Units are pixels on a STAGE_WIDTH-wide canvas, y down.
+// nothing. Once a flyer that lands touches the floor or a wall it becomes a
+// body that emoteLand.ts steps instead. Units are pixels on a
+// STAGE_WIDTH-wide canvas, y down.
 
 import { GLYPH_HEIGHT, layout } from "./emoteFont";
 import type { EmoteBurst } from "./wire";
@@ -27,6 +29,22 @@ export interface Flyer {
   spin: number; // radians/s
   // spell only: fly here, hold until the word drops, then fall away.
   target?: { x: number; y: number; arrive: number; drop: number };
+  land?: boolean; // lands on the bottom edge rather than leaving or fading in the air
+  tall?: number; // height over size, once the view knows the picture: wide emotes sit lower
+  body?: Body; // set once a lander has touched something
+}
+
+/** A lander after its first touch: stepped, not a formula. */
+export interface Body {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  spin: number;
+  rest: number | null; // when it last came to rest; null while it's moving
+  since: number | null; // when it first came to rest, which says when it fades
+  touching: number; // steps it's spent touching the floor or the pile
 }
 
 export interface Pose {
@@ -38,15 +56,18 @@ export interface Pose {
 }
 
 const POP = 150; // grows to full size over this
-const FADE = 400; // and fades over its last this
+export const FADE = 400; // and fades over its last this
 const SPELL_IN = 1200;
 const SPELL_OUT = 1000;
+/** The longest a lander stays up before it gives up and fades in the air, from when it can fall. */
+export const AIR_MS = 12_000;
 
 /** launch adds a burst's flyers, on a stage height px tall. */
 export function launch(flyers: Flyer[], burst: EmoteBurst, now: number, height: number, random: () => number = Math.random): void {
   const between = (lo: number, hi: number) => lo + random() * (hi - lo);
   const { size, spread_ms: spread } = burst;
   const count = burst.count ?? 0;
+  const start = flyers.length;
   const add = (f: Omit<Flyer, "burst" | "size" | "angle" | "spin" | "image"> & Partial<Flyer>) =>
     flyers.push({ burst, size, image: Math.floor(random() * 1024), angle: between(-0.3, 0.3), spin: between(-2, 2), ...f });
   // rise is the speed that climbs h px against gravity g.
@@ -87,7 +108,8 @@ export function launch(flyers: Flyer[], burst: EmoteBurst, now: number, height: 
         const born = now + (s / shells) * spread;
         const climb = (v / gravity) * 1000;
         const image = Math.floor(random() * 1024); // a shell is one emote throughout
-        add({ image, born, life: climb, x, y: height + size / 2, vx: 0, vy: -v, gravity });
+        // A shell bursts at the top of its climb, so it never comes down to land.
+        add({ image, born, life: climb, x, y: height + size / 2, vx: 0, vy: -v, gravity, land: false });
         for (let i = 0; i < each; i++) {
           const a = (i / each) * Math.PI * 2;
           const speed = between(180, 480);
@@ -124,6 +146,13 @@ export function launch(flyers: Flyer[], burst: EmoteBurst, now: number, height: 
       break;
     }
   }
+  if (burst.land) {
+    for (const f of flyers.slice(start)) {
+      if (f.land === false) continue;
+      f.land = true;
+      f.life = (f.target ? f.target.drop - f.born : 0) + AIR_MS;
+    }
+  }
   const over = flyers.length - MAX_FLYERS;
   if (over > 0) flyers.splice(0, over);
 }
@@ -134,6 +163,7 @@ export function pose(f: Flyer, now: number): Pose | null {
   if (age < 0 || age >= f.life) return null;
   const alpha = Math.min(1, (f.life - age) / FADE);
   const size = f.size * Math.min(1, 0.3 + (0.7 * age) / POP);
+  if (f.body) return { x: f.body.x, y: f.body.y, angle: f.body.angle, size, alpha };
   let { x, y } = f;
   let t = age / 1000;
   if (f.target) {
@@ -147,6 +177,16 @@ export function pose(f: Flyer, now: number): Pose | null {
     t = (now - drop) / 1000;
   }
   return { x: x + f.vx * t, y: y + f.vy * t + (f.gravity * t * t) / 2, angle: f.angle + f.spin * t, size, alpha };
+}
+
+/** velocity is how fast f is going at now, in flight, px/s: what it lands with. */
+export function velocity(f: Flyer, now: number): { vx: number; vy: number } {
+  let t = (now - f.born) / 1000;
+  if (f.target) {
+    if (now <= f.target.drop) return { vx: 0, vy: 0 };
+    t = (now - f.target.drop) / 1000;
+  }
+  return { vx: f.vx, vy: f.vy + f.gravity * t };
 }
 
 /** prune drops flyers that are done. */

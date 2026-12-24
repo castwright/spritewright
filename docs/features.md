@@ -58,6 +58,8 @@ A second page, `http://127.0.0.1:3232/emotes`, throws emotes around the whole ca
 
 Bigger moments get more emotes, larger ones and more time — 5 gifts clearly beat 1, and it tops out before 5000 bits bury the stream. The emotes are the ones chat has used lately; until there are any, it throws plain shapes. When a moderator deletes a message or bans someone, their emotes leave the screen and the pool too, unless someone else has used the same ones.
 
+**They land.** Emotes come down onto the bottom edge, bounce, roll off the steep bits and pile up, then fade after about 4 seconds. A spelled-out word falls apart onto the floor the same way; a firework's shells still burst in the air. The pile is capped — 160 emotes, and a fifth of the canvas high. Past 160 the ones that landed first fade early, and one that lands on top of a full-height pile fades where it lands. What a moderator removes leaves the pile too, and whatever was resting on it falls. Untick *Emotes land on the bottom edge and pile up before they fade* on the settings page (`emotes.land`) for the old way: off the bottom, or faded in the air.
+
 Animated emotes play — GIF, WebP and AVIF — once their frames are decoded. Ones the browser can't decode, or that are too big to keep in memory, show their first frame.
 
 What sets them off:

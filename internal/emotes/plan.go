@@ -109,6 +109,7 @@ type Show struct {
 	// takes its emotes away.
 	mu    sync.Mutex
 	chat  ChatConfig
+	land  bool      // bursts land and pile up
 	last  time.Time // the last burst chat set off
 	raids []*raid
 }
@@ -172,6 +173,7 @@ func (s *Show) Fire(r Request) error {
 
 func (s *Show) send(b wire.EmoteBurst, urls []string) {
 	b.URLs = slices.Clip(urls)
+	b.Land = s.land
 	s.Send(wire.Command{Type: wire.TypeEmotes, Burst: &b})
 }
 

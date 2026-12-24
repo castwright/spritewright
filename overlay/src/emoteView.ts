@@ -3,6 +3,7 @@
 import { Container, Graphics, Sprite, Texture, type Application } from "pixi.js";
 import { STAGE_WIDTH, launch, pose, prune, type Flyer } from "./emoteModel";
 import { EmoteImages } from "./emoteImages";
+import { Ground } from "./emoteLand";
 import type { EmoteMotions, Motion } from "./emoteMotion";
 import { emoteTexture } from "./emoteTexture";
 import type { EmoteBurst } from "./wire";
@@ -19,7 +20,7 @@ interface Picture {
 interface Playing {
   images: EmoteImages<Picture>;
   motions: Motion<Texture>[]; // held until the effect's over
-  until: number;
+  launched: boolean; // its flyers are in the list, so none left means it's over
 }
 
 export class EmoteView {
@@ -28,6 +29,7 @@ export class EmoteView {
   private readonly sprites: Sprite[] = [];
   private readonly layer = new Container();
   private readonly shapes: Picture[];
+  private readonly ground: Ground;
   /** How many emotes the last frame drew. */
   drawn = 0;
 
@@ -38,6 +40,7 @@ export class EmoteView {
   ) {
     app.stage.addChild(this.layer);
     this.shapes = drawShapes(app).map((still) => ({ still }));
+    this.ground = new Ground(app.screen.height / this.scale);
   }
 
   private get scale(): number {
@@ -46,14 +49,14 @@ export class EmoteView {
 
   /** play starts a burst once its emotes have loaded, or without the slow ones. */
   async play(burst: EmoteBurst): Promise<void> {
-    const playing: Playing = { images: new EmoteImages(), motions: [], until: Infinity };
+    const playing: Playing = { images: new EmoteImages(), motions: [], launched: false };
     this.playing.set(burst, playing);
     const loads = (burst.urls ?? []).map((u) => emoteTexture(u).then((t) => t && this.add(burst, playing, u, t)));
     await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, LOAD_WAIT))]);
     const now = this.now();
     this.flyers = prune(this.flyers, now);
     launch(this.flyers, burst, now, this.app.screen.height / this.scale);
-    playing.until = this.flyers.reduce((end, f) => (f.burst === burst ? Math.max(end, f.born + f.life) : end), now);
+    playing.launched = true;
     this.sync(); // clears out what's over, even if the page is hidden and nothing's drawing
   }
 
@@ -75,7 +78,12 @@ export class EmoteView {
   sync(): void {
     const now = this.now();
     const k = this.scale;
-    this.flyers = prune(this.flyers, now);
+    // What a moderator removed goes for good, off the pile too, so what was
+    // resting on it falls.
+    // Only ones in the air yet: picking fixes an emote's picture.
+    this.flyers = prune(this.flyers, now).filter((f) => f.born > now || this.playing.get(f.burst)?.images.pick(f.image, this.shapes) !== null);
+    this.ground.height = this.app.screen.height / k;
+    this.ground.update(this.flyers, now);
     let used = 0;
     for (const f of this.flyers) {
       const p = pose(f, now);
@@ -83,6 +91,7 @@ export class EmoteView {
       const picture = this.playing.get(f.burst)?.images.pick(f.image, this.shapes);
       if (!picture) continue;
       const tex = picture.motion?.frame(now) ?? picture.still;
+      f.tall ??= tex.height / Math.max(tex.width, tex.height, 1);
       const s = this.sprites[used] ?? this.addSprite();
       used++;
       if (s.texture !== tex) s.texture = tex;
@@ -99,16 +108,22 @@ export class EmoteView {
       s.texture = Texture.EMPTY; // or a spare sprite keeps an old emote in memory
     }
     // Last, when no sprite has their frames any more.
+    const live = new Set(this.flyers.map((f) => f.burst));
     for (const [b, p] of this.playing) {
-      if (p.until >= now) continue;
+      if (!p.launched || live.has(b)) continue;
       this.playing.delete(b);
       for (const m of p.motions) this.motions?.release(m);
     }
   }
 
-  /** How many emotes are in the air or waiting to go up. */
+  /** How many emotes are in the air, waiting to go up, or on the pile. */
   get count(): number {
     return this.flyers.length;
+  }
+
+  /** How many emotes are resting on the pile. */
+  get piled(): number {
+    return this.ground.piled(this.flyers);
   }
 
   private addSprite(): Sprite {
