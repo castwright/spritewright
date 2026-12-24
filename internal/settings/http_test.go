@@ -196,3 +196,15 @@ func TestQuestwrightTokenStaysHere(t *testing.T) {
 		t.Errorf("a token with a space = %d %s", w.Code, w.Body)
 	}
 }
+
+func TestGetListsPacks(t *testing.T) {
+	sv, mux, _, _ := service(t)
+	get := func() string { return do(mux, httptest.NewRequest("GET", "/api/settings", nil)).Body.String() }
+	if got := get(); !strings.Contains(got, `"packs":[],`) {
+		t.Errorf("with no packs wired = %s", got)
+	}
+	sv.Packs = func() []Pack { return []Pack{{ID: "default", Name: "Spritewright default"}} }
+	if got := get(); !strings.Contains(got, `"packs":[{"id":"default","name":"Spritewright default"}],`) {
+		t.Errorf("= %s", got)
+	}
+}

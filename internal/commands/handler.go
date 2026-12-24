@@ -1,10 +1,12 @@
 package commands
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/source"
@@ -106,17 +108,15 @@ func (h *Handler) run(cfg Config, call Call, viewer source.ViewerID, now time.Ti
 		return one(cmd, ok)
 	case Avatar:
 		want := strings.Join(call.Args, " ")
-		for _, ch := range h.choices() {
-			if strings.EqualFold(ch.Sprite, want) || strings.EqualFold(ch.Name, want) {
-				cmd, ok := e.SetLook(viewer, avatars.Look{Pack: ch.Pack, Sprite: ch.Sprite})
-				if ok && h.Saved != nil {
-					h.save("avatar", h.Saved.SetLook(string(viewer), ch.Pack, ch.Sprite, now))
-				}
-				if e.Playing(viewer) {
-					return one(e.Say(viewer, "Got it: "+ch.Name+", once your hero's offline", now))
-				}
-				return one(cmd, ok)
+		if ch, ok := find(h.choices(), want); ok {
+			cmd, ok := e.SetLook(viewer, avatars.Look{Pack: ch.Pack, Sprite: ch.Sprite})
+			if ok && h.Saved != nil {
+				h.save("avatar", h.Saved.SetLook(string(viewer), ch.Pack, ch.Sprite, now))
 			}
+			if e.Playing(viewer) {
+				return one(e.Say(viewer, "Got it: "+ch.Name+", once your hero's offline", now))
+			}
+			return one(cmd, ok)
 		}
 		return one(e.Say(viewer, h.list(cfg), now))
 	case Avatars:
@@ -138,16 +138,87 @@ func (h *Handler) choices() []Choice {
 	return h.Choices()
 }
 
-func (h *Handler) list(cfg Config) string {
-	var names []string
-	for _, ch := range h.choices() {
-		names = append(names, ch.Sprite)
+// find is the choice someone means by want: pack/name, or a name alone, which
+// is the first pack's that has it.
+func find(choices []Choice, want string) (Choice, bool) {
+	named := func(ch Choice, name string) bool {
+		return strings.EqualFold(ch.Sprite, name) || strings.EqualFold(ch.Name, name)
 	}
-	if len(names) == 0 {
+	if pack, name, ok := strings.Cut(want, "/"); ok {
+		for _, ch := range choices {
+			if strings.EqualFold(ch.Pack, pack) && named(ch, name) {
+				return ch, true
+			}
+		}
+	}
+	for _, ch := range choices {
+		if named(ch, want) {
+			return ch, true
+		}
+	}
+	return Choice{}, false
+}
+
+func (h *Handler) list(cfg Config) string {
+	choices := h.choices()
+	if len(choices) == 0 {
 		return "No avatars to pick from"
 	}
-	word := cfg.Commands[Avatar].Word
-	return "Pick one with " + cfg.Prefix + word + ": " + strings.Join(names, ", ")
+	// first is the pack a name alone gets, as find reads it. Another pack's
+	// avatar with that name is listed the way it has to be typed: pack/name.
+	first := map[string]string{}
+	for _, ch := range choices {
+		for _, name := range []string{ch.Sprite, ch.Name} {
+			if name = strings.ToLower(name); first[name] == "" {
+				first[name] = ch.Pack
+			}
+		}
+	}
+	var packs [][]string // each pack's names, in order
+	var names []string
+	for i, ch := range choices {
+		name := ch.Sprite
+		if first[strings.ToLower(name)] != ch.Pack {
+			name = ch.Pack + "/" + name
+		}
+		if i == 0 || choices[i-1].Pack != ch.Pack {
+			packs = append(packs, nil)
+		}
+		packs[len(packs)-1] = append(packs[len(packs)-1], name)
+		names = append(names, name)
+	}
+	intro := "Pick one with " + cfg.Prefix + cfg.Commands[Avatar].Word + ": "
+	all := intro + strings.Join(names, ", ")
+	if len(packs) == 1 || utf8.RuneCountInString(all) <= avatars.DefaultBubbleText {
+		return all
+	}
+	return intro + some(packs, avatars.DefaultBubbleText-utf8.RuneCountInString(intro))
+}
+
+// some is as many names as fit in size characters, taking one from each pack
+// in turn so every pack gets a look in, and how many it left out.
+func some(packs [][]string, size int) string {
+	var names []string
+	for i := 0; ; i++ {
+		before := len(names)
+		for _, p := range packs {
+			if i < len(p) {
+				names = append(names, p[i])
+			}
+		}
+		if len(names) == before {
+			break
+		}
+	}
+	out := names[0] + fmt.Sprintf(" and %d more", len(names)-1)
+	for n := 2; n < len(names); n++ {
+		next := strings.Join(names[:n], ", ") + fmt.Sprintf(" and %d more", len(names)-n)
+		if len(next) > size { // pack and avatar ids are ASCII
+			break
+		}
+		out = next
+	}
+	return out
 }
 
 // plainText is a message's text parts joined.

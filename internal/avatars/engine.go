@@ -40,10 +40,11 @@ type Engine struct {
 
 	mu      sync.Mutex
 	avatars map[source.ViewerID]*avatar
-	heroes  []Hero                    // online now, highest level first
-	heroOf  map[source.ViewerID]*Hero // by chatterKey
-	recheck bool                      // the config changed: go over the heroes on the next tick
-	removed map[source.ViewerID]bool  // by chatterKey: banned or timed out, and not back yet
+	heroes  []Hero                           // online now, highest level first
+	heroOf  map[source.ViewerID]*Hero        // by chatterKey
+	recheck bool                             // the config changed: go over the heroes on the next tick
+	relook  func(source.ViewerID, Look) Look // set by Relook, for the next tick
+	removed map[source.ViewerID]bool         // by chatterKey: banned or timed out, and not back yet
 }
 
 type avatar struct {
@@ -79,6 +80,15 @@ func (e *Engine) SetConfig(cfg Config) {
 	defer e.mu.Unlock()
 	e.cfg = cfg.withDefaults()
 	e.recheck = true
+}
+
+// Relook goes over the live chat avatars on the next tick: pick gets each
+// viewer and the look they have now, heroes aside, and returns the one they
+// should have. Colours stay.
+func (e *Engine) Relook(pick func(viewer source.ViewerID, now Look) Look) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.relook, e.recheck = pick, true
 }
 
 // Len is how many avatars are live.
@@ -347,6 +357,16 @@ func (e *Engine) Tick(now time.Time) []wire.Command {
 	var out []wire.Command
 	if e.recheck {
 		e.recheck = false
+		if e.relook != nil {
+			for _, a := range e.ordered() {
+				if a.hero == "" {
+					look := e.relook(source.ViewerID(a.ID), a.own)
+					a.own.Pack, a.own.Sprite = look.Pack, look.Sprite
+				}
+			}
+			e.relook = nil
+		}
+		// This dresses everyone, so it sends the new looks too.
 		out = e.setHeroes(e.heroes, now)
 	}
 	for _, a := range e.ordered() {

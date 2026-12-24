@@ -105,12 +105,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	} else {
 		defer saved.Close()
 	}
-	engine := avatars.New(conf.AvatarConfig(), savedChooser(saved, packs, packChooser(packs), logf), nil)
+	forViewers := newViewerPacks(packs, conf.Avatars.Packs, logf)
+	engine := avatars.New(conf.AvatarConfig(), savedChooser(saved, forViewers, forViewers.choose, logf), nil)
 	cmds := &commands.Handler{
 		Config:    conf.CommandConfig(),
 		Cooldowns: commands.NewCooldowns(),
 		Engine:    engine,
-		Choices:   packChoices(packs),
+		Choices:   forViewers.choices,
 	}
 	if saved != nil {
 		cmds.Saved = saved
@@ -135,6 +136,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	settingsAPI := settings.NewService(*configPath, conf)
 	settingsAPI.SourceNote = sourceNote
 	settingsAPI.Questwright = heroFeed.Status
+	settingsAPI.Packs = forViewers.list
 	settingsAPI.Register(mux)
 	mux.Handle("/", server.New(overlay.Pages(), hub))
 	srv := &http.Server{
@@ -199,6 +201,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	settingsAPI.Apply = func(s settings.Settings) error {
 		engine.SetConfig(s.AvatarConfig())
+		if forViewers.use(s.Avatars.Packs) {
+			engine.Relook(relook(saved, forViewers, logf))
+		}
 		cmds.SetConfig(s.CommandConfig())
 		show.SetChat(s.EmoteChatConfig())
 		heroFeed.Set(s.QuestwrightWorld())
