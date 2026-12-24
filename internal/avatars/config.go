@@ -18,6 +18,10 @@ const (
 	SpawnSubscribers = "subscribers" // subscribers, members, VIPs, moderators and the broadcaster
 )
 
+// DefaultBubbleText is how much text a bubble keeps unless Config says
+// otherwise.
+const DefaultBubbleText = 140
+
 // Config is how the engine behaves. Zero values take the defaults.
 type Config struct {
 	Spawn       string        // SpawnEveryone or SpawnSubscribers
@@ -74,7 +78,7 @@ func (c Config) withDefaults() Config {
 		c.BubbleTTL = 5 * time.Second
 	}
 	if c.BubbleText <= 0 {
-		c.BubbleText = 140
+		c.BubbleText = DefaultBubbleText
 	}
 	if c.Effects == nil {
 		c.Effects = DefaultEffects

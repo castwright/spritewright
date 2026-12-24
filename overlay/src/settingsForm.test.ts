@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { int, lines, pairs } from "./settingsForm";
+import { int, lines, packRows, pairs } from "./settingsForm";
 
 describe("settings form helpers", () => {
   it("lines trims, drops blanks and duplicates, and takes commas too", () => {
@@ -13,5 +13,16 @@ describe("settings form helpers", () => {
     expect(int("12.6", 5)).toBe(13);
     expect(int("", 5)).toBe(5);
     expect(int("abc", 5)).toBe(5);
+  });
+  it("packRows ticks what's on and keeps packs that aren't loaded", () => {
+    const loaded = [
+      { id: "default", name: "Spritewright default" },
+      { id: "fantasy", name: "Fantasy" },
+    ];
+    expect(packRows(loaded, ["gone", "fantasy", "gone"])).toEqual([
+      { id: "default", label: "Spritewright default (default)", on: false },
+      { id: "fantasy", label: "Fantasy (fantasy)", on: true },
+      { id: "gone", label: "gone — not loaded", on: true },
+    ]);
   });
 });

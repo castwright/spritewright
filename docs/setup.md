@@ -156,7 +156,7 @@ Run `spritewright.exe`. Windows may warn that it's from an unknown publisher; **
 | `-addr` | `127.0.0.1:3232` | where to serve the overlay and settings |
 | `-config` | `config.json` next to the binary | settings file |
 | `-db` | `spritewright.db` next to the binary | saved viewers |
-| `-packs` | `packs/` next to the binary | extra sprite packs |
+| `-packs` | `packs/` next to the binary | extra sprite packs; the settings page turns them on |
 | `-chatwright` | `http://127.0.0.1:3131/events` | Chatwright's feed; `-duplexchat` is the old name |
 | `-castwright`, `-castwright-token-file` | | attach to Castwright by hand |
 | `-v` | off | log every event |

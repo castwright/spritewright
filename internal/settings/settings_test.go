@@ -175,6 +175,25 @@ func TestEmoteChatConfig(t *testing.T) {
 	}
 }
 
+func TestPacksSetting(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	for name, tc := range map[string]struct{ body, want string }{
+		"an old file":           {`{"avatars": {"max_avatars": 20}}`, "default"},
+		"packs we may not have": {`{"avatars": {"max_avatars": 20, "packs": ["zoo", "Not An Id"]}}`, "zoo,Not An Id"},
+		"none":                  {`{"avatars": {"max_avatars": 20, "packs": []}}`, ""},
+		"null":                  {`{"avatars": {"max_avatars": 20, "packs": null}}`, ""},
+		"questwright stays off": {`{"avatars": {"max_avatars": 20, "packs": ["questwright", "zoo"]}}`, "zoo"},
+	} {
+		if err := os.WriteFile(path, []byte(tc.body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		s, err := Load(path)
+		if err != nil || s.Avatars.MaxAvatars != 20 || strings.Join(s.Avatars.Packs, ",") != tc.want {
+			t.Errorf("%s: %+v, %v; want packs %q", name, s.Avatars, err, tc.want)
+		}
+	}
+}
+
 // The engine reads 0 as not set, so a raid party of 0 has to reach it as none.
 func TestRaidPartyOfNone(t *testing.T) {
 	s := Defaults()
