@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/source"
 )
 
@@ -171,5 +172,22 @@ func TestEmoteChatConfig(t *testing.T) {
 	s.Emotes.ChatCooldown = -1
 	if errs := s.Validate(); len(errs) != 1 || !strings.Contains(errs[0], "emotes.chat_cooldown") {
 		t.Errorf("errs = %v", errs)
+	}
+}
+
+// The engine reads 0 as not set, so a raid party of 0 has to reach it as none.
+func TestRaidPartyOfNone(t *testing.T) {
+	s := Defaults()
+	raid := source.Event{
+		Kind: source.KindStream, Platform: "twitch", User: source.User{ID: "benchbuddy", Display: "BenchBuddy"},
+		Stream: &source.StreamEvent{Kind: "raid", Platform: "twitch", User: source.StreamUser{ID: "benchbuddy", Display: "BenchBuddy"}, Amount: &source.StreamAmount{Viewers: 42}},
+	}
+	for party, want := range map[int]int{0: 1, 3: 4, 8: 9} { // the raider comes either way
+		s.Avatars.RaidParty = party
+		e := avatars.New(s.AvatarConfig(), nil, nil)
+		e.Handle(raid, time.Unix(0, 0))
+		if got := e.Len(); got != want {
+			t.Errorf("a party of %d put %d avatars on screen, want %d", party, got, want)
+		}
 	}
 }

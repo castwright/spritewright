@@ -38,7 +38,7 @@ type Config struct {
 	Effects      map[string]wire.EffectSpec // particle effects by name
 	EventEffects map[string]string          // stream event kind → effect name
 	Redemptions  map[string]string          // channel-point reward title (any case) → jump, attack or an effect name
-	RaidParty    int                        // at most this many walk in behind a raider
+	RaidParty    int                        // at most this many walk in behind a raider; below 0 for none
 	RaidStay     time.Duration              // how long the raid party stays
 }
 
@@ -91,7 +91,7 @@ func (c Config) withDefaults() Config {
 		}
 		c.Redemptions = lower
 	}
-	if c.RaidParty <= 0 {
+	if c.RaidParty == 0 {
 		c.RaidParty = 8
 	}
 	if c.RaidStay <= 0 {
