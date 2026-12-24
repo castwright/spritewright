@@ -166,6 +166,7 @@ Run `spritewright.exe`. Windows may warn that it's from an unknown publisher; **
 | Flag | Default | |
 |---|---|---|
 | `-addr` | `127.0.0.1:3232` | where to serve the overlay and settings |
+| `-public-url` | the address it listens on | what other machines call it, like `https://avatars.example.com`, when it's behind a proxy or in a container. Castwright only takes plugins on its own machine for now |
 | `-config` | `config.json` next to the binary | settings file |
 | `-db` | `spritewright.db` next to the binary | saved viewers |
 | `-packs` | `packs/` next to the binary | extra sprite packs; the settings page turns them on |

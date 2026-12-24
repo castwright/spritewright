@@ -129,7 +129,7 @@ The full list of flags is in [setup.md](setup.md#options). These are the ones th
 
 - **Castwright starting spritewright as a plugin** overrides `source` too. It passes the address and token in the environment, and wins over `-chatwright`.
 - **`-castwright-token-file` alone does nothing** when you run spritewright by hand. It goes with `-castwright`.
-- **`-addr`, `-config`, `-db` and `-packs`** have no key in the file. They're flags only.
+- **`-addr`, `-public-url`, `-config`, `-db` and `-packs`** have no key in the file. They're flags only.
 
 What you save while a flag is in charge is still saved. It applies once the flag's gone.
 
