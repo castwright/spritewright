@@ -2,6 +2,7 @@
 // socket, so a stream that doesn't want them never loads any of it.
 
 import { Application } from "pixi.js";
+import { emoteMotions } from "./emoteAnimate";
 import { EmoteView } from "./emoteView";
 import { readEmoteOptions } from "./options";
 import { connect, socketURL } from "./socket";
@@ -14,7 +15,7 @@ await app.init({ ...stageOptions(window), roundPixels: false });
 document.body.appendChild(app.canvas);
 
 const opts = readEmoteOptions(location.search);
-const view = new EmoteView(app);
+const view = new EmoteView(app, opts.animate ? emoteMotions() : null);
 const stats = opts.stats ? statsBox("emotes", () => view.drawn) : null;
 app.ticker.add(() => {
   stats?.frame();

@@ -35,14 +35,14 @@ it("drops an image without moving the others", () => {
 it("keeps out an image that loads after it was dropped", () => {
   const e = new EmoteImages<string>();
   e.drop(["u1"]);
-  e.add("u1", "one");
+  expect(e.add("u1", "one")).toBe(false);
   expect(e.pick(0, spare)).toBe("heart");
 });
 
 it("drops everything, shapes and late images too", () => {
   const e = new EmoteImages<string>();
-  e.add("u1", "one");
+  expect(e.add("u1", "one")).toBe(true);
   e.drop();
-  e.add("u2", "two");
+  expect(e.add("u2", "two")).toBe(false);
   expect([0, 1].map((n) => e.pick(n, spare))).toEqual([null, null]);
 });

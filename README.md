@@ -71,11 +71,11 @@ A second page, `http://127.0.0.1:3232/emotes`, throws emotes around the whole ca
 - **firework** — shells that climb, then burst
 - **spell** — a word or two (up to 16 characters) written in emotes
 
-Bigger moments get more emotes, larger ones and more time — 5 gifts clearly beat 1, and it tops out before 5000 bits bury the stream. The emotes are the ones chat has used lately; until there are any, it throws plain shapes. When a moderator deletes a message or bans someone, their emotes leave the screen and the pool too, unless someone else has used the same ones. Animated emotes show their first frame.
+Bigger moments get more emotes, larger ones and more time — 5 gifts clearly beat 1, and it tops out before 5000 bits bury the stream. The emotes are the ones chat has used lately; until there are any, it throws plain shapes. When a moderator deletes a message or bans someone, their emotes leave the screen and the pool too, unless someone else has used the same ones. Animated emotes play — GIF, WebP and AVIF — once their frames are decoded. Ones the browser can't decode, or that are too big to keep in memory, show their first frame.
 
 Under Castwright, its event rules and Stream Deck keys set them off: a sub explodes, a raid rains, a key spells GG. The rules are in [docs/setup.md](docs/setup.md#emote-effects-from-castwright). Chat can too: turn on *Emotes in chat set off a small burst* on the settings page, and a message with emotes throws a handful of them, at most once every 10 seconds (you pick). It's off out of the box. The buttons at the bottom of that page fire any preset by hand, with or without Castwright. Either way the page has to be open somewhere — with nowhere to draw, whoever asked gets told so.
 
-`?scale=1.5` makes every emote half as big again (0.25–4), and `?stats=1` shows the frame rate. Don't add the source and nothing loads — it's a separate page with its own socket.
+`?scale=1.5` makes every emote half as big again (0.25–4), `?animate=0` keeps animated ones on their first frame, for slower machines, and `?stats=1` shows the frame rate. Don't add the source and nothing loads — it's a separate page with its own socket.
 
 ## Chat commands
 
@@ -83,8 +83,8 @@ Under Castwright, its event rules and Stream Deck keys set them off: a sub explo
 |---|---|---|
 | `!jump` | your avatar jumps | 5 s each |
 | `!color <name or #hex>` | changes your name tag colour: red, orange, yellow, green, teal, blue, purple, pink, white, gray, gold, or `#rrggbb` | 10 s each |
-| `!avatar <name>` | picks a different avatar | 10 s each |
-| `!avatars` | lists the avatars in your bubble | 30 s for everyone |
+| `!avatar <name>` | picks a different avatar; `!avatar pack/name` when two packs share a name | 10 s each |
+| `!avatars` | lists the avatars in your bubble, or a few from each pack when they don't all fit | 30 s for everyone |
 | `!attack @someone` | swings at another viewer's avatar, which gets knocked into a hop | 15 s each, 2 s for everyone |
 
 Your first message can be a command — it spawns your avatar and runs. Command messages don't show in bubbles. Moderators and the broadcaster skip cooldowns. Each command can be turned off, renamed or limited to subscribers, VIPs, mods or the broadcaster on the settings page.
@@ -130,4 +130,4 @@ Castwright wins when both are around: under Castwright, Chatwright is the chat c
 A viewer is `platform + user id`, never a display name. `-v` logs every event as it arrives.
 ## Sprite packs
 
-Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. To use your own, put it in `packs/default` next to the binary (`-packs` moves the `packs/` folder) and it replaces the built-in one. Check it first with `./spritewright pack check <folder>`. The format is in [docs/sprite-packs.md](docs/sprite-packs.md).
+Avatars come from sprite packs: a `pack.json` and a PNG sheet per character. To use your own, put its folder in `packs/` next to the binary (`-packs` moves that), restart, and tick it under *Sprite packs* on the settings page. Tick as many as you like; only the built-in `default` is on out of the box. Check it first with `./spritewright pack check <folder>`. The format is in [docs/sprite-packs.md](docs/sprite-packs.md).

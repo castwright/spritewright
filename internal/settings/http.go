@@ -37,6 +37,8 @@ type Service struct {
 	SourceNote string
 	// Questwright says how reading heroes is going; "" for nothing to say.
 	Questwright func() string
+	// Packs is the loaded sprite packs that can be turned on for viewers.
+	Packs func() []Pack
 
 	mu      sync.Mutex
 	current Settings
@@ -57,6 +59,12 @@ func (sv *Service) Current() Settings {
 // TestKinds are what Test accepts.
 var TestKinds = []string{"chat", "follow", "sub", "cheer", "raid", "redemption"}
 
+// Pack is a sprite pack the settings page offers.
+type Pack struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 type view struct {
 	Settings     Settings `json:"settings"`
 	Effects      []string `json:"effects"`
@@ -64,6 +72,7 @@ type view struct {
 	Levels       []string `json:"levels"`
 	Tests        []string `json:"tests"`
 	EmotePresets []string `json:"emote_presets"`
+	Packs        []Pack   `json:"packs"`
 	SourceNote   string   `json:"source_note,omitempty"`
 
 	// The token itself never leaves; this says whether there is one.
@@ -88,10 +97,14 @@ func (sv *Service) view() view {
 	if sv.Questwright != nil {
 		status = sv.Questwright()
 	}
+	packs := []Pack{}
+	if sv.Packs != nil {
+		packs = append(packs, sv.Packs()...)
+	}
 	return view{
 		Settings: s, Effects: effects, Events: events,
 		Levels: []string{"everyone", "subscriber", "vip", "moderator", "broadcaster"},
-		Tests:  TestKinds, EmotePresets: emotes.Presets, SourceNote: sv.SourceNote,
+		Tests:  TestKinds, EmotePresets: emotes.Presets, Packs: packs, SourceNote: sv.SourceNote,
 		QuestwrightToken: hasToken, QuestwrightStatus: status,
 	}
 }

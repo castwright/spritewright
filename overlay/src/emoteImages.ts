@@ -10,9 +10,11 @@ export class EmoteImages<T> {
   private readonly dropped = new Set<string>();
   private cleared = false;
 
-  /** add takes an image that's loaded, unless it's been dropped since. */
-  add(url: string, image: T): void {
-    if (!this.dropped.has(url)) this.loaded.push({ url, image });
+  /** add takes an image that's loaded, or says no if it's been dropped since. */
+  add(url: string, image: T): boolean {
+    if (this.cleared || this.dropped.has(url)) return false;
+    this.loaded.push({ url, image });
+    return true;
   }
 
   /** drop takes images out for good; with no list, the whole effect. */

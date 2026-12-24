@@ -6,11 +6,13 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/castwright/spritewright/internal/emotes"
+	"github.com/castwright/spritewright/internal/settings"
 	"github.com/castwright/spritewright/internal/wire"
 	"github.com/coder/websocket"
 )
@@ -174,4 +176,71 @@ func TestChatEmoteToEffect(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatalf("run = %v", err)
 	}
+}
+
+// Swapping packs on the settings page changes an avatar that's already on
+// screen, and !avatar's list with it.
+func TestPacksApplyLive(t *testing.T) {
+	dir := t.TempDir()
+	copyDefaultPack(t, filepath.Join(dir, "packs", "extra"))
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	var out syncBuffer
+	done := make(chan error, 1)
+	go func() {
+		done <- run(ctx, []string{
+			"-addr", "127.0.0.1:0", "-chatwright", "http://127.0.0.1:1/events", "-packs", filepath.Join(dir, "packs"),
+			"-config", filepath.Join(dir, "config.json"), "-db", filepath.Join(dir, "v.db"),
+		}, &out, io.Discard)
+	}()
+	url := waitURL(t, &out)
+
+	send := func(method, path, body string) {
+		t.Helper()
+		r, _ := http.NewRequestWithContext(ctx, method, url+path, strings.NewReader(body))
+		r.Header.Set("X-Spritewright", "1")
+		resp, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("%s %s = %d", method, path, resp.StatusCode)
+		}
+	}
+	c, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(url, "http")+"ws", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.CloseNow() }()
+	next := func(kind string) wire.Command {
+		t.Helper()
+		for {
+			_, b, err := c.Read(ctx)
+			if err != nil {
+				t.Fatalf("waiting for %s: %v; log:\n%s", kind, err, out.String())
+			}
+			var cmd wire.Command
+			if err := json.Unmarshal(b, &cmd); err != nil {
+				t.Fatal(err)
+			}
+			if cmd.Type == kind {
+				return cmd
+			}
+		}
+	}
+	next(wire.TypeSnapshot)
+	send("POST", "api/test", `{"kind":"chat"}`)
+	if a := next(wire.TypeSpawn).Avatar; a.Pack != "default" {
+		t.Fatalf("a new install spawned %+v", a)
+	}
+	s := settings.Defaults()
+	s.Avatars.Packs = []string{"extra"}
+	b, _ := json.Marshal(s)
+	send("PUT", "api/settings", string(b))
+	if a := next(wire.TypeUpdate).Avatar; a.Pack != "extra" {
+		t.Fatalf("after turning default off = %+v", a)
+	}
+	cancel()
+	<-done
 }

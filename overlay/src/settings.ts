@@ -1,6 +1,6 @@
 // The settings page: reads /api/settings, builds a form, saves with PUT.
 
-import { int, lines, pairs } from "./settingsForm";
+import { int, lines, packRows, pairs } from "./settingsForm";
 
 interface CommandSpec {
   word: string;
@@ -14,6 +14,7 @@ interface Settings {
   source: { castwright: string; castwright_token_file: string; chatwright: string };
   avatars: {
     spawn: string;
+    packs: string[] | null;
     idle_minutes: number;
     max_avatars: number;
     ignore: string[];
@@ -36,6 +37,7 @@ interface View {
   levels: string[];
   tests: string[];
   emote_presets: string[];
+  packs: { id: string; name: string }[];
   source_note?: string;
   questwright_token_set: boolean;
   questwright_status?: string;
@@ -119,6 +121,18 @@ function render(v: View) {
     field("Never give these chatters an avatar", el("textarea", { name: "ignore" }, s.avatars.ignore.join("\n")), "one login or name per line — bots, mostly"),
   );
 
+  // Sprite packs
+  const packs = packRows(v.packs, s.avatars.packs ?? []).map((p) => ({ id: p.id, label: p.label, box: Object.assign(input(`pack:${p.id}`, "", "checkbox"), { checked: p.on }) }));
+  const pk = el(
+    "section",
+    {},
+    el("h2", {}, "Sprite packs"),
+    el("p", { class: "hint" }, "Viewers get an avatar from any pack that's ticked, and !avatar offers them all. With none ticked, it's the default pack."),
+    el("div", { class: "grid" }, ...packs.map((p) => el("label", { class: "check" }, p.box, p.label))),
+    el("p", {}),
+    el("p", { class: "hint" }, "Turn a pack off and anyone wearing it changes right away. Turn it back on and saved picks from it return. A new pack folder shows up here after a restart."),
+  );
+
   // Event effects
   const fx = el("section", {}, el("h2", {}, "Stream events"), el("p", { class: "hint" }, "The effect each event plays on the viewer's avatar. These need Castwright, except a hero's level up, which comes from Questwright."));
   const fxGrid = el("div", { class: "grid" });
@@ -187,7 +201,7 @@ function render(v: View) {
     "section",
     {},
     el("h2", {}, "Emote effects"),
-    el("p", { class: "hint" }, "Plays on the ", el("a", { href: "./emotes", target: "_blank" }, "/emotes"), " page. Chatters who never get an avatar don't set it off."),
+    el("p", { class: "hint" }, "Plays on the ", el("a", { href: "./emotes", target: "_blank" }, "/emotes"), " page. Chatters on the \"Never give these chatters an avatar\" list don't set it off."),
     el(
       "div",
       { class: "grid" },
@@ -268,13 +282,14 @@ function render(v: View) {
   const save = el("button", { type: "submit", class: "primary" }, "Save");
   const bar = el("div", { class: "savebar" }, save, saveStatus);
 
-  form.append(src, av, fx, rd, cm, emo, qw, bar);
+  form.append(src, av, pk, fx, rd, cm, emo, qw, bar);
   form.onsubmit = async (e) => {
     e.preventDefault();
     const next: Settings = structuredClone(s);
     next.source = { castwright: val(form, "castwright").trim(), castwright_token_file: val(form, "castwright_token_file").trim(), chatwright: val(form, "chatwright").trim() };
     const a = next.avatars;
     a.spawn = val(form, "spawn");
+    a.packs = packs.filter((p) => p.box.checked).map((p) => p.id);
     a.idle_minutes = int(val(form, "idle_minutes"), a.idle_minutes);
     a.max_avatars = int(val(form, "max_avatars"), a.max_avatars);
     a.walk_speed = int(val(form, "walk_speed"), a.walk_speed);

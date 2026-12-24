@@ -119,12 +119,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			defer saved.Close()
 		}
 	}
-	engine := avatars.New(avatarConfig(conf), savedChooser(saved, packs, packChooser(packs), logf), nil)
+	forViewers := newViewerPacks(packs, conf.Avatars.Packs, logf)
+	engine := avatars.New(avatarConfig(conf), savedChooser(saved, forViewers, forViewers.choose, logf), nil)
 	cmds := &commands.Handler{
 		Config:    conf.CommandConfig(),
 		Cooldowns: commands.NewCooldowns(),
 		Engine:    engine,
-		Choices:   packChoices(packs),
+		Choices:   forViewers.choices,
 	}
 	if saved != nil {
 		cmds.Saved = saved
@@ -152,6 +153,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	settingsAPI := settings.NewService(*configPath, conf)
 	settingsAPI.SourceNote = sourceNote
 	settingsAPI.Questwright = heroFeed.Status
+	settingsAPI.Packs = forViewers.list
 	settingsAPI.Register(mux)
 	mux.Handle("/", server.New(overlay.Pages(), hub))
 	srv := &http.Server{
@@ -168,7 +170,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			src.Actions, src.Act = emotes.Actions(), show.Act
 		case *source.Demo:
 			src.Command = func(id string) string { return demoCommand(settingsAPI.Current().CommandConfig(), id) }
-			for _, c := range packChoices(packs)() {
+			for _, c := range forViewers.choices() {
 				src.Avatars = append(src.Avatars, c.Sprite)
 			}
 		}
@@ -228,6 +230,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	settingsAPI.Apply = func(s settings.Settings) error {
 		engine.SetConfig(avatarConfig(s))
+		if forViewers.use(s.Avatars.Packs) {
+			engine.Relook(relook(saved, forViewers, logf))
+		}
 		cmds.SetConfig(s.CommandConfig())
 		show.SetChat(s.EmoteChatConfig())
 		heroFeed.Set(world(s))

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/source"
 )
 
@@ -171,5 +172,41 @@ func TestEmoteChatConfig(t *testing.T) {
 	s.Emotes.ChatCooldown = -1
 	if errs := s.Validate(); len(errs) != 1 || !strings.Contains(errs[0], "emotes.chat_cooldown") {
 		t.Errorf("errs = %v", errs)
+	}
+}
+
+func TestPacksSetting(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	for name, tc := range map[string]struct{ body, want string }{
+		"an old file":           {`{"avatars": {"max_avatars": 20}}`, "default"},
+		"packs we may not have": {`{"avatars": {"max_avatars": 20, "packs": ["zoo", "Not An Id"]}}`, "zoo,Not An Id"},
+		"none":                  {`{"avatars": {"max_avatars": 20, "packs": []}}`, ""},
+		"null":                  {`{"avatars": {"max_avatars": 20, "packs": null}}`, ""},
+		"questwright stays off": {`{"avatars": {"max_avatars": 20, "packs": ["questwright", "zoo"]}}`, "zoo"},
+	} {
+		if err := os.WriteFile(path, []byte(tc.body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		s, err := Load(path)
+		if err != nil || s.Avatars.MaxAvatars != 20 || strings.Join(s.Avatars.Packs, ",") != tc.want {
+			t.Errorf("%s: %+v, %v; want packs %q", name, s.Avatars, err, tc.want)
+		}
+	}
+}
+
+// The engine reads 0 as not set, so a raid party of 0 has to reach it as none.
+func TestRaidPartyOfNone(t *testing.T) {
+	s := Defaults()
+	raid := source.Event{
+		Kind: source.KindStream, Platform: "twitch", User: source.User{ID: "benchbuddy", Display: "BenchBuddy"},
+		Stream: &source.StreamEvent{Kind: "raid", Platform: "twitch", User: source.StreamUser{ID: "benchbuddy", Display: "BenchBuddy"}, Amount: &source.StreamAmount{Viewers: 42}},
+	}
+	for party, want := range map[int]int{0: 1, 3: 4, 8: 9} { // the raider comes either way
+		s.Avatars.RaidParty = party
+		e := avatars.New(s.AvatarConfig(), nil, nil)
+		e.Handle(raid, time.Unix(0, 0))
+		if got := e.Len(); got != want {
+			t.Errorf("a party of %d put %d avatars on screen, want %d", party, got, want)
+		}
 	}
 }
