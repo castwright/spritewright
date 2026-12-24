@@ -68,6 +68,14 @@ The list comes from Chatwright 2.3 or later, at the address under *Where chat co
 
 New emotes turn up within about ten minutes. If you'd rather only see what chat sends, untick *Use your channel's own emotes until chat has sent enough* on the settings page.
 
+### Where they land
+
+On the bottom edge of the canvas. Emotes bounce, settle and pile up on each other, then fade about five seconds later — one that's holding others up waits for them. Words from **spell** fall apart onto the same heap. Firework sparks mostly burn out in the air, and a third of them make it down.
+
+A pile stops at a quarter of the canvas and spills the rest off the bottom. A new effect that needs the room clears it. Emotes don't land on avatars: those are a separate page.
+
+Rather have the bottom of the screen to yourself? Untick *Emotes land on the bottom edge and pile up for a few seconds* on the settings page, and they fall past it.
+
 ### What sets them off
 
 - **Castwright's event rules and Stream Deck keys** — a sub explodes, a raid rains, a key spells GG. The rules are in [setup.md](setup.md#emote-effects-from-castwright).

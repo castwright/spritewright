@@ -166,6 +166,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	mux := http.NewServeMux()
 	show.SetChat(conf.EmoteChatConfig())
+	show.SetLand(conf.Emotes.Land)
 	mux.Handle("GET /ws/emotes", emoteHub)
 	mux.Handle("GET /packs/", packs)
 	mux.Handle("GET /settings", http.RedirectHandler("/settings.html", http.StatusFound))
@@ -256,6 +257,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		}
 		cmds.SetConfig(s.CommandConfig())
 		show.SetChat(s.EmoteChatConfig())
+		show.SetLand(s.Emotes.Land)
 		if show.Own != nil {
 			show.Own.Set(ownFeed(s))
 		}

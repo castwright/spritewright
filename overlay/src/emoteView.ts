@@ -1,7 +1,7 @@
 // Draws flyers with PixiJS: one sprite each, reused from frame to frame.
 
 import { Container, Graphics, Sprite, Texture, type Application } from "pixi.js";
-import { STAGE_WIDTH, launch, pose, prune, type Flyer } from "./emoteModel";
+import { STAGE_WIDTH, launch, pose, prune, remove, type Flyer } from "./emoteModel";
 import { EmoteImages } from "./emoteImages";
 import type { EmoteMotions, Motion } from "./emoteMotion";
 import { emoteTexture } from "./emoteTexture";
@@ -19,7 +19,7 @@ interface Picture {
 interface Playing {
   images: EmoteImages<Picture>;
   motions: Motion<Texture>[]; // held until the effect's over
-  until: number;
+  thrown: boolean;
 }
 
 export class EmoteView {
@@ -40,20 +40,25 @@ export class EmoteView {
     this.shapes = drawShapes(app).map((still) => ({ still }));
   }
 
+  /** The canvas's height, in the model's units. */
+  private get height(): number {
+    return this.app.screen.height / this.scale;
+  }
+
   private get scale(): number {
     return this.app.screen.width / STAGE_WIDTH;
   }
 
   /** play starts a burst once its emotes have loaded, or without the slow ones. */
   async play(burst: EmoteBurst): Promise<void> {
-    const playing: Playing = { images: new EmoteImages(), motions: [], until: Infinity };
+    const playing: Playing = { images: new EmoteImages(), motions: [], thrown: false };
     this.playing.set(burst, playing);
     const loads = (burst.urls ?? []).map((u) => emoteTexture(u).then((t) => t && this.add(burst, playing, u, t)));
     await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, LOAD_WAIT))]);
     const now = this.now();
     this.flyers = prune(this.flyers, now);
-    launch(this.flyers, burst, now, this.app.screen.height / this.scale);
-    playing.until = this.flyers.reduce((end, f) => (f.burst === burst ? Math.max(end, f.born + f.life) : end), now);
+    launch(this.flyers, burst, now, this.height);
+    playing.thrown = true;
     this.sync(); // clears out what's over, even if the page is hidden and nothing's drawing
   }
 
@@ -68,8 +73,14 @@ export class EmoteView {
   /** drop takes images out of whatever's playing; with no list, everything. */
   drop(urls?: string[]): void {
     for (const { images } of this.playing.values()) images.drop(urls);
+    const gone = (f: Flyer) => this.picture(f) === null;
+    this.flyers = remove(this.flyers, gone, this.now(), this.height);
     this.sync(); // takes them off the sprites, so their frames can go
     this.motions?.drop(urls);
+  }
+
+  private picture(f: Flyer): Picture | null {
+    return this.playing.get(f.burst)?.images.pick(f.image, this.shapes) ?? null;
   }
 
   sync(): void {
@@ -80,7 +91,7 @@ export class EmoteView {
     for (const f of this.flyers) {
       const p = pose(f, now);
       if (!p) continue;
-      const picture = this.playing.get(f.burst)?.images.pick(f.image, this.shapes);
+      const picture = this.picture(f);
       if (!picture) continue;
       const tex = picture.motion?.frame(now) ?? picture.still;
       const s = this.sprites[used] ?? this.addSprite();
@@ -99,14 +110,15 @@ export class EmoteView {
       s.texture = Texture.EMPTY; // or a spare sprite keeps an old emote in memory
     }
     // Last, when no sprite has their frames any more.
+    const up = new Set(this.flyers.map((f) => f.burst));
     for (const [b, p] of this.playing) {
-      if (p.until >= now) continue;
+      if (!p.thrown || up.has(b)) continue;
       this.playing.delete(b);
       for (const m of p.motions) this.motions?.release(m);
     }
   }
 
-  /** How many emotes are in the air or waiting to go up. */
+  /** How many emotes are in the air, waiting to go up or lying about. */
   get count(): number {
     return this.flyers.length;
   }

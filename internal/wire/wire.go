@@ -102,6 +102,7 @@ type EmoteBurst struct {
 	SpreadMillis int      `json:"spread_ms"`        // how long they keep coming; for spell, how long the word stays
 	Shells       int      `json:"shells,omitempty"` // firework: how many
 	Text         string   `json:"text,omitempty"`   // spell: A-Z, 0-9 and a little punctuation
+	Land         bool     `json:"land,omitempty"`   // land on the bottom edge and pile up, instead of falling off it
 }
 
 // Avatar is one viewer's avatar as the overlay draws it.

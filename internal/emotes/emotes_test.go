@@ -278,3 +278,16 @@ func TestBannedRaider(t *testing.T) {
 		t.Errorf("sent %+v for a rain that's over", <-sent)
 	}
 }
+
+func TestLand(t *testing.T) {
+	s, sent := show(nil)
+	for _, on := range []bool{true, false} {
+		s.SetLand(on)
+		if err := s.Fire(Request{Preset: Explode}); err != nil {
+			t.Fatal(err)
+		}
+		if got := (<-sent).Burst.Land; got != on {
+			t.Errorf("land = %v, want %v", got, on)
+		}
+	}
+}

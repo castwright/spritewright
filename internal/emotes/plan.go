@@ -111,6 +111,7 @@ type Show struct {
 	// takes its emotes away.
 	mu    sync.Mutex
 	chat  ChatConfig
+	land  bool
 	last  time.Time // the last burst chat set off
 	raids []*raid
 }
@@ -123,8 +124,15 @@ type raid struct {
 	until   time.Time // when the rain is over; zero while looking
 }
 
-// rainFor is longer than the longest rain stays up.
-const rainFor = 30 * time.Second
+// rainFor is longer than the longest rain stays up, its pile included.
+const rainFor = 90 * time.Second
+
+// SetLand is whether emotes land and pile up, or fall off the bottom.
+func (s *Show) SetLand(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.land = on
+}
 
 // Handle keeps up with chat and its moderation. What a moderator removes
 // leaves the pool, and any effect that's playing. It's meant for every event.
@@ -173,7 +181,7 @@ func (s *Show) Fire(r Request) error {
 }
 
 func (s *Show) send(b wire.EmoteBurst, urls []string) {
-	b.URLs = slices.Clip(urls)
+	b.URLs, b.Land = slices.Clip(urls), s.land
 	s.Send(wire.Command{Type: wire.TypeEmotes, Burst: &b})
 }
 
