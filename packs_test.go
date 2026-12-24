@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
+	"image"
+	"image/png"
 	"io"
 	"net/http"
 	"os"
@@ -283,5 +285,52 @@ func TestHeroLook(t *testing.T) {
 		if got := look(class); got.Pack != heropack.ID || got.Sprite != want {
 			t.Errorf("%q looks like %+v, want %s", class, got, want)
 		}
+	}
+}
+
+func TestPackImportCommand(t *testing.T) {
+	src := t.TempDir()
+	img := image.NewNRGBA(image.Rect(0, 0, 8, 40))
+	for i := range img.Pix {
+		img.Pix[i] = 255
+	}
+	var sheet bytes.Buffer
+	if err := png.Encode(&sheet, img); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "Frog.png"), sheet.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "notes.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(t.TempDir(), "mine")
+
+	for _, args := range [][]string{
+		{src, dest},
+		{"-frame", "8x8", src},
+		{"-frame", "8", src, dest},
+		{"-frame", "8x8", src, dest, "extra"},
+		{"-frame", "8x8", "-fps", "0", src, dest},
+	} {
+		if err := run(context.Background(), append([]string{"pack", "import"}, args...), io.Discard, io.Discard); err == nil {
+			t.Errorf("%v: no error", args)
+		}
+	}
+	if _, err := os.Stat(dest); err == nil {
+		t.Fatal("a bad command made the pack")
+	}
+
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"pack", "import", src, dest, "-frame", "8x8", "-fps", "12"}, &out, io.Discard); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+	for _, want := range []string{"1 avatars", `skipped "notes.txt"`, "Not carried over", "sit and stand", "license", "12 fps"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output doesn't say %q:\n%s", want, out.String())
+		}
+	}
+	if err := run(context.Background(), []string{"pack", "check", dest}, &out, io.Discard); err != nil {
+		t.Errorf("pack check: %v\n%s", err, out.String())
 	}
 }
