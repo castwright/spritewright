@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/castwright/spritewright/compare/v0.17.0...v0.17.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **emotes:** scale emotes in a spelled word by the part that's drawn ([#108](https://github.com/castwright/spritewright/issues/108)) ([30d1f04](https://github.com/castwright/spritewright/commit/30d1f04bad03857637e6a953ef13533b0c35fb2e))
+
 ## [0.17.0](https://github.com/castwright/spritewright/compare/v0.16.0...v0.17.0) (2026-12-25)
 
 
