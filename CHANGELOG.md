@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/castwright/spritewright/compare/v0.15.0...v0.16.0) (2026-12-25)
+
+
+### Features
+
+* **panel:** a page of buttons for a viewer's own avatar, to try on the streaming machine ([#109](https://github.com/castwright/spritewright/issues/109)) ([1ee7827](https://github.com/castwright/spritewright/commit/1ee782779f6958896505363943091117183ffaec))
+
 ## [0.15.0](https://github.com/castwright/spritewright/compare/v0.14.0...v0.15.0) (2026-12-24)
 
 
