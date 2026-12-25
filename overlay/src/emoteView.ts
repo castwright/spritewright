@@ -2,6 +2,7 @@
 
 import { Container, Graphics, Sprite, Texture, type Application } from "pixi.js";
 import { STAGE_WIDTH, launch, pose, prune, remove, type Flyer } from "./emoteModel";
+import { WHOLE, around, drawnBox, fit, type Box } from "./emoteBox";
 import { EmoteImages } from "./emoteImages";
 import type { EmoteMotions, Motion } from "./emoteMotion";
 import { emoteTexture } from "./emoteTexture";
@@ -14,6 +15,8 @@ const LOAD_WAIT = 800;
 interface Picture {
   still: Texture;
   motion?: Motion<Texture>;
+  box?: Box; // the part of still that's drawn, once a word's needed it
+  allBox?: Box; // and of every frame
 }
 
 interface Playing {
@@ -101,8 +104,11 @@ export class EmoteView {
       s.position.set(p.x * k, p.y * k);
       s.rotation = p.angle;
       s.alpha = p.alpha;
-      // By the longer side, so wide emotes keep their shape.
-      s.scale.set((p.size * k) / Math.max(tex.width, tex.height, 1));
+      // By the longer side, so wide emotes keep their shape. In a word it's the
+      // part that's drawn that has to fill the cell, or its letter has gaps.
+      const fitted = fit(f.target ? drawnPart(picture) : WHOLE, tex.width, tex.height, p.size * k);
+      s.anchor.set(fitted.x, fitted.y);
+      s.scale.set(fitted.scale);
     }
     this.drawn = used;
     for (const s of this.sprites.slice(used)) {
@@ -125,10 +131,45 @@ export class EmoteView {
 
   private addSprite(): Sprite {
     const s = new Sprite(Texture.EMPTY);
-    s.anchor.set(0.5);
     this.sprites.push(s);
     this.layer.addChild(s);
     return s;
+  }
+}
+
+/** drawnPart measures a picture once, and once more when its animation's in. One box for every frame, or it'd jitter. */
+function drawnPart(p: Picture): Box {
+  if (p.allBox) return p.allBox;
+  p.box ??= around([measure(p.still)]);
+  if (p.motion?.state !== "ready") return p.box;
+  const { frames } = p.motion;
+  const step = Math.max(1, Math.ceil(frames.length / MEASURED));
+  p.allBox = around([p.still, ...frames.filter((_, i) => i % step === 0)].map(measure));
+  return p.allBox;
+}
+
+const MEASURED = 16; // frames at most, evenly spread: each one's read back from the image
+const SAMPLE = 48; // px on the longer side is plenty to find an edge by
+let sampler: CanvasRenderingContext2D | null | undefined;
+
+/** measure is the part of a texture that's drawn, or null when there's no telling. */
+function measure(tex: Texture): Box | null {
+  const image: unknown = tex.source.resource;
+  if (!(image instanceof HTMLImageElement || image instanceof ImageBitmap)) return null;
+  const k = Math.min(1, SAMPLE / Math.max(tex.width, tex.height, 1));
+  const [w, h] = [Math.max(1, Math.round(tex.width * k)), Math.max(1, Math.round(tex.height * k))];
+  if (sampler === undefined) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = SAMPLE;
+    sampler = canvas.getContext("2d", { willReadFrequently: true });
+  }
+  if (!sampler) return null;
+  try {
+    sampler.clearRect(0, 0, SAMPLE, SAMPLE);
+    sampler.drawImage(image, 0, 0, w, h);
+    return drawnBox(sampler.getImageData(0, 0, w, h).data, w, h);
+  } catch {
+    return null; // a closed or unreadable image: it's drawn whole, as before
   }
 }
 
