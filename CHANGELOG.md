@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/castwright/spritewright/compare/v0.17.2...v0.18.0) (2026-12-25)
+
+
+### Features
+
+* **panel:** sign in to the viewer panel from chat, for YouTube viewers ([#109](https://github.com/castwright/spritewright/issues/109)) ([9cf140a](https://github.com/castwright/spritewright/commit/9cf140aa746b00744a33e7de34140a80f758c21e))
+
 ## [0.17.2](https://github.com/castwright/spritewright/compare/v0.17.1...v0.17.2) (2026-12-25)
 
 
