@@ -1,0 +1,91 @@
+package relay
+
+import (
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/castwright/spritewright/internal/panel"
+)
+
+// A sign-in is a signed cookie and nothing else. The relay keeps no accounts:
+// lose the cookie, or change the key, and there's no trace of anyone.
+const (
+	sessionCookie = "sw_session"
+	stateCookie   = "sw_signin"
+	sessionFor    = 7 * 24 * time.Hour
+	signInFor     = 10 * time.Minute
+)
+
+type session struct {
+	Viewer  panel.Viewer `json:"v"`
+	Expires int64        `json:"e"`
+}
+
+// signIn is one trip to Twitch and back.
+type signIn struct {
+	State   string `json:"s"`
+	Next    string `json:"n"`
+	Expires int64  `json:"e"`
+}
+
+func randomToken() string {
+	b := make([]byte, 32)
+	_, _ = rand.Read(b) // it never fails; it crashes the program instead
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+// mac signs payload for one use, so a cookie of one kind can't pass as another.
+func (s *Server) mac(use, payload string) []byte {
+	h := hmac.New(sha256.New, s.cfg.sessionKey)
+	h.Write([]byte(use + "\x00" + payload))
+	return h.Sum(nil)
+}
+
+func (s *Server) seal(use string, v any) string {
+	b, _ := json.Marshal(v)
+	p := base64.RawURLEncoding.EncodeToString(b)
+	return p + "." + base64.RawURLEncoding.EncodeToString(s.mac(use, p))
+}
+
+func (s *Server) open(use, sealed string, v any) bool {
+	p, sig, ok := strings.Cut(sealed, ".")
+	if !ok {
+		return false
+	}
+	got, err := base64.RawURLEncoding.DecodeString(sig)
+	if err != nil || !hmac.Equal(got, s.mac(use, p)) {
+		return false
+	}
+	b, err := base64.RawURLEncoding.DecodeString(p)
+	return err == nil && json.Unmarshal(b, v) == nil
+}
+
+func (s *Server) setCookie(w http.ResponseWriter, name, value string, age time.Duration) {
+	c := &http.Cookie{
+		Name: name, Value: value, Path: "/", MaxAge: int(age.Seconds()),
+		HttpOnly: true, Secure: strings.HasPrefix(s.cfg.PublicURL, "https://"), SameSite: http.SameSiteLaxMode,
+	}
+	if value == "" {
+		c.MaxAge = -1
+	}
+	http.SetCookie(w, c)
+}
+
+// viewer is who's signed in.
+func (s *Server) viewer(r *http.Request) (panel.Viewer, bool) {
+	c, err := r.Cookie(sessionCookie)
+	if err != nil {
+		return panel.Viewer{}, false
+	}
+	var got session
+	if !s.open(sessionCookie, c.Value, &got) || s.now().Unix() > got.Expires {
+		return panel.Viewer{}, false
+	}
+	return got.Viewer, true
+}

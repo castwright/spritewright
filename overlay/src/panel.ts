@@ -11,6 +11,7 @@ const SIDE = 112; // canvas pixels
 const LABELS: Record<string, string> = { jump: "Jump", dance: "Dance", sit: "Sit / stand", hug: "Hug", attack: "Attack" };
 
 let state: State;
+let shown = ""; // the last state drawn, so the same one again changes nothing
 let as = ""; // whoever the streamer is trying it as; a viewer's page has no say
 const used = new Map<string, number>();
 
@@ -65,7 +66,7 @@ function picture(pack: Pack | undefined, sprite: string): HTMLCanvasElement {
       out.imageSmoothingEnabled = false;
       out.drawImage(frame, from.x, from.y, from.width, from.height, to.x, to.y, to.width, to.height);
     })
-    .catch(() => {}); // the name's still there to pick by
+    .catch(() => (shown = "")); // the name's still there to pick by; the next refresh tries again
   return canvas;
 }
 
@@ -173,6 +174,12 @@ function render() {
     }
   }
 
+  if (!state.viewers) {
+    const out = el("button", { type: "button" }, "Sign out");
+    out.onclick = () => void signOut().catch(() => say("Couldn't sign you out. Try again.", "bad"));
+    kids.push(el("div", { class: "out" }, out));
+  }
+
   // Redrawing under someone's keyboard would lose their place.
   const at = [...body.querySelectorAll<HTMLElement>("button, select, input")].indexOf(document.activeElement as HTMLElement);
   body.replaceChildren(...kids);
@@ -180,12 +187,29 @@ function render() {
   tick();
 }
 
-let shown = "";
+/** instead shows why there's no panel, with a way to sign in when that's why. */
+function instead(text: string, signIn?: string) {
+  shown = "";
+  say("");
+  const kids: Node[] = [el("h1", {}, "Your avatar"), el("p", {}, text)];
+  if (signIn) kids.push(el("a", { class: "button", href: signIn }, "Sign in with Twitch"), el("p", { class: "small" }, "It only tells this page who you are, and it can't post anything. You stay signed in for a week."));
+  app.replaceChildren(el("section", { class: "instead" }, ...kids));
+}
+
+async function signOut() {
+  await fetch("/logout", { method: "POST", headers });
+  await load();
+}
 
 async function load() {
   const r = await fetch(address(), { headers });
   const got = await r.json();
-  if (!r.ok) throw new Error(got.error ?? got.errors?.join("; ") ?? r.statusText);
+  if (!r.ok) {
+    // Slowed down or too slow once: what's on the page is still right.
+    if (body.isConnected && (r.status === 429 || r.status === 504)) return;
+    instead(got.error ?? got.errors?.join("; ") ?? r.statusText, got.sign_in);
+    return;
+  }
   if (!body.isConnected) app.replaceChildren(body, status);
   const text = JSON.stringify(got);
   if (text === shown) return;
@@ -194,9 +218,11 @@ async function load() {
   render();
 }
 
-load()
-  .then(() => {
-    setInterval(() => void load().catch(() => {}), REFRESH);
-    setInterval(tick, 250);
-  })
-  .catch((err: Error) => app.replaceChildren(el("p", { class: "status bad" }, `Couldn't load the panel: ${err.message}`)));
+const refresh = () => {
+  if (!document.hidden) void load().catch(() => {}); // a tab nobody's looking at asks for nothing
+};
+
+void load().catch((err: Error) => instead(`Couldn't load the panel: ${err.message}`));
+setInterval(refresh, REFRESH);
+document.addEventListener("visibilitychange", refresh);
+setInterval(() => body.isConnected && tick(), 250);

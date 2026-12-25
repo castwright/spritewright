@@ -28,6 +28,7 @@ interface Settings {
   commands: { prefix: string; hide: boolean; commands: Record<string, CommandSpec> };
   emotes: { chat: boolean; chat_cooldown: number; land: boolean; channel: boolean };
   questwright: { url: string; token: string; heroes: number; levels: boolean };
+  panel: { url: string; key: string };
 }
 
 interface View {
@@ -41,6 +42,8 @@ interface View {
   source_note?: string;
   questwright_token_set: boolean;
   questwright_status?: string;
+  panel_key_set: boolean;
+  panel_status?: string;
 }
 
 const app = document.getElementById("app")!;
@@ -233,6 +236,24 @@ function render(v: View) {
     el("p", { class: "hint" }, "Questwright's leaderboard is public. A level next to someone's chat name can give away which hero is theirs."),
   );
 
+  // Viewer panel
+  const key = input("panel_key", "", "password");
+  key.autocomplete = "off";
+  key.placeholder = v.panel_key_set ? "saved — leave blank to keep it" : "";
+  const pn = el(
+    "section",
+    {},
+    el("h2", {}, "Viewer panel"),
+    el("p", { class: "hint" }, "Lets viewers change their avatar from a web page instead of typing. It needs a relay on the internet; ", el("a", { href: "./panel", target: "_blank" }, "try the panel here"), " first without one."),
+    ...(v.panel_status ? [el("p", { class: "note" }, v.panel_status)] : []),
+    el(
+      "div",
+      { class: "grid" },
+      field("Panel address", input("panel_url", s.panel.url), "like https://avatars.example.com/c/yourchannel — blank for off"),
+      field("Channel key", key, "never shown again once it's saved"),
+    ),
+  );
+
   // Tests
   const testStatus = el("p", { class: "status" });
   const tests = el("section", {}, el("h2", {}, "Try it"), el("p", { class: "hint" }, "Sends a fake event to the overlay, from a made-up test viewer."));
@@ -284,7 +305,7 @@ function render(v: View) {
   const save = el("button", { type: "submit", class: "primary" }, "Save");
   const bar = el("div", { class: "savebar" }, save, saveStatus);
 
-  form.append(src, av, pk, fx, rd, cm, emo, qw, bar);
+  form.append(src, av, pk, fx, rd, cm, emo, qw, pn, bar);
   form.onsubmit = async (e) => {
     e.preventDefault();
     const next: Settings = structuredClone(s);
@@ -326,6 +347,7 @@ function render(v: View) {
       heroes: int(val(form, "qw_heroes"), next.questwright.heroes),
       levels: checked(form, "qw_levels"),
     };
+    next.panel = { url: val(form, "panel_url").trim(), key: key.value.trim() };
     save.disabled = true;
     try {
       const r = await fetch("./api/settings", { method: "PUT", headers, body: JSON.stringify(next) });
@@ -333,9 +355,13 @@ function render(v: View) {
       if (r.ok) {
         const hasToken = next.questwright.url !== "";
         next.questwright.token = "";
+        const hasKey = next.panel.url !== "";
+        next.panel.key = "";
         Object.assign(s, next);
         token.value = "";
         token.placeholder = hasToken ? "saved — leave blank to keep it" : "";
+        key.value = "";
+        key.placeholder = hasKey ? "saved — leave blank to keep it" : "";
         status(saveStatus, "good", "Saved. It's live.");
       } else {
         status(saveStatus, "bad", "Not saved:", body.errors ?? []);

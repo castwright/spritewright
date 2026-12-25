@@ -1,0 +1,85 @@
+# The viewer panel's relay on Kubernetes. Read docs/viewer-panel.md first, then
+# change public_url, the channel and the client ID below, pin the image, and:
+#
+#   kubectl create namespace spritewright-relay
+#   kubectl -n spritewright-relay create secret generic spritewright-relay \
+#     --from-literal=SPRITEWRIGHT_SESSION_KEY="$(openssl rand -hex 32)" \
+#     --from-literal=CHANNEL_KEY="$(openssl rand -hex 32)" \
+#     --from-literal=TWITCH_CLIENT_SECRET=...
+#   kubectl -n spritewright-relay apply -f relay.yaml
+#
+# This one is meant to be public. There's no ingress here because everyone's is
+# different: yours has to do https and pass websockets through.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spritewright-relay
+  labels: { app.kubernetes.io/name: spritewright-relay }
+data:
+  relay.json: |
+    {
+      "public_url": "https://avatars.example.com",
+      "trust_forwarded": true,
+      "channels": [{ "id": "yourchannel", "key_env": "CHANNEL_KEY" }],
+      "twitch": { "client_id": "your-client-id", "client_secret_env": "TWITCH_CLIENT_SECRET" }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spritewright-relay
+  labels: { app.kubernetes.io/name: spritewright-relay }
+spec:
+  # One, always: a Spritewright connects to one copy, and the other would tell
+  # viewers the stream's off.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app.kubernetes.io/name: spritewright-relay }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: spritewright-relay }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: relay
+          image: ghcr.io/castwright/spritewright:latest
+          command: ["/spritewright", "relay", "-config", "/etc/spritewright/relay.json"]
+          envFrom:
+            - secretRef: { name: spritewright-relay }
+          ports:
+            - { name: http, containerPort: 8080 }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: config, mountPath: /etc/spritewright, readOnly: true }
+      volumes:
+        - name: config
+          configMap: { name: spritewright-relay }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spritewright-relay
+  labels: { app.kubernetes.io/name: spritewright-relay }
+spec:
+  selector: { app.kubernetes.io/name: spritewright-relay }
+  ports:
+    - { name: http, port: 80, targetPort: http }
