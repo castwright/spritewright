@@ -27,6 +27,7 @@ export interface AvatarModel {
   speed: number; // stage units per second
   facing: 1 | -1;
   state: AvatarState;
+  since: number; // scene time the state started
   action: string | null; // a one-off animation playing over the state (attack)
   actionUntil: number;
   rising: number | null; // scene time it started getting up from a sit
@@ -94,7 +95,7 @@ export function burst(scene: Scene, a: AvatarModel, spec: EffectSpec): void {
   }
 }
 
-function fromWire(a: Avatar): AvatarModel {
+function fromWire(a: Avatar, now: number): AvatarModel {
   return {
     id: a.id,
     name: a.name,
@@ -107,6 +108,7 @@ function fromWire(a: Avatar): AvatarModel {
     speed: 0,
     facing: a.facing === -1 ? -1 : 1,
     state: a.state,
+    since: now,
     action: null,
     actionUntil: 0,
     rising: null,
@@ -120,10 +122,10 @@ export function apply(scene: Scene, cmd: Command): void {
   switch (cmd.type) {
     case "snapshot":
       scene.avatars.clear();
-      for (const a of cmd.avatars ?? []) scene.avatars.set(a.id, fromWire(a));
+      for (const a of cmd.avatars ?? []) scene.avatars.set(a.id, fromWire(a, scene.time));
       return;
     case "spawn":
-      scene.avatars.set(cmd.avatar.id, fromWire(cmd.avatar));
+      scene.avatars.set(cmd.avatar.id, fromWire(cmd.avatar, scene.time));
       return;
     case "emotes": // the /emotes page's
     case "emotes_drop":
@@ -139,6 +141,7 @@ export function apply(scene: Scene, cmd: Command): void {
     case "move":
       a.rising = a.state === "sit" && cmd.state === "idle" ? scene.time : null;
       a.state = cmd.state;
+      a.since = scene.time;
       if (cmd.state === "walk" && cmd.x !== undefined) {
         a.targetX = cmd.x;
         a.speed = cmd.speed ?? 60;
@@ -280,17 +283,26 @@ export interface Motion {
 
 const STILL: Motion = { lift: 0, flip: 1, lean: 0, wide: 1, tall: 1 };
 const BEAT_MS = 400;
+// How long the server spends on each half of a jump (internal/avatars).
+const JUMP_MS = 500;
+const FALL_MS = 400;
+const JUMP_LIFT = 10;
 
 /**
- * Dancing, sitting and hugging, from the art every pack has. t is scene time.
- * drawn is whether the pack has its own animation for the state, which needs
- * no help.
+ * Jumping, dancing, sitting and hugging, from the art every pack has. t is
+ * scene time, and since when the state started. drawn is whether the pack has
+ * its own animation for the state, which needs no help.
  */
-export function motion(state: AvatarState, t: number, drawn = false): Motion {
+export function motion(state: AvatarState, t: number, drawn = false, since = 0): Motion {
   if (drawn) return STILL;
   const beat = Math.floor(t / BEAT_MS);
   const swing = Math.sin((Math.PI * (t % BEAT_MS)) / BEAT_MS); // 0 → 1 → 0 each beat
+  const part = (ms: number) => Math.min(1, Math.max(0, (t - since) / ms));
   switch (state) {
+    case "jump": // up, slowing to a stop at the top, where the fall starts
+      return { ...STILL, lift: JUMP_LIFT * (1 - (1 - part(JUMP_MS)) ** 2) };
+    case "fall":
+      return { ...STILL, lift: JUMP_LIFT * (1 - part(FALL_MS) ** 2) };
     case "dance": // hop from side to side, turning around every other hop
       return { ...STILL, lift: 4 * swing, flip: beat % 4 < 2 ? 1 : -1, lean: (beat % 2 ? 0.15 : -0.15) * swing };
     case "sit":

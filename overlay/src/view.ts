@@ -79,7 +79,9 @@ class AvatarView extends Container {
         this.sprite.loop = spec.loop ?? false;
         this.sprite.gotoAndPlay(0);
       }
-      const m = motion(model.state, sceneTime, has(model.state));
+      // A pack's jump art does the whole jump, so its fall needs no help either.
+      const drawn = has(model.state === "fall" ? "jump" : model.state);
+      const m = motion(model.state, sceneTime, drawn, model.since);
       const facing = model.facing * m.flip;
       this.lift = Math.round(m.lift * this.scaled());
       this.tall = m.tall;
