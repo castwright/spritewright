@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.2](https://github.com/castwright/spritewright/compare/v0.17.1...v0.17.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **overlay:** make avatars without jump art leave the ground when they jump ([#114](https://github.com/castwright/spritewright/issues/114)) ([9c1ad29](https://github.com/castwright/spritewright/commit/9c1ad299960262c4b2076b68c9b6c73efe0b918c))
+
 ## [0.17.1](https://github.com/castwright/spritewright/compare/v0.17.0...v0.17.1) (2026-12-25)
 
 
