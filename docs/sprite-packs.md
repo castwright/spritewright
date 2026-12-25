@@ -35,8 +35,8 @@ The **anchor** is the pixel in a frame where the feet touch the ground. The over
 |---|---|---|
 | `idle` | yes | standing around |
 | `walk` | yes | wandering |
-| `jump` | no | `!jump`, a raid arrival; falls back to `idle` |
-| `fall` | no | coming back down; falls back to `jump`, then `idle` |
+| `jump` | no | `!jump`, a raid arrival; without it, `idle` hops |
+| `fall` | no | coming back down; falls back to `jump`, then `idle`, which comes down from the hop |
 | `attack` | no | `!attack`; falls back to `idle` |
 | `sit` | no | sitting down, on `!sit` or by itself now and then; without it, `idle` gets squashed |
 | `stand` | no | getting back up, once; without it, it's straight to `idle` |

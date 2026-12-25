@@ -263,7 +263,32 @@ describe("animationFor", () => {
 describe("motion", () => {
   const still = { lift: 0, flip: 1, lean: 0, wide: 1, tall: 1 };
   it("leaves the other states alone", () => {
-    for (const s of ["idle", "walk", "jump", "fall"] as const) expect(motion(s, 1234)).toEqual(still);
+    for (const s of ["idle", "walk"] as const) expect(motion(s, 1234)).toEqual(still);
+  });
+  it("a jump goes up, meets the fall at the top and lands", () => {
+    const up = [0, 100, 250, 400, 500].map((ms) => motion("jump", 7000 + ms, false, 7000).lift);
+    const down = [0, 100, 200, 300, 400].map((ms) => motion("fall", 7500 + ms, false, 7500).lift);
+    expect(up[0]).toBe(0);
+    expect(up).toEqual([...up].sort((a, b) => a - b));
+    expect(up[4]).toBeGreaterThan(motion("dance", 200).lift); // more than a dance step
+    expect(down[0]).toBe(up[4]);
+    expect(down).toEqual([...down].sort((a, b) => b - a));
+    expect(down[4]).toBe(0);
+    // The server's next move can be late: hang at the top, stay on the ground.
+    expect(motion("jump", 9000, false, 7000).lift).toBe(up[4]);
+    expect(motion("fall", 9000, false, 7500).lift).toBe(0);
+    for (const s of ["jump", "fall"] as const) expect(motion(s, 7200, true, 7000)).toEqual(still);
+  });
+  it("a jump is timed from when its move came", () => {
+    const s = newScene();
+    apply(s, { type: "spawn", avatar: slime("twitch:a", 100) });
+    run(s, 1000);
+    apply(s, { type: "move", id: "twitch:a", state: "jump", x: 100 });
+    const a = s.avatars.get("twitch:a")!;
+    expect(a.since).toBe(s.time);
+    expect(motion(a.state, s.time, false, a.since).lift).toBe(0);
+    run(s, 250);
+    expect(motion(a.state, s.time, false, a.since).lift).toBeGreaterThan(5);
   });
   it("a dance hops, lands on the beat and turns around", () => {
     expect(motion("dance", 0).lift).toBe(0);
