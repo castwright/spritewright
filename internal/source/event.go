@@ -35,9 +35,20 @@ type Event struct {
 	// KindChat.
 	Parts    []Part
 	ChatKind string // chat, system or highlight
+	Ask      *Ask   // a click on the viewer panel instead of a message; nil on real chat
 
 	// KindStream.
 	Stream *StreamEvent
+}
+
+// Ask is a command from the viewer panel. It takes the path a typed one does,
+// so the same roles, cooldowns and ignore list apply.
+type Ask struct {
+	Command string   // the command's id, not the word it's typed as
+	Args    []string // what would come after the word
+	// Answer is called once with how it went: "" for done, or why not. It must
+	// not block.
+	Answer func(why string)
 }
 
 // Viewer is who an Event is about: platform + user id, never display name.

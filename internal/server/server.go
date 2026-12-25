@@ -38,6 +38,7 @@ func New(pages fs.FS, hub *Hub) http.Handler {
 	}
 	mux.HandleFunc("GET /emotes", page("emotes.html"))
 	mux.HandleFunc("GET /overlay", page("index.html"))
+	mux.HandleFunc("GET /panel", page("panel.html"))
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		if !built {
 			http.Error(w, notBuilt, http.StatusServiceUnavailable)

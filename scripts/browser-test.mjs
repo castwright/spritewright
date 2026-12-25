@@ -373,6 +373,23 @@ async function settings(chrome, base) {
   return `${count} fields`;
 }
 
+async function panel(chrome, base) {
+  const page = await Page.open(chrome, base, "/panel");
+  // Its own errors land in place of the panel.
+  await page.until("the avatars to pick from", `document.querySelector("#app > .bad")?.textContent ?? document.querySelectorAll(".avatars button").length`, (got) => {
+    if (typeof got === "string") throw new Error(`/panel says: ${got}`);
+    return got > 0;
+  });
+  const picked = `document.querySelector('.avatars [aria-pressed="true"]')?.textContent ?? ""`;
+  const was = await page.eval(picked);
+  await page.eval(`document.querySelector('.avatars [aria-pressed="false"]').click()`);
+  const now = await page.until("the pick to take", picked, (got) => got !== "" && got !== was);
+  // Someone off screen walks on with their pick.
+  await page.until("them to be on screen", `document.querySelector(".you p").textContent`, (got) => got === "You're on screen.");
+  await page.done();
+  return `${was} became ${now}`;
+}
+
 async function main() {
   const binary = resolve(process.argv[2] ?? "spritewright");
   const program = findChrome();
@@ -382,7 +399,7 @@ async function main() {
   const { server, base } = await startServer(binary, dir);
   const chrome = new Chrome(program, join(dir, "chrome"));
   console.log(`${(await chrome.send("Browser.getVersion")).product}, spritewright -demo ${CROWD} at ${base}`);
-  for (const [name, check] of Object.entries({ avatars, emotes, settings })) {
+  for (const [name, check] of Object.entries({ avatars, emotes, settings, panel })) {
     console.log(`ok    ${name}: ${await check(chrome, base)}`);
   }
   if (server.state) throw new Error(`spritewright ${server.state}`);

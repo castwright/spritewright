@@ -34,6 +34,14 @@ The list is in the [README](../README.md#chat-commands). The rules around it:
 
 If an upgrade adds a command whose word you already gave to another one, yours keeps it and the new one starts turned off.
 
+## Viewer panel
+
+A page of buttons for what the chat commands do: pick an avatar and see it first, set a name tag colour, jump, dance, sit, or hug or attack someone on screen. It has the same rules as chat — your roles, cooldowns, switched-off commands and ignore list all count, and a cooldown started in one counts in the other. Someone who isn't on screen walks on when they press something. Someone you've banned doesn't, until they've chatted again.
+
+**It's only for you so far.** Open `http://127.0.0.1:3232/panel` on the machine Spritewright runs on, and pick who to try it as. Getting it in front of viewers is [#109](https://github.com/castwright/spritewright/issues/109).
+
+Roles come from chat, so a subscriber who hasn't said anything since Spritewright started counts as anyone else until they do.
+
 ## Stream events
 
 Stream events land on the avatars too:

@@ -19,6 +19,7 @@ import (
 	"github.com/castwright/spritewright/internal/bus"
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/emotes"
+	"github.com/castwright/spritewright/internal/panel"
 	"github.com/castwright/spritewright/internal/questwright"
 	"github.com/castwright/spritewright/internal/server"
 	"github.com/castwright/spritewright/internal/settings"
@@ -175,6 +176,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	settingsAPI.Questwright = heroFeed.Status
 	settingsAPI.Packs = forViewers.list
 	settingsAPI.Register(mux)
+	viewerPanel := &panel.Service{
+		Engine: engine, Config: cmds.Current, Roles: cmds.Roles,
+		Packs: forViewers.packs, Look: savedChooser(saved, forViewers, forViewers.choose, logf), Publish: events.Publish,
+	}
+	viewerPanel.Register(mux, settings.Gate)
 	mux.Handle("/", server.New(overlay.Pages(), hub))
 	srv := &http.Server{
 		Handler:           mux,
