@@ -28,6 +28,7 @@ type Handler struct {
 	Choices   func() []Choice // what !avatar and !avatars offer
 	Saved     Saver           // remembers choices between streams; may be nil
 	Log       func(format string, args ...any)
+	SignIn    func(platform string, who source.User, code string) // !panel; nil for no such thing
 
 	roles map[source.ViewerID][]string // from each viewer's last message: a panel click has none
 }
@@ -57,6 +58,9 @@ func (h *Handler) Hook(ev source.Event) (source.Event, func(time.Time) []wire.Co
 	if !ok {
 		return ev, nil
 	}
+	if call.ID == Panel && !isCode(call.Args) {
+		return ev, nil // meant for a chat bot, or just talk
+	}
 	if cfg.Hide {
 		ev.Parts = nil
 	}
@@ -68,8 +72,19 @@ func (h *Handler) Hook(ev source.Event) (source.Event, func(time.Time) []wire.Co
 			h.logf("%s %s: refused (%s)", viewer, call.ID, why)
 			return nil
 		}
+		if call.ID == Panel { // the panel says how it went; it's nothing to do with the avatar
+			if h.SignIn != nil {
+				h.SignIn(ev.Platform, ev.User, call.Args[0])
+			}
+			return nil
+		}
 		return append(h.stand(call, viewer, now), h.run(cfg, call, viewer, now)...)
 	}
+}
+
+// isCode reports whether what came after !panel could be a sign-in code.
+func isCode(args []string) bool {
+	return len(args) == 1 && strings.Trim(args[0], "0123456789") == ""
 }
 
 // stand gets a sitting viewer up for any command but !sit, which does its own.

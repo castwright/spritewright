@@ -21,6 +21,7 @@ const (
 	Dance   = "dance"
 	Hug     = "hug"
 	Sit     = "sit"
+	Panel   = "panel" // signs in to the viewer panel, with the code it shows
 )
 
 // Permission levels, lowest first.
@@ -64,6 +65,7 @@ func Defaults() Config {
 			Dance:   {Word: "dance", Enabled: true, Level: Everyone, UserCooldown: 10 * time.Second},
 			Hug:     {Word: "hug", Enabled: true, Level: Everyone, UserCooldown: 15 * time.Second, GlobalCooldown: 2 * time.Second},
 			Sit:     {Word: "sit", Enabled: true, Level: Everyone, UserCooldown: 2 * time.Second},
+			Panel:   {Word: "panel", Enabled: true, Level: Everyone, UserCooldown: 3 * time.Second},
 		},
 	}
 }

@@ -63,7 +63,7 @@ func (h *Handler) ask(cfg Config, ev source.Event) (source.Event, func(time.Time
 
 func (h *Handler) answer(cfg Config, call Call, viewer source.ViewerID, roles []string, now time.Time) ([]wire.Command, string) {
 	spec, ok := cfg.Commands[call.ID]
-	if !ok || !spec.Enabled || call.ID == Avatars { // which only lists what the panel shows
+	if !ok || !spec.Enabled || call.ID == Avatars || call.ID == Panel { // no use to someone who's on it
 		return nil, Off
 	}
 	if _, _, ok := h.Engine.Present(viewer); !ok {

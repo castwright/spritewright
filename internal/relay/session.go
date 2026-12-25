@@ -18,13 +18,24 @@ import (
 const (
 	sessionCookie = "sw_session"
 	stateCookie   = "sw_signin"
-	sessionFor    = 7 * 24 * time.Hour
-	signInFor     = 10 * time.Minute
+	// These two are one per channel, with its id on the end.
+	chatCookie = "sw_chat_" // a sign-in from its chat
+	codeCookie = "sw_code_" // a code waiting to be typed there
+	sessionFor = 7 * 24 * time.Hour
+	signInFor  = 10 * time.Minute
 )
 
 type session struct {
 	Viewer  panel.Viewer `json:"v"`
 	Expires int64        `json:"e"`
+}
+
+// chatCode is a code someone's been shown, and what collects it once it's typed.
+type chatCode struct {
+	Type    string `json:"t"`
+	Level   string `json:"l,omitempty"`
+	Key     string `json:"k"`
+	Expires int64  `json:"e"`
 }
 
 // signIn is one trip to Twitch and back.
@@ -77,15 +88,29 @@ func (s *Server) setCookie(w http.ResponseWriter, name, value string, age time.D
 	http.SetCookie(w, c)
 }
 
-// viewer is who's signed in.
-func (s *Server) viewer(r *http.Request) (panel.Viewer, bool) {
-	c, err := r.Cookie(sessionCookie)
-	if err != nil {
-		return panel.Viewer{}, false
+// viewer is who's signed in, as far as channel goes. A sign-in from its own
+// chat comes first; one through Twitch is good for every channel.
+func (s *Server) viewer(r *http.Request, channel string) (panel.Viewer, bool) {
+	for _, name := range []string{chatCookie + channel, sessionCookie} {
+		c, err := r.Cookie(name)
+		if err != nil {
+			continue
+		}
+		// The name's in the signature, so one channel's is no use at another.
+		var got session
+		if s.open(name, c.Value, &got) && s.now().Unix() <= got.Expires {
+			return got.Viewer, true
+		}
 	}
-	var got session
-	if !s.open(sessionCookie, c.Value, &got) || s.now().Unix() > got.Expires {
-		return panel.Viewer{}, false
+	return panel.Viewer{}, false
+}
+
+// signOut forgets every sign-in the browser has here.
+func (s *Server) signOut(w http.ResponseWriter, r *http.Request) {
+	s.setCookie(w, sessionCookie, "", 0)
+	for _, c := range r.Cookies() {
+		if id, ok := strings.CutPrefix(c.Name, chatCookie); ok && s.channels[id] != nil {
+			s.setCookie(w, c.Name, "", 0)
+		}
 	}
-	return got.Viewer, true
 }

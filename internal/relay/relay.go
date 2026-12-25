@@ -9,6 +9,8 @@
 //	GET  /c/{channel}/api/panel   what it shows
 //	POST /c/{channel}/api/panel   a button
 //	GET  /c/{channel}/packs/…     avatar pictures
+//	POST /c/{channel}/api/code    a code to sign in with from chat
+//	GET  /c/{channel}/api/code    whether it's been typed
 //	GET  /login?channel=          to Twitch
 //	GET  /login/callback          and back
 //	POST /logout
@@ -56,6 +58,8 @@ type Server struct {
 	presses *limiter // buttons, by viewer
 	clients *limiter // signing in, by address
 	badKeys *limiter // connecting with the wrong key, by address
+	codes   *limiter // chat codes, by address
+	blocks  *limiter // and by /48 on IPv6, which one customer can have all of
 
 	web                   *http.Client
 	twitchAuth, twitchAPI string
@@ -70,6 +74,8 @@ func New(cfg Config, pages fs.FS, log func(string, ...any)) *Server {
 		presses: newLimiter(10, time.Second),
 		clients: newLimiter(20, 3*time.Second),
 		badKeys: newLimiter(10, 10*time.Second),
+		codes:   newLimiter(10, 20*time.Second),
+		blocks:  newLimiter(60, time.Second),
 		web:     &http.Client{Timeout: 10 * time.Second},
 
 		twitchAuth: "https://id.twitch.tv", twitchAPI: "https://api.twitch.tv",
@@ -92,6 +98,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /c/{channel}/assets/{file}", s.asset)
 	mux.HandleFunc("GET /c/{channel}/api/panel", s.state)
 	mux.HandleFunc("POST /c/{channel}/api/panel", s.press)
+	mux.HandleFunc("POST /c/{channel}/api/code", s.newCode)
+	mux.HandleFunc("GET /c/{channel}/api/code", s.typed)
 	mux.HandleFunc("GET /c/{channel}/packs/{pack}/{file...}", s.sheet)
 	mux.HandleFunc("GET /login", s.limited(s.login))
 	mux.HandleFunc("GET /login/callback", s.limited(s.callback))
@@ -167,12 +175,12 @@ func (s *Server) who(w http.ResponseWriter, r *http.Request, l *limiter) (*chann
 		reply(w, http.StatusNotFound, problem{Error: "There's no panel at that address."})
 		return nil, panel.Viewer{}, false
 	}
-	v, ok := s.viewer(r)
+	v, ok := s.viewer(r, ch.id)
 	if !ok {
 		reply(w, http.StatusUnauthorized, problem{Error: "Sign in to change your avatar.", SignIn: "/login?channel=" + ch.id})
 		return nil, v, false
 	}
-	if !l.allow(v.Platform+":"+v.ID, s.now()) {
+	if !l.allow(ch.id+" "+v.Platform+":"+v.ID, s.now()) {
 		w.Header().Set("Retry-After", "5")
 		reply(w, http.StatusTooManyRequests, problem{Error: "Slow down a little."})
 		return nil, v, false
@@ -289,17 +297,21 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusForbidden, problem{Error: "Use the panel's own page."})
 		return
 	}
-	s.setCookie(w, sessionCookie, "", 0)
+	s.signOut(w, r)
 	reply(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 // askFor puts req to the channel's Spritewright. When it can't, or the answer's
 // no, it has told the viewer already.
 func (s *Server) askFor(w http.ResponseWriter, r *http.Request, ch *channel, req panel.Request) (panel.Reply, bool) {
+	got, err := s.answer(r, ch, req)
+	return got, !s.failed(w, got, err)
+}
+
+func (s *Server) answer(r *http.Request, ch *channel, req panel.Request) (panel.Reply, error) {
 	ctx, cancel := context.WithTimeout(r.Context(), answerWithin)
 	defer cancel()
-	got, err := ch.ask(ctx, req)
-	return got, !s.failed(w, got, err)
+	return ch.ask(ctx, req)
 }
 
 // failed tells the viewer when there's no answer, or it's no.

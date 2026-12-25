@@ -48,6 +48,7 @@ Real chat comes from [Chatwright](https://github.com/castwright/chatwright) runn
 | `!hug @someone` | walks over to another viewer's avatar and hugs it, hearts included | 15 s each, 2 s for everyone |
 | `!dance` | dances on the spot for a few seconds | 10 s each |
 | `!sit` | sits down and stays put until you use a command, or `!sit` again | 2 s each |
+| `!panel <code>` | signs you in to the [viewer panel](docs/viewer-panel.md), with the code it shows | 3 s each |
 
 Your first message can be a command — it spawns your avatar and runs. The rest of the rules are in [docs/features.md](docs/features.md#chat-commands).
 

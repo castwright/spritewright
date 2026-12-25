@@ -6,7 +6,10 @@ Your streaming machine shouldn't be reachable from the internet, so there's a se
 
 If the relay's down, the page stops working and nothing else does. Chat commands never go near it.
 
-Viewers sign in with Twitch. YouTube and Kick viewers don't have a way in yet.
+There are two ways to sign in:
+
+- **With Twitch**, by button.
+- **From chat**, on any platform your chat comes from — so YouTube viewers can use it too. The page shows a code like `!panel 482163`, they type it in your chat, and the page signs them in. Kick will work the same way once Castwright or Chatwright can read its chat.
 
 ## Run the relay
 
@@ -61,6 +64,18 @@ Then give viewers the address: a link panel on your channel page, or a chat bot 
 
 Only one Spritewright at a time can use a channel's key. A second one takes over, and the first stops until you restart it.
 
+## Signing in from chat
+
+It's on out of the box. Nothing to register, nothing to set up.
+
+- **A code works once and lasts five minutes.** Chat can see it, but only the page that showed it gets signed in. The first person to type it is who the page signs in as, so the page says who that was. If a joker got there first, sign out and get a new one.
+- **It's a chat command**, so you can rename it, limit it to subscribers or turn it off under *Chat commands* on the settings page. If your chat bot already answers `!panel`, rename one of them; `!panel` without a number after it is left alone here.
+- **Typing someone else's code signs their page in as you.** They could change your avatar and press its buttons until they sign out, a week at most. Tell chat to type only a code from their own screen.
+- **It's good for your panel only.** On a relay with several streamers, a Twitch sign-in works for all of them, and a chat one is per streamer.
+- **Restart Spritewright and waiting codes are forgotten.** People already signed in stay that way.
+
+Both ends need Spritewright 0.18 or later. With an older one on the streaming machine, the page says so.
+
 ## Banned viewers
 
 Ban someone while Spritewright's running and the panel won't bring them back until they've chatted again. It doesn't know about bans from before it started, and Twitch still lets a banned account sign in. For anyone you never want on screen, add their login to *Never give these chatters an avatar* on the settings page.
@@ -71,9 +86,13 @@ Ban someone while Spritewright's running and the panel won't bring them back unt
 |---|---|---|
 | The viewer's browser | A signed cookie with their Twitch login and display name | 7 days, or until they sign out |
 | | A cookie that ties a sign-in to the browser it started in | 10 minutes at most |
+| Your chat | The code someone typed, as an ordinary message | As long as the platform keeps chat |
 | The relay | Nothing on disk. In memory: request counts by login and by address, and copies of avatar pictures | Until it restarts |
-| Your machine | The avatar and colour they picked, with first and last seen times, by login — the same as `!avatar` and `!color` save | Until you delete it |
+| Your machine | In memory: codes waiting to be typed, and who typed them | 5 minutes |
+| | The avatar and colour they picked, with first and last seen times, by login — the same as `!avatar` and `!color` save | Until you delete it |
 
 Signing in asks Twitch for no permissions. The relay reads the login and display name, then drops the token without saving it.
+
+Signing in from chat gives the relay the id and display name that chat has for them.
 
 Whoever runs the relay decides who a viewer is, so connect only to one you trust. It can press any button as any viewer, your mods included, change the avatars they've saved, and see who's on screen. It can't read chat, change your settings or reach anything else on your machine.

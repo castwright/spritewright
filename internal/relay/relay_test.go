@@ -47,6 +47,10 @@ type rig struct {
 	login string       // who the pretend Twitch says is signing in
 	sheet []byte       // what cat.png is
 	sent  atomic.Int64 // how many pictures Spritewright has sent
+
+	// The last Spritewright connected's.
+	chat     func(platform, id, text string)
+	commands *commands.Handler
 }
 
 func newRig(t *testing.T) *rig {
@@ -110,7 +114,15 @@ func (r *rig) connect(t *testing.T, channel, key string) (*panel.Link, *avatars.
 	e.Commands = h.Hook
 	events := make(chan source.Event, 64)
 	svc := &panel.Service{Engine: e, Config: h.Current, Roles: h.Roles, Look: look,
-		Packs: func() []*pack.Pack { return []*pack.Pack{p} }, Publish: func(ev source.Event) { events <- ev }}
+		Packs: func() []*pack.Pack { return []*pack.Pack{p} }, Publish: func(ev source.Event) { events <- ev }, Codes: &panel.Codes{}}
+	h.SignIn = func(platform string, who source.User, code string) {
+		svc.Codes.Typed(panel.Viewer{Platform: platform, ID: who.ID, Name: who.Display}, code)
+	}
+	r.chat = func(platform, id, text string) {
+		events <- source.Event{Kind: source.KindChat, Platform: platform, ChatKind: "chat", At: time.Now(),
+			User: source.User{ID: id, Display: id + "!"}, Parts: []source.Part{{Type: "text", Text: text}}}
+	}
+	r.commands = h
 	link := panel.NewLink(svc, panel.Address{URL: r.web.URL + "/c/" + channel, Key: key}, nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{}, 2)

@@ -57,6 +57,8 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setCookie(w, sessionCookie, s.seal(sessionCookie, session{Viewer: v, Expires: s.now().Add(sessionFor).Unix()}), sessionFor)
+	// They've just said who they want to be here.
+	s.setCookie(w, chatCookie+strings.Trim(strings.TrimPrefix(in.Next, "/c/"), "/"), "", 0)
 	http.Redirect(w, r, in.Next, http.StatusSeeOther)
 }
 
