@@ -24,9 +24,12 @@ const (
 	OpState = "state" // the panel as Viewer sees it
 	OpDo    = "do"    // run Command with Arg for Viewer
 	OpSheet = "sheet" // the picture File in Pack
+	OpCode  = "code"  // a code for someone to type in chat
+	OpWho   = "who"   // who typed the one Key came with
 )
 
-// Request is a relay asking, on behalf of a viewer it has signed in.
+// Request is a relay asking, on behalf of a viewer it has signed in, or one
+// who's signing in from chat.
 type Request struct {
 	ID      uint64 `json:"id"`
 	Op      string `json:"op"`
@@ -35,6 +38,7 @@ type Request struct {
 	Arg     string `json:"arg,omitempty"`
 	Pack    string `json:"pack,omitempty"`
 	File    string `json:"file,omitempty"`
+	Key     string `json:"key,omitempty"`
 }
 
 // Reply answers the Request with the same ID.
@@ -43,7 +47,9 @@ type Reply struct {
 	Error string          `json:"error,omitempty"` // in words, for the viewer
 	State json.RawMessage `json:"state,omitempty"`
 	Sheet []byte          `json:"sheet,omitempty"` // part of a PNG
-	More  bool            `json:"more,omitempty"`  // the next part follows, under the same ID
+	Code  *Code           `json:"code,omitempty"`
+	Who   *Viewer         `json:"who,omitempty"`  // unset while nobody's typed it
+	More  bool            `json:"more,omitempty"` // the next part follows, under the same ID
 }
 
 // Limits both ends have to agree on. Going over one closes the connection, for
@@ -60,6 +66,11 @@ const (
 	writeWait = 20 * time.Second
 	pingEvery = 25 * time.Second
 	pingWait  = 15 * time.Second
+)
+
+const (
+	maxID   = 64 // of a viewer's id
+	maxName = 40
 )
 
 var errReplaced = errors.New("another Spritewright connected with the same key, so this one stopped. Restart it to take the panel back")
@@ -335,19 +346,31 @@ func KeepAlive(ctx context.Context, conn *websocket.Conn) {
 // Answer does what a relay asked.
 func (s *Service) Answer(ctx context.Context, req Request) Reply {
 	r := Reply{ID: req.ID}
-	if req.Op == OpSheet {
+	switch req.Op {
+	case OpCode:
+		r.Code, r.Error = s.open()
+		return r
+	case OpWho:
+		if s.Codes != nil {
+			if who, ok := s.Codes.Collect(req.Key); ok {
+				r.Who = who
+				return r
+			}
+		}
+		r.Error = "That code ran out. Get a new one."
+		return r
+	case OpSheet:
 		var ok bool
 		if r.Sheet, ok = s.sheet(req.Pack, req.File); !ok {
 			r.Error = "There's no such picture."
 		}
 		return r
 	}
-	v := req.Viewer
-	if !slices.Contains(platforms, v.Platform) || v.ID == "" || len(v.ID) > 64 {
+	v, ok := req.Viewer.Check()
+	if !ok {
 		r.Error = "Sign in again."
 		return r
 	}
-	v.Name = clip(cmp.Or(v.Name, v.ID), 40)
 	switch req.Op {
 	case OpState:
 		r.State, _ = json.Marshal(s.State(v))
@@ -357,6 +380,16 @@ func (s *Service) Answer(ctx context.Context, req Request) Reply {
 		r.Error = "This Spritewright is too old for that. The streamer can update it."
 	}
 	return r
+}
+
+// Check is v with its name tidied, and whether it's someone who could be
+// signed in.
+func (v Viewer) Check() (Viewer, bool) {
+	if !slices.Contains(platforms, v.Platform) || v.ID == "" || len(v.ID) > maxID {
+		return Viewer{}, false
+	}
+	v.Name = clip(cmp.Or(v.Name, v.ID), maxName)
+	return v, true
 }
 
 func clip(s string, n int) string {

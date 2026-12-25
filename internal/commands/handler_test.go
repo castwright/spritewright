@@ -306,3 +306,24 @@ func TestLongListFitsABubble(t *testing.T) {
 		t.Errorf("one pack = %q", got)
 	}
 }
+
+func TestPanelCodes(t *testing.T) {
+	e, h := setup()
+	var got []string
+	h.SignIn = func(platform string, who source.User, code string) {
+		got = append(got, platform+" "+who.ID+" "+code)
+	}
+	// These are for a chat bot, or just talk: they show like any message, and
+	// don't use up the cooldown.
+	for i, text := range []string{"!panel", "!panel help", "!panel 12 34"} {
+		if cmds := types(send(e, chat("a", text), t0.Add(time.Duration(i)*time.Millisecond))); !strings.Contains(cmds, "say/") {
+			t.Errorf("%q: %s; want it in a bubble", text, cmds)
+		}
+	}
+	if cmds := types(send(e, chat("a", "!panel 482163"), t0.Add(time.Second))); cmds != "" {
+		t.Errorf("a code did %s on screen", cmds)
+	}
+	if strings.Join(got, ",") != "twitch a 482163" {
+		t.Errorf("signed in: %v", got)
+	}
+}

@@ -72,7 +72,7 @@ Spritewright runs next to your stream and your chat, so it's built to be boring 
 - **Settings change from the settings page and nowhere else.** A change has to come from this machine, by a loopback name, from a page spritewright served, with a header a form on another site can't send. Anything that's been through a proxy is refused. So a web page you happen to have open can't touch your settings.
 - **The sockets are same-origin.** Another site can't listen in on them.
 - **The Questwright token never comes back out.** The page is told there is one, not what it is. It's only sent to the address you typed: redirects aren't followed, and if you change the address you have to enter the token again.
-- **Viewers never reach this machine.** The [viewer panel](viewer-panel.md) goes through a relay that spritewright connects out to. All the relay can ask for is one viewer's panel, one button press, or a picture from a pack that's on. Its key gets the same treatment as the Questwright token.
+- **Viewers never reach this machine.** The [viewer panel](viewer-panel.md) goes through a relay that spritewright connects out to. All the relay can ask for is one viewer's panel, one button press, a picture from a pack that's on, or a sign-in code and who typed it. Its key gets the same treatment as the Questwright token.
 - **The Castwright token is a file, not a setting.** `config.json` holds the path. The token isn't logged.
 - **A sprite pack folder doesn't leak.** Only `pack.json` and the sheets it names are served.
 - **It asks Castwright for what it uses** — reading chat and stream events, offering its two sources and its actions. It can't post to chat or control your stream.

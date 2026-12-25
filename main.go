@@ -184,6 +184,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	viewerPanel := &panel.Service{
 		Engine: engine, Config: cmds.Current, Roles: cmds.Roles,
 		Packs: forViewers.packs, Look: savedChooser(saved, forViewers, forViewers.choose, logf), Publish: events.Publish,
+		Codes: &panel.Codes{},
+	}
+	cmds.SignIn = func(platform string, who source.User, code string) {
+		viewerPanel.Codes.Typed(panel.Viewer{Platform: platform, ID: who.ID, Name: cmp.Or(who.Display, who.Login)}, code)
 	}
 	viewerPanel.Register(mux, settings.Gate)
 	panelLink := panel.NewLink(viewerPanel, panelAddress(conf), logf)

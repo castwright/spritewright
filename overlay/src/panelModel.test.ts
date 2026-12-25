@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { cooling, drawn, fit, note } from "./panelModel";
+import { cooling, drawn, fit, left, note } from "./panelModel";
 
 const frame = (width: number, height: number, on: [number, number][]) => {
   const rgba = new Uint8ClampedArray(width * height * 4);
   for (const [x, y] of on) rgba[(y * width + x) * 4 + 3] = 255;
   return rgba;
 };
+
+describe("left", () => {
+  it("counts a code down, and stops at nothing", () => {
+    expect(left(300_000, 0)).toBe("It runs out in 5:00.");
+    expect(left(300_000, 234_500)).toBe("It runs out in 1:06.");
+    expect(left(1_000, 9_000)).toBe("It runs out in 0:00.");
+  });
+});
 
 describe("drawn", () => {
   it("crops to the art", () => {

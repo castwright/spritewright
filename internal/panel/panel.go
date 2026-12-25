@@ -35,6 +35,7 @@ type Service struct {
 	Packs   func() []*pack.Pack                // the ones viewers can pick from
 	Look    func(source.ViewerID) avatars.Look // what they'd come on wearing
 	Publish func(source.Event)                 // to the engine
+	Codes   *Codes                             // for signing in from chat; nil for no such thing
 }
 
 // State is everything the page draws.

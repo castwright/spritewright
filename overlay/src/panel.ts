@@ -1,19 +1,25 @@
 // The viewer panel: pick an avatar and a colour, and press buttons for the chat
 // commands. Every address is relative, so the page works wherever it's served.
 
-import { type Pack, type State, cooling, drawn, fit, key, note } from "./panelModel";
+import { type Pack, type State, cooling, drawn, fit, key, left, note } from "./panelModel";
 
 const app = document.getElementById("app")!;
 const headers = { "Content-Type": "application/json", "X-Spritewright": "1" };
 const REFRESH = 10_000; // people come and go, and chat changes looks too
 const SIDE = 112; // canvas pixels
+const CHECK = 3_000; // while a code waits to be typed
 
+const ONLY: Record<string, string> = { subscriber: "subscribers and members", vip: "VIPs and moderators", moderator: "moderators", broadcaster: "the streamer" };
 const LABELS: Record<string, string> = { jump: "Jump", dance: "Dance", sit: "Sit / stand", hug: "Hug", attack: "Attack" };
 
 let state: State;
 let shown = ""; // the last state drawn, so the same one again changes nothing
 let as = ""; // whoever the streamer is trying it as; a viewer's page has no say
 const used = new Map<string, number>();
+let code: { type: string; until: number } | null = null; // on show, waiting to be typed in chat
+let codes = 0; // asked for so far, so a slow refresh can't draw over one
+let first = true; // nothing's been drawn yet
+let why = ""; // what the page says instead of the panel
 
 const status = el("p", { class: "status", role: "status" });
 const body = el("div");
@@ -189,11 +195,98 @@ function render() {
 
 /** instead shows why there's no panel, with a way to sign in when that's why. */
 function instead(text: string, signIn?: string) {
+  if (why === text) return; // and whatever the status line's saying stays readable
+  why = text;
   shown = "";
   say("");
   const kids: Node[] = [el("h1", {}, "Your avatar"), el("p", {}, text)];
-  if (signIn) kids.push(el("a", { class: "button", href: signIn }, "Sign in with Twitch"), el("p", { class: "small" }, "It only tells this page who you are, and it can't post anything. You stay signed in for a week."));
-  app.replaceChildren(el("section", { class: "instead" }, ...kids));
+  if (signIn) {
+    const chat = el("button", { type: "button" }, "Sign in from chat");
+    chat.onclick = () => void newCode();
+    kids.push(
+      el("a", { class: "button", href: signIn }, "Sign in with Twitch"),
+      el("p", { class: "small" }, "It only tells this page who you are, and it can't post anything. You stay signed in for a week."),
+      el("h2", {}, "Watching on YouTube?"),
+      chat,
+      el("p", { class: "small" }, "You get a code to type in the stream's chat. It works on Twitch too."),
+    );
+  }
+  app.replaceChildren(el("section", { class: "instead" }, ...kids, status));
+}
+
+/** newCode swaps the sign-in page for a code to type in chat. */
+async function newCode() {
+  say("");
+  codes++;
+  try {
+    const r = await fetch("./api/code", { method: "POST", headers });
+    const got = await r.json();
+    if (!r.ok) {
+      say(got.error ?? "That didn't work.", "bad");
+      return;
+    }
+    showCode(got);
+  } catch {
+    say("Can't reach the stream. Try again.", "bad");
+  }
+}
+
+function showCode({ type, level, for: seconds }: { type: string; level?: string; for: number }) {
+  code = { type, until: Date.now() + seconds * 1000 };
+  why = "";
+  const copy = el("button", { type: "button" }, "Copy");
+  copy.onclick = () =>
+    void navigator.clipboard.writeText(type).then(
+      () => (copy.textContent = "Copied"),
+      () => say("Couldn't copy it. Type it instead.", "bad"),
+    );
+  const back = el("button", { type: "button" }, "Go back");
+  back.onclick = () => {
+    code = null;
+    void load().catch(() => {});
+  };
+  app.replaceChildren(
+    el(
+      "section",
+      { class: "instead" },
+      el("h1", {}, "Type this in the stream's chat"),
+      el("p", { class: "code" }, type),
+      el("div", { class: "row" }, copy, back),
+      ...(ONLY[level ?? ""] ? [el("p", {}, `Only ${ONLY[level!]} can sign in this way here.`)] : []),
+      el("p", {}, "This page signs you in once your message shows up. Chat can run a few seconds behind."),
+      el("p", { class: "small left" }),
+      status,
+    ),
+  );
+  countDown();
+}
+
+function countDown() {
+  const at = app.querySelector(".left");
+  if (code && at) at.textContent = left(code.until, Date.now());
+}
+
+/** checkCode asks whether the code's been typed yet. */
+async function checkCode() {
+  if (!code || document.hidden) return; // coming back to the page asks at once
+  const mine = code;
+  const r = await fetch("./api/code", { headers });
+  const got = await r.json();
+  if (code !== mine) return; // they went back, or got another
+  if (r.ok && got.signed_in) {
+    code = null;
+    say("");
+    await load();
+    // Someone else could have typed it first.
+    if (body.isConnected) say(`Signed in as ${state.you.name}. Not you? Sign out and get a new code.`, "good");
+  } else if (r.status === 410 || Date.now() > mine.until) {
+    code = null;
+    await load();
+    say("That code ran out. Get a new one.", "bad");
+  } else {
+    // Signed out and waiting is normal; anything else might pass.
+    say(r.ok || r.status === 429 ? "" : (got.error ?? ""), "bad");
+  }
 }
 
 async function signOut() {
@@ -201,9 +294,24 @@ async function signOut() {
   await load();
 }
 
+/** resume picks up a code that was on show before the page was reloaded: a phone can do that while they're in the chat app. */
+async function resume(): Promise<boolean> {
+  const r = await fetch("./api/code", { headers });
+  if (!r.ok) return false;
+  const got = await r.json();
+  if (got.signed_in) await load();
+  else showCode(got);
+  return true;
+}
+
 async function load() {
+  const before = codes;
   const r = await fetch(address(), { headers });
   const got = await r.json();
+  if (code || codes !== before) return; // they've asked for a code since
+  const opening = first;
+  first = false;
+  if (opening && r.status === 401 && got.sign_in && (await resume().catch(() => false))) return;
   if (!r.ok) {
     // Slowed down or too slow once: what's on the page is still right.
     if (body.isConnected && (r.status === 429 || r.status === 504)) return;
@@ -211,6 +319,7 @@ async function load() {
     return;
   }
   if (!body.isConnected) app.replaceChildren(body, status);
+  why = "";
   const text = JSON.stringify(got);
   if (text === shown) return;
   shown = text;
@@ -219,10 +328,13 @@ async function load() {
 }
 
 const refresh = () => {
-  if (!document.hidden) void load().catch(() => {}); // a tab nobody's looking at asks for nothing
+  if (document.hidden) return; // a tab nobody's looking at asks for nothing
+  if (code) void checkCode().catch(() => {});
+  else void load().catch(() => {});
 };
 
 void load().catch((err: Error) => instead(`Couldn't load the panel: ${err.message}`));
 setInterval(refresh, REFRESH);
 document.addEventListener("visibilitychange", refresh);
-setInterval(() => body.isConnected && tick(), 250);
+setInterval(() => void checkCode().catch(() => {}), CHECK);
+setInterval(() => (body.isConnected ? tick() : countDown()), 250);

@@ -73,6 +73,12 @@ export function note(you: State["you"]): string {
   return "You're not on screen yet. Pick something and you'll walk on.";
 }
 
+/** left says how long a code has until it runs out. */
+export function left(until: number, now: number): string {
+  const s = Math.max(0, Math.ceil((until - now) / 1000));
+  return `It runs out in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}.`;
+}
+
 /** cooling is the seconds left before a command can be used again, 0 when it's ready. */
 export function cooling(used: number | undefined, cooldown: number, now: number): number {
   if (used === undefined) return 0;

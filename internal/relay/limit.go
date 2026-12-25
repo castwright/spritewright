@@ -89,3 +89,13 @@ func (s *Server) client(r *http.Request) string {
 	}
 	return ip.String()
 }
+
+// block is the /48 a client's address is in, or the address itself on IPv4.
+func block(client string) string {
+	if p, err := netip.ParsePrefix(client); err == nil {
+		if wide, err := p.Addr().Prefix(48); err == nil {
+			return wide.String()
+		}
+	}
+	return client
+}
