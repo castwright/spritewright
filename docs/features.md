@@ -62,7 +62,7 @@ A second page, `http://127.0.0.1:3232/emotes`, throws emotes around the whole ca
 - **fountain** — up from the bottom and back down
 - **rain** — down the full width
 - **firework** — shells that climb, then burst
-- **spell** — a word or two (up to 16 characters) written in emotes
+- **spell** — a word or two (up to 16 characters) written in emotes, each scaled up past its see-through margins so the letters stay solid
 
 Bigger moments get more emotes, larger ones and more time — 5 gifts clearly beat 1, and it tops out before 5000 bits bury the stream. The emotes are the ones chat has used lately, topped up with [your channel's own](#your-channels-own-emotes) until there are enough. With neither, it throws plain shapes. When a moderator deletes a message or bans someone, their emotes leave the screen and the pool too, unless someone else has used the same ones.
 
