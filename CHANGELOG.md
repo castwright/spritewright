@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/castwright/spritewright/compare/v0.16.0...v0.17.0) (2026-12-25)
+
+
+### Features
+
+* **panel:** a relay so viewers can use the panel, signed in with Twitch ([#109](https://github.com/castwright/spritewright/issues/109)) ([fa59c3b](https://github.com/castwright/spritewright/commit/fa59c3bc2631424a8bd2be2d84362fcfc3f3ab9c))
+
 ## [0.16.0](https://github.com/castwright/spritewright/compare/v0.15.0...v0.16.0) (2026-12-25)
 
 
