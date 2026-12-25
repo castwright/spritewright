@@ -20,6 +20,7 @@ import (
 	"github.com/castwright/spritewright/internal/emotes"
 	"github.com/castwright/spritewright/internal/pack"
 	"github.com/castwright/spritewright/internal/pack/heropack"
+	"github.com/castwright/spritewright/internal/panel"
 	"github.com/castwright/spritewright/internal/questwright"
 	"github.com/castwright/spritewright/internal/source"
 )
@@ -32,6 +33,7 @@ type Settings struct {
 	Commands    Commands    `json:"commands"`
 	Emotes      Emotes      `json:"emotes"`
 	Questwright Questwright `json:"questwright"`
+	Panel       Panel       `json:"panel"`
 }
 
 // Source is where events come from. Castwright wins when it's set.
@@ -101,6 +103,12 @@ type Questwright struct {
 	Token  string `json:"token"`  // its stream token; the settings API never sends it back
 	Heroes int    `json:"heroes"` // at most this many heroes who aren't chatting
 	Levels bool   `json:"levels"` // name tags show levels
+}
+
+// Panel is the viewer panel's relay, which lets viewers reach it.
+type Panel struct {
+	URL string `json:"url"` // the page viewers open, ending in /c/<channel>; "" for off
+	Key string `json:"key"` // the channel's key; the settings API never sends it back
 }
 
 // CommandSpec is one command.
@@ -210,6 +218,10 @@ func (s Settings) Validate() []string {
 		}
 	}
 
+	if err := panel.CheckAddress(s.PanelAddress()); err != nil {
+		bad("panel: %v", err)
+	}
+
 	c := s.Commands
 	if c.Prefix == "" || strings.ContainsAny(c.Prefix, " \t") || len(c.Prefix) > 3 {
 		bad("commands.prefix: %q; use one to three characters, no spaces", c.Prefix)
@@ -288,6 +300,11 @@ func (s Settings) AvatarConfig() avatars.Config {
 // QuestwrightWorld is the world to ask for heroes; empty for none.
 func (s Settings) QuestwrightWorld() questwright.World {
 	return questwright.World{URL: s.Questwright.URL, Token: s.Questwright.Token}
+}
+
+// PanelAddress is the relay to connect to; empty for none.
+func (s Settings) PanelAddress() panel.Address {
+	return panel.Address{URL: s.Panel.URL, Key: s.Panel.Key}
 }
 
 // EmoteChatConfig is the emote chat trigger's config for these settings.

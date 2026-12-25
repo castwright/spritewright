@@ -46,13 +46,17 @@ func main() {
 }
 
 // run parses flags, serves until ctx ends, then shuts down cleanly.
-// `spritewright pack ...` runs the pack tools instead.
+// `spritewright pack ...` runs the pack tools instead, and `spritewright relay`
+// the viewer panel's public half.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if len(args) > 0 && args[0] == "pack" {
 		return packCommand(args[1:], stdout)
 	}
 	if len(args) > 0 && args[0] == "viewers" {
 		return viewersCommand(args[1:], os.Stdin, stdout)
+	}
+	if len(args) > 0 && args[0] == "relay" {
+		return relayCommand(ctx, args[1:], stdout, stderr)
 	}
 	flags := flag.NewFlagSet("spritewright", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -99,10 +103,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		logf("settings: %v; using defaults until the settings page saves new ones", err)
 	}
 	sf, sourceNote := sourceFromSettings(sf, getenv, conf.Source, set["chatwright"] || set["duplexchat"])
-	avatarConfig, world := settings.Settings.AvatarConfig, settings.Settings.QuestwrightWorld
+	avatarConfig, world, panelAddress := settings.Settings.AvatarConfig, settings.Settings.QuestwrightWorld, settings.Settings.PanelAddress
 	if sf.demo > 0 {
 		avatarConfig = func(s settings.Settings) avatars.Config { return demoAvatars(s.AvatarConfig(), sf.demo) }
 		world = func(settings.Settings) questwright.World { return questwright.World{} }
+		panelAddress = func(settings.Settings) panel.Address { return panel.Address{} } // it isn't a show for real viewers
 	}
 	packs, err := loadPacks(*packsDir, logf)
 	if err != nil {
@@ -181,6 +186,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		Packs: forViewers.packs, Look: savedChooser(saved, forViewers, forViewers.choose, logf), Publish: events.Publish,
 	}
 	viewerPanel.Register(mux, settings.Gate)
+	panelLink := panel.NewLink(viewerPanel, panelAddress(conf), logf)
+	settingsAPI.Panel = panelLink.Status
 	mux.Handle("/", server.New(overlay.Pages(), hub))
 	srv := &http.Server{
 		Handler:           mux,
@@ -226,6 +233,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	defer stopEngine()
 	go engine.Run(ctx, engineEvents, hub.Broadcast, nil)
 	go heroFeed.Run(ctx)
+	go panelLink.Run(ctx)
 	if show.Own != nil {
 		go show.Own.Run(ctx)
 	}
@@ -268,6 +276,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			show.Own.Set(ownFeed(s))
 		}
 		heroFeed.Set(world(s))
+		panelLink.Set(panelAddress(s))
 		if sourceNote != "" || s.Source == conf.Source {
 			return nil
 		}

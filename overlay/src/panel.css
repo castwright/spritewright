@@ -54,4 +54,9 @@ select { padding: 9px 8px; width: 100%; min-width: 0; }
 .status:empty { min-height: 0; padding: 0; margin: 0; }
 .status.bad { color: var(--bad); }
 .status.good { color: var(--good); }
+.instead { text-align: center; padding: 28px 8px; }
+.instead .button { display: inline-block; margin: 16px 0 8px; padding: 11px 18px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; }
+@media (prefers-color-scheme: dark) { .instead .button { color: #0d1420; } }
+.small { font-size: 12px; }
+.out { margin-top: 20px; text-align: right; }
 .as { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }

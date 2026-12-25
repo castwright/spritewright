@@ -37,6 +37,8 @@ type Service struct {
 	SourceNote string
 	// Questwright says how reading heroes is going; "" for nothing to say.
 	Questwright func() string
+	// Panel says how the viewer panel's relay is going; "" for nothing to say.
+	Panel func() string
 	// Packs is the loaded sprite packs that can be turned on for viewers.
 	Packs func() []Pack
 
@@ -78,6 +80,8 @@ type view struct {
 	// The token itself never leaves; this says whether there is one.
 	QuestwrightToken  bool   `json:"questwright_token_set"`
 	QuestwrightStatus string `json:"questwright_status,omitempty"`
+	PanelKey          bool   `json:"panel_key_set"` // the same for the panel's key
+	PanelStatus       string `json:"panel_status,omitempty"`
 }
 
 // Register adds the API to mux.
@@ -97,6 +101,11 @@ func (sv *Service) view() view {
 	if sv.Questwright != nil {
 		status = sv.Questwright()
 	}
+	hasKey, panelStatus := s.Panel.Key != "", ""
+	s.Panel.Key = ""
+	if sv.Panel != nil {
+		panelStatus = sv.Panel()
+	}
 	packs := []Pack{}
 	if sv.Packs != nil {
 		packs = append(packs, sv.Packs()...)
@@ -106,6 +115,7 @@ func (sv *Service) view() view {
 		Levels: []string{"everyone", "subscriber", "vip", "moderator", "broadcaster"},
 		Tests:  TestKinds, EmotePresets: emotes.Presets, Packs: packs, SourceNote: sv.SourceNote,
 		QuestwrightToken: hasToken, QuestwrightStatus: status,
+		PanelKey: hasKey, PanelStatus: panelStatus,
 	}
 }
 
@@ -140,6 +150,12 @@ func (sv *Service) put(w http.ResponseWriter, r *http.Request) {
 		q.Token = ""
 	case q.Token == "" && q.URL == old.URL:
 		q.Token = old.Token
+	}
+	switch p, old := &s.Panel, sv.current.Panel; {
+	case p.URL == "":
+		p.Key = ""
+	case p.Key == "" && p.URL == old.URL:
+		p.Key = old.Key
 	}
 	if errs := s.Validate(); len(errs) > 0 {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"errors": errs})

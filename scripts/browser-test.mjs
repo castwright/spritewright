@@ -376,7 +376,7 @@ async function settings(chrome, base) {
 async function panel(chrome, base) {
   const page = await Page.open(chrome, base, "/panel");
   // Its own errors land in place of the panel.
-  await page.until("the avatars to pick from", `document.querySelector("#app > .bad")?.textContent ?? document.querySelectorAll(".avatars button").length`, (got) => {
+  await page.until("the avatars to pick from", `document.querySelector(".instead p")?.textContent ?? document.querySelectorAll(".avatars button").length`, (got) => {
     if (typeof got === "string") throw new Error(`/panel says: ${got}`);
     return got > 0;
   });

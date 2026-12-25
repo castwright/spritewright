@@ -53,6 +53,8 @@ The one thing the page works out itself is what doesn't matter: animation frames
 | `internal/emotes` | The emote effects: which emotes, how many, how big, for how long. |
 | `internal/pack` | Reading, checking and serving sprite packs, the built-in ones, and the Stream Avatars import. |
 | `internal/questwright` | Asking a Questwright world who's online. |
+| `internal/panel` | What a viewer can do from the panel, and the link to a relay. |
+| `internal/relay` | `spritewright relay`: the panel's public half, with the sign-in. |
 | `internal/settings` | `config.json`, its limits, and the settings page's API. |
 | `internal/store` | The viewer database. |
 | `internal/server` | Serving the pages and the sockets. |
@@ -70,6 +72,7 @@ Spritewright runs next to your stream and your chat, so it's built to be boring 
 - **Settings change from the settings page and nowhere else.** A change has to come from this machine, by a loopback name, from a page spritewright served, with a header a form on another site can't send. Anything that's been through a proxy is refused. So a web page you happen to have open can't touch your settings.
 - **The sockets are same-origin.** Another site can't listen in on them.
 - **The Questwright token never comes back out.** The page is told there is one, not what it is. It's only sent to the address you typed: redirects aren't followed, and if you change the address you have to enter the token again.
+- **Viewers never reach this machine.** The [viewer panel](viewer-panel.md) goes through a relay that spritewright connects out to. All the relay can ask for is one viewer's panel, one button press, or a picture from a pack that's on. Its key gets the same treatment as the Questwright token.
 - **The Castwright token is a file, not a setting.** `config.json` holds the path. The token isn't logged.
 - **A sprite pack folder doesn't leak.** Only `pack.json` and the sheets it names are served.
 - **It asks Castwright for what it uses** — reading chat and stream events, offering its two sources and its actions. It can't post to chat or control your stream.

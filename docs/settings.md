@@ -119,6 +119,15 @@ The id never changes; the word is yours. So `!jump` as `!hop`, for subscribers, 
 | `questwright.heroes` | `30` | 0–300 | The most heroes who aren't chatting. They only get the room chatters leave under `avatars.max_avatars`. |
 | `questwright.levels` | `false` | `true` or `false` | Show levels on name tags. Questwright's leaderboard is public, so a level can give away which hero is whose. |
 
+### Viewer panel
+
+Where viewers change their avatar from a web page. It takes a relay, and [viewer-panel.md](viewer-panel.md) has the setup.
+
+| Key | Default | Values | |
+|---|---|---|---|
+| `panel.url` | `""` | an `https` URL | The page viewers open, ending in `/c/<channel>`. Empty is off. |
+| `panel.key` | `""` | no spaces | The channel's key on the relay. Needed with the address. It's a password: the settings page never shows it again, but it's in this file in plain text. |
+
 ## What flags override
 
 The full list of flags is in [setup.md](setup.md#options). These are the ones that beat `config.json`, and the settings page says so when they do:
@@ -127,7 +136,7 @@ The full list of flags is in [setup.md](setup.md#options). These are the ones th
 |---|---|
 | `-castwright` | everything under `source`; it needs `-castwright-token-file` with it |
 | `-chatwright`, or the old `-duplexchat` | everything under `source`, `source.castwright` included |
-| `-demo` | `source` and `questwright` aren't read. `avatars.spawn` is everyone, `avatars.max_avatars` makes room for them all, `avatars.idle_minutes` is at least 10 and `avatars.raid_minutes` at most 2. |
+| `-demo` | `source`, `questwright` and `panel` aren't read. `avatars.spawn` is everyone, `avatars.max_avatars` makes room for them all, `avatars.idle_minutes` is at least 10 and `avatars.raid_minutes` at most 2. |
 
 - **Castwright starting spritewright as a plugin** overrides `source` too. It passes the address and token in the environment, and wins over `-chatwright`.
 - **`-castwright-token-file` alone does nothing** when you run spritewright by hand. It goes with `-castwright`.

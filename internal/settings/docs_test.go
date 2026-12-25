@@ -75,7 +75,7 @@ func docProblems(page string) (out []string) {
 	}
 
 	documented := map[string][]string{}
-	for _, name := range []string{"Source", "Avatars", "Commands", "Emotes", "Questwright"} {
+	for _, name := range []string{"Source", "Avatars", "Commands", "Emotes", "Questwright", "Viewer panel"} {
 		maps.Copy(documented, rows(section(name)))
 	}
 	defaults := map[string]any{}

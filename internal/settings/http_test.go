@@ -208,3 +208,31 @@ func TestGetListsPacks(t *testing.T) {
 		t.Errorf("= %s", got)
 	}
 }
+
+func TestPanelKeyStaysHere(t *testing.T) {
+	const key = "0123456789abcdef-secret"
+	sv, mux, _, _ := service(t)
+	put := func(url, key string) int {
+		s := Defaults()
+		s.Panel = Panel{URL: url, Key: key}
+		b, _ := json.Marshal(s)
+		return do(mux, req("PUT", "/api/settings", string(b))).Code
+	}
+	const at = "https://a.example/c/me"
+	if code := put(at, key); code != 200 {
+		t.Fatalf("PUT = %d", code)
+	}
+	body := do(mux, httptest.NewRequest("GET", "/api/settings", nil)).Body.String()
+	if strings.Contains(body, key) || !strings.Contains(body, `"panel_key_set":true`) {
+		t.Fatalf("GET = %s", body)
+	}
+	if code := put(at, ""); code != 200 || sv.Current().Panel.Key != key {
+		t.Fatalf("blank key: %d", code)
+	}
+	if code := put("https://elsewhere.example/c/me", ""); code != 422 { // it doesn't get the old key
+		t.Fatalf("new address: %d", code)
+	}
+	if code := put("", ""); code != 200 || sv.Current().Panel.Key != "" {
+		t.Fatalf("off: %d", code)
+	}
+}

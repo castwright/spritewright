@@ -36,9 +36,9 @@ If an upgrade adds a command whose word you already gave to another one, yours k
 
 ## Viewer panel
 
-A page of buttons for what the chat commands do: pick an avatar and see it first, set a name tag colour, jump, dance, sit, or hug or attack someone on screen. It has the same rules as chat — your roles, cooldowns, switched-off commands and ignore list all count, and a cooldown started in one counts in the other. Someone who isn't on screen walks on when they press something. Someone you've banned doesn't, until they've chatted again.
+A page of buttons for what the chat commands do: pick an avatar and see it first, set a name tag colour, jump, dance, sit, or hug or attack someone on screen. It has the same rules as chat — your roles, cooldowns, switched-off commands and ignore list all count, and a cooldown started in one counts in the other. Someone who isn't on screen walks on when they press something. Someone you've banned since Spritewright started doesn't, until they've chatted again; [older bans](viewer-panel.md#banned-viewers) need the ignore list.
 
-**It's only for you so far.** Open `http://127.0.0.1:3232/panel` on the machine Spritewright runs on, and pick who to try it as. Getting it in front of viewers is [#109](https://github.com/castwright/spritewright/issues/109).
+To try it, open `http://127.0.0.1:3232/panel` on the machine Spritewright runs on, and pick who to try it as. Getting it in front of viewers takes a relay on a server they can reach: [viewer-panel.md](viewer-panel.md). Viewers sign in with Twitch; there's no way in for YouTube viewers yet.
 
 Roles come from chat, so a subscriber who hasn't said anything since Spritewright started counts as anyone else until they do.
 
