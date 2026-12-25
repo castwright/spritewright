@@ -21,6 +21,7 @@ export default defineConfig({
       input: {
         overlay: fileURLToPath(new URL("./index.html", import.meta.url)),
         emotes: fileURLToPath(new URL("./emotes.html", import.meta.url)),
+        panel: fileURLToPath(new URL("./panel.html", import.meta.url)),
         settings: fileURLToPath(new URL("./settings.html", import.meta.url)),
       },
     },

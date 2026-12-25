@@ -1,0 +1,202 @@
+// The viewer panel: pick an avatar and a colour, and press buttons for the chat
+// commands. Every address is relative, so the page works wherever it's served.
+
+import { type Pack, type State, cooling, drawn, fit, key, note } from "./panelModel";
+
+const app = document.getElementById("app")!;
+const headers = { "Content-Type": "application/json", "X-Spritewright": "1" };
+const REFRESH = 10_000; // people come and go, and chat changes looks too
+const SIDE = 112; // canvas pixels
+
+const LABELS: Record<string, string> = { jump: "Jump", dance: "Dance", sit: "Sit / stand", hug: "Hug", attack: "Attack" };
+
+let state: State;
+let as = ""; // whoever the streamer is trying it as; a viewer's page has no say
+const used = new Map<string, number>();
+
+const status = el("p", { class: "status", role: "status" });
+const body = el("div");
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+}
+
+function say(text: string, kind: "good" | "bad" | "" = "") {
+  status.className = `status ${kind}`;
+  status.textContent = text;
+}
+
+const address = () => `./api/panel${as ? `?as=${encodeURIComponent(as)}` : ""}`;
+
+// Sheets are kept: the picker's redrawn on every change.
+const sheets = new Map<string, Promise<HTMLImageElement>>();
+
+function sheet(pack: string, file: string): Promise<HTMLImageElement> {
+  const src = `./packs/${encodeURIComponent(pack)}/${file.split("/").map(encodeURIComponent).join("/")}`;
+  let got = sheets.get(src);
+  if (!got) {
+    const img = new Image();
+    img.src = src;
+    got = img.decode().then(() => img);
+    got.catch(() => sheets.delete(src)); // so the next redraw tries again
+    sheets.set(src, got);
+  }
+  return got;
+}
+
+/** picture is an avatar's first idle frame, cropped to what's drawn. */
+function picture(pack: Pack | undefined, sprite: string): HTMLCanvasElement {
+  const canvas = el("canvas", { "aria-hidden": "true" });
+  canvas.width = canvas.height = SIDE;
+  const file = pack?.avatars.find((a) => a.id === sprite)?.sheet;
+  if (!pack || !file) return canvas;
+  void sheet(pack.id, file)
+    .then((img) => {
+      const { width, height } = pack.frame;
+      const frame = new OffscreenCanvas(width, height);
+      const ink = frame.getContext("2d", { willReadFrequently: true })!;
+      ink.drawImage(img, 0, pack.idle.row * height, width, height, 0, 0, width, height);
+      const from = drawn(ink.getImageData(0, 0, width, height).data, width, height);
+      const to = fit(from, SIDE);
+      const out = canvas.getContext("2d")!;
+      out.imageSmoothingEnabled = false;
+      out.drawImage(frame, from.x, from.y, from.width, from.height, to.x, to.y, to.width, to.height);
+    })
+    .catch(() => {}); // the name's still there to pick by
+  return canvas;
+}
+
+async function run(command: string, arg = "", done = "Done.") {
+  say("");
+  try {
+    const r = await fetch(address(), { method: "POST", headers, body: JSON.stringify({ command, arg }) });
+    if (!r.ok) {
+      say((await r.json()).error ?? "That didn't work.", "bad");
+      return;
+    }
+    used.set(command, Date.now());
+    say(done, "good");
+    await load();
+  } catch {
+    say("Can't reach the stream. Chat commands still work.", "bad");
+  }
+}
+
+/** button runs a command, and counts down while it can't be used again. */
+function button(command: string, arg: () => string, ...kids: (Node | string)[]) {
+  const b = el("button", { type: "button", "data-command": command }, ...kids);
+  b.onclick = () => void run(command, arg());
+  return b;
+}
+
+function tick() {
+  const now = Date.now();
+  for (const b of body.querySelectorAll<HTMLButtonElement>("button[data-command]")) {
+    const id = b.dataset.command!;
+    const left = cooling(used.get(id), state.commands.find((c) => c.id === id)?.cooldown ?? 0, now);
+    b.disabled = left > 0;
+    if (LABELS[id]) b.textContent = left > 0 ? `${LABELS[id]} (${left})` : LABELS[id];
+  }
+}
+
+function render() {
+  const { you, packs, people, colors } = state;
+  const can = new Set(state.commands.map((c) => c.id));
+  const kids: Node[] = [];
+
+  if (state.viewers && state.as) {
+    const pick = el("select", { "aria-label": "Try it as" });
+    for (const v of state.viewers) pick.append(el("option", { value: key(v) }, `${v.name} (${v.platform})`));
+    pick.value = key(state.as);
+    pick.onchange = () => {
+      as = pick.value;
+      used.clear();
+      say("");
+      void load();
+    };
+    kids.push(el("div", { class: "as" }, el("h2", {}, "Trying it out as"), pick, el("p", {}, "Only you see this box. It's here because the page is open on the streaming machine.")));
+  }
+
+  const name = el("h1");
+  if (you.color) {
+    const dot = el("span", { class: "swatch" });
+    dot.style.background = you.color;
+    name.append(dot);
+  }
+  name.append(you.name);
+  kids.push(el("section", { class: "you" }, picture(packs.find((p) => p.id === you.pack), you.sprite), el("div", {}, name, el("p", {}, note(you)))));
+
+  const moves = ["jump", "dance", "sit"].filter((c) => can.has(c));
+  const aimed = ["hug", "attack"].filter((c) => can.has(c));
+  if (moves.length || aimed.length) kids.push(el("h2", {}, "Do something"));
+  if (moves.length) kids.push(el("div", { class: "row" }, ...moves.map((c) => button(c, () => "", LABELS[c]!))));
+  if (aimed.length) {
+    if (people.length) {
+      const who = el("select", { "aria-label": "Who to hug or attack", id: "who" });
+      for (const p of people) who.append(el("option", { value: p.id }, p.name));
+      const was = document.querySelector<HTMLSelectElement>("#who")?.value;
+      if (people.some((p) => p.id === was)) who.value = was!;
+      kids.push(el("div", { class: "aim" }, who, ...aimed.map((c) => button(c, () => who.value, LABELS[c]!))));
+    } else {
+      kids.push(el("p", {}, "Nobody else is on screen to hug or attack."));
+    }
+  }
+
+  if (can.has("color")) {
+    const row = el("div", { class: "colors" });
+    for (const c of colors) {
+      const b = button("color", () => c.value);
+      b.style.background = c.value;
+      b.title = c.name;
+      b.setAttribute("aria-label", c.name);
+      b.setAttribute("aria-pressed", String(you.color === c.value));
+      row.append(b);
+    }
+    const own = el("input", { type: "color", "aria-label": "Any colour", value: /^#[0-9a-f]{6}$/i.test(you.color) ? you.color : "#ffffff" });
+    own.onchange = () => void run("color", own.value);
+    row.append(own);
+    kids.push(el("h2", {}, "Name tag colour"), row);
+  }
+
+  if (can.has("avatar")) {
+    for (const p of packs) {
+      const grid = el("div", { class: "avatars" });
+      for (const a of p.avatars) {
+        const b = button("avatar", () => `${p.id}/${a.id}`, picture(p, a.id), a.name);
+        b.setAttribute("aria-pressed", String(you.pack === p.id && you.sprite === a.id));
+        grid.append(b);
+      }
+      kids.push(el("h2", {}, packs.length > 1 ? p.name : "Your avatar"), grid);
+    }
+  }
+
+  // Redrawing under someone's keyboard would lose their place.
+  const at = [...body.querySelectorAll<HTMLElement>("button, select, input")].indexOf(document.activeElement as HTMLElement);
+  body.replaceChildren(...kids);
+  if (at >= 0) body.querySelectorAll<HTMLElement>("button, select, input")[at]?.focus({ preventScroll: true });
+  tick();
+}
+
+let shown = "";
+
+async function load() {
+  const r = await fetch(address(), { headers });
+  const got = await r.json();
+  if (!r.ok) throw new Error(got.error ?? got.errors?.join("; ") ?? r.statusText);
+  if (!body.isConnected) app.replaceChildren(body, status);
+  const text = JSON.stringify(got);
+  if (text === shown) return;
+  shown = text;
+  state = got as State;
+  render();
+}
+
+load()
+  .then(() => {
+    setInterval(() => void load().catch(() => {}), REFRESH);
+    setInterval(tick, 250);
+  })
+  .catch((err: Error) => app.replaceChildren(el("p", { class: "status bad" }, `Couldn't load the panel: ${err.message}`)));

@@ -28,6 +28,8 @@ type Handler struct {
 	Choices   func() []Choice // what !avatar and !avatars offer
 	Saved     Saver           // remembers choices between streams; may be nil
 	Log       func(format string, args ...any)
+
+	roles map[source.ViewerID][]string // from each viewer's last message: a panel click has none
 }
 
 // Saver remembers a viewer's choices (store.Store).
@@ -47,6 +49,10 @@ func (h *Handler) save(what string, err error) {
 // command does once the sender's avatar exists.
 func (h *Handler) Hook(ev source.Event) (source.Event, func(time.Time) []wire.Command) {
 	cfg := h.config()
+	if ev.Ask != nil {
+		return h.ask(cfg, ev)
+	}
+	h.remember(ev)
 	call, ok := cfg.Parse(plainText(ev.Parts))
 	if !ok {
 		return ev, nil
@@ -62,14 +68,19 @@ func (h *Handler) Hook(ev source.Event) (source.Event, func(time.Time) []wire.Co
 			h.logf("%s %s: refused (%s)", viewer, call.ID, why)
 			return nil
 		}
-		var out []wire.Command
-		if call.ID != Sit { // which does its own standing up
-			if c, ok := h.Engine.Stand(viewer, now); ok {
-				out = append(out, c)
-			}
-		}
-		return append(out, h.run(cfg, call, viewer, now)...)
+		return append(h.stand(call, viewer, now), h.run(cfg, call, viewer, now)...)
 	}
+}
+
+// stand gets a sitting viewer up for any command but !sit, which does its own.
+func (h *Handler) stand(call Call, viewer source.ViewerID, now time.Time) []wire.Command {
+	if call.ID == Sit {
+		return nil
+	}
+	if c, ok := h.Engine.Stand(viewer, now); ok {
+		return []wire.Command{c}
+	}
+	return nil
 }
 
 func (h *Handler) logf(format string, args ...any) {
@@ -84,6 +95,9 @@ func (h *Handler) SetConfig(cfg Config) {
 	defer h.mu.Unlock()
 	h.Config = cfg
 }
+
+// Current is the commands as they are now.
+func (h *Handler) Current() Config { return h.config() }
 
 func (h *Handler) config() Config {
 	h.mu.Lock()

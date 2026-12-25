@@ -205,6 +205,9 @@ func (sv *Service) testEmotes(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
+// Gate is gate, for other things only the streamer may do.
+func Gate(next http.Handler) http.Handler { return gate(next) }
+
 // gate lets a request change things only when it comes from this machine,
 // names this server by a loopback host (which stops DNS rebinding), comes
 // from a page this server served, and carries the header the settings page

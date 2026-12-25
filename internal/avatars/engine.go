@@ -232,6 +232,9 @@ func (e *Engine) chat(ev source.Event, now time.Time) []wire.Command {
 		return nil
 	}
 	id := ev.Viewer()
+	if ev.Ask != nil && e.removed[chatterKey(id)] {
+		return nil // chatting again shows a ban is over; a click on the panel doesn't
+	}
 	delete(e.removed, chatterKey(id))
 	var out []wire.Command
 	a := e.avatars[id]
@@ -555,6 +558,18 @@ func (e *Engine) SetLook(viewer source.ViewerID, look Look) (wire.Command, bool)
 	return e.update(a), true
 }
 
+// Present is a viewer's live avatar, wearing what they picked even while their
+// hero's look covers it. ok is false when they aren't on screen.
+func (e *Engine) Present(viewer source.ViewerID) (now wire.Avatar, picked Look, ok bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	a := e.avatars[viewer]
+	if a == nil {
+		return wire.Avatar{}, Look{}, false
+	}
+	return a.Avatar, a.own, true
+}
+
 func (e *Engine) update(a *avatar) wire.Command {
 	w := a.Avatar
 	return wire.Command{Type: wire.TypeUpdate, ID: a.ID, Avatar: &w}
@@ -576,6 +591,14 @@ func (e *Engine) other(a *avatar, name string) *avatar {
 		}
 	}
 	return nil
+}
+
+// CanReach reports whether Attack or Hug would find target for viewer.
+func (e *Engine) CanReach(viewer source.ViewerID, target string) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	a := e.avatars[viewer]
+	return a != nil && e.other(a, target) != nil
 }
 
 // Attack has a viewer's avatar swing at another's, found by login or name
