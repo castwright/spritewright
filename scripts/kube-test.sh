@@ -11,7 +11,7 @@ cluster="spritewright-test-$$"
 tmp="$(mktemp -d)"
 export KUBECONFIG="$tmp/kubeconfig"
 forward=
-trap 'kill $forward 2>/dev/null; kind delete cluster --name "$cluster" >/dev/null 2>&1; rm -rf "$tmp"' EXIT
+trap '[[ -z "$forward" ]] || kill "$forward" 2>/dev/null || true; kind delete cluster --name "$cluster" >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 
 fail() {
   echo "FAIL  $*" >&2
