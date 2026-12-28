@@ -3,10 +3,10 @@ import { readEmoteOptions, readOptions } from "./options";
 
 describe("readOptions", () => {
   it("has defaults", () => {
-    expect(readOptions("")).toEqual({ scale: 3, ground: 8, names: true, bubbles: true, stats: false });
+    expect(readOptions("")).toEqual({ scale: 3, ground: 8, names: true, bubbles: true, fps: 0, stats: false });
   });
   it("reads and clamps values", () => {
-    expect(readOptions("?scale=4&ground=120&names=0&bubbles=off")).toEqual({ scale: 4, ground: 120, names: false, bubbles: false, stats: false });
+    expect(readOptions("?scale=4&ground=120&names=0&bubbles=off")).toEqual({ scale: 4, ground: 120, names: false, bubbles: false, fps: 0, stats: false });
     expect(readOptions("?scale=99&ground=-5").scale).toBe(10);
     expect(readOptions("?scale=99&ground=-5").ground).toBe(0);
     expect(readOptions("?scale=abc").scale).toBe(3);
@@ -28,5 +28,14 @@ describe("readEmoteOptions", () => {
   });
   it("animates unless told not to", () => {
     expect(["", "?animate=1", "?animate=0", "?animate=off"].map((q) => readEmoteOptions(q).animate)).toEqual([true, true, false, false]);
+  });
+});
+
+describe("fps", () => {
+  it("is every frame unless asked for, and 10 to 60 when it is, on both pages", () => {
+    for (const [q, want] of [["", 0], ["?fps=", 0], ["?fps=0", 0], ["?fps=-5", 0], ["?fps=fast", 0], ["?fps=20", 20], ["?fps=5", 10], ["?fps=144", 60]] as const) {
+      expect(readOptions(q).fps, q).toBe(want);
+      expect(readEmoteOptions(q).fps, q).toBe(want);
+    }
   });
 });

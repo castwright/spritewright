@@ -21,3 +21,25 @@ export class Redraw {
     return draw;
   }
 }
+
+/** A frame can come this many ms early and still count, or timing jitter would skip it. */
+const EARLY = 4;
+
+/** Pace holds a page to a frame rate, for machines with better things to do. 0 is every frame there is. */
+export class Pace {
+  private readonly every: number;
+  private next = -Infinity;
+
+  constructor(fps: number) {
+    this.every = fps > 0 ? 1000 / fps : 0;
+  }
+
+  /** due is whether this frame is one to use. */
+  due(now: number): boolean {
+    if (now < this.next - EARLY) return false;
+    // Count from when it was due, not when it came, or the rate drifts low.
+    // A page that's been stopped starts over, with nothing to catch up on.
+    this.next = (now - this.next > this.every ? now : this.next) + this.every;
+    return true;
+  }
+}

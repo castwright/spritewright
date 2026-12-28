@@ -118,3 +118,5 @@ Castwright wins when both are around: under Castwright, Chatwright is the chat c
 That's 20 made-up chatters (up to 300) — they talk, use the chat commands, follow, sub, cheer and raid, and the bigger moments set off effects on `/emotes`. Nothing real is involved: it doesn't read Castwright, Chatwright or Questwright, doesn't open the viewer database, and fetches nothing. Everyone fits and stays, whatever your cap and quiet time say, and it doesn't change `config.json` — though saving on the settings page still does. It won't run with `-castwright` or `-chatwright`, or as a Castwright plugin.
 
 Add `?stats=1` to either page for a readout in the corner: frames per second over the last second, the slowest frame of the last five, and how many avatars or emotes are drawn. How to read it is in [setup.md](setup.md#check-your-machine-keeps-up).
+
+Streaming machine short on room? Add `?fps=20` to either page and it draws 20 frames a second instead of every one OBS or Castwright asks for. Avatars keep their speed.

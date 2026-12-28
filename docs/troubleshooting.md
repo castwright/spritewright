@@ -197,6 +197,7 @@ Measure it first. Put `?stats=1` on the browser source's URL, or run [a demo](se
 
 If the frame rate's low or the slowest frame is long, try one of these at a time:
 
+- **Fewer frames** — `fps=20` in either page's URL. With 15 avatars walking, that took about half the CPU 60 did. They walk as fast as before, in fewer steps, and the readout says 20 too.
 - **Fewer avatars** — lower *Most on screen*, and *Most heroes who aren't chatting* if you use Questwright.
 - **Smaller raids** — lower *Raid party size*.
 - **Less to draw** — `names=0` and `bubbles=0` in the overlay's URL.

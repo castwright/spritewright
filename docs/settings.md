@@ -157,6 +157,7 @@ The overlay, `http://127.0.0.1:3232/` — or `plugin://spritewright/overlay` und
 | `ground` | `8` | where the ground line is, in pixels up from the bottom, 0–2000 |
 | `names` | on | `names=0` hides name tags |
 | `bubbles` | on | `bubbles=0` hides chat bubbles |
+| `fps` | every frame | `fps=20` draws at most 20 frames a second, 10–60, to go easier on a busy machine |
 | `stats` | off | `stats=1` shows the frame rate |
 
 The emote effects, `http://127.0.0.1:3232/emotes`:
@@ -165,6 +166,7 @@ The emote effects, `http://127.0.0.1:3232/emotes`:
 |---|---|---|
 | `scale` | `1` | `scale=1.5` makes every emote half as big again, 0.25–4 |
 | `animate` | on | `animate=0` keeps animated emotes on their first frame, for slower machines |
+| `fps` | every frame | `fps=20` draws at most 20 frames a second, 10–60, to go easier on a busy machine |
 | `stats` | off | `stats=1` shows the frame rate |
 
 ## Who can change them

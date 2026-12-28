@@ -5,7 +5,7 @@ import { Application } from "pixi.js";
 import { emoteMotions } from "./emoteAnimate";
 import { EmoteView } from "./emoteView";
 import { readEmoteOptions } from "./options";
-import { Redraw } from "./redraw";
+import { Pace, Redraw } from "./redraw";
 import { connect, socketURL } from "./socket";
 import { stageOptions } from "./stage";
 import { statsBox } from "./statsBox";
@@ -19,9 +19,11 @@ const opts = readEmoteOptions(location.search);
 const view = new EmoteView(app, opts.animate ? emoteMotions() : null);
 const stats = opts.stats ? statsBox("emotes", () => view.drawn) : null;
 const redraw = new Redraw();
+const pace = new Pace(opts.fps);
 
 app.ticker.remove(app.render, app); // it draws every frame, changed or not
 app.ticker.add(() => {
+  if (!pace.due(performance.now())) return;
   stats?.frame();
   view.sync();
   const showing = view.drawn > 0;

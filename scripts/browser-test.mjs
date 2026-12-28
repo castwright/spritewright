@@ -284,7 +284,7 @@ class Page {
   }
 
   async eval(expression) {
-    const { result, exceptionDetails: e } = await this.send("Runtime.evaluate", { expression, returnByValue: true });
+    const { result, exceptionDetails: e } = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
     if (e) throw new Error(`${this.path}: ${expression}: ${e.exception?.description ?? e.text}`);
     return result.value;
   }
@@ -339,7 +339,7 @@ async function seeThrough(page, before = async () => {}) {
 // the documented plugin://spritewright/overlay, URL options and all.
 async function avatars(chrome, base) {
   const seen = [];
-  for (const path of ["/", "/overlay?scale=4"]) {
+  for (const path of ["/", "/overlay?scale=4&fps=15"]) {
     const page = await Page.open(chrome, base, path);
     const count = await page.until(`${CROWD} avatars`, "window.spritewright?.view.count ?? 0", (n) => n >= CROWD);
     const look = await seeThrough(page);
@@ -352,6 +352,19 @@ async function avatars(chrome, base) {
     })(window.spritewright)`;
     const [still, moved] = await page.eval(changes);
     if (still || !moved) throw new Error(`${path}: a frame like the last one ${still ? "is" : "isn't"} drawn, and one that's changed ${moved ? "is" : "isn't"}`);
+    // With this many walking every frame's a new one, so it's fps= that holds it back.
+    // A slow machine draws fewer still, so there's only a most.
+    if (path.includes("fps=15")) {
+      const drew = await page.eval(`new Promise((done) => {
+        const { app } = window.spritewright;
+        const render = app.render.bind(app);
+        let n = 0;
+        app.render = () => (n++, render());
+        const from = performance.now();
+        setTimeout(() => done((n * 1000) / (performance.now() - from)), 2000);
+      })`);
+      if (!(drew > 0 && drew <= 17)) throw new Error(`${path}: drew ${drew.toFixed(1)} frames a second`);
+    }
     await page.done();
     seen.push(`${path} ${count} avatars, ${look}`);
   }
