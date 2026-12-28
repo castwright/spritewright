@@ -6,9 +6,10 @@
 // There's no frame-rate check: without a GPU the number means nothing.
 
 import { spawn } from "node:child_process";
-import { accessSync, constants, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { accessSync, constants, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { delimiter, join, resolve } from "node:path";
+import { delimiter, extname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { alphaShares } from "./png-alpha.mjs";
 
@@ -170,10 +171,13 @@ class Page {
   #target;
   #session;
   #base;
+  #signIn;
   #urls = new Map(); // request id → its URL, for the ones that fail
 
-  static async open(chrome, base, path) {
+  /** open opens base + path. A 401 from under signIn is the page finding out it has to sign in. */
+  static async open(chrome, base, path, signIn) {
     const page = new Page();
+    page.#signIn = signIn && base + signIn;
     page.path = path;
     pages.push(page);
     page.#chrome = chrome;
@@ -225,7 +229,9 @@ class Page {
       }
       case "Log.entryAdded":
         this.console.push(`[${p.entry.source} ${p.entry.level}] ${p.entry.text} ${p.entry.url ?? ""}`);
-        if (p.entry.level === "error" && !this.#icon(p.entry.url)) this.problems.push(`logged: ${p.entry.text} ${p.entry.url ?? ""}`);
+        if (p.entry.level === "error" && !this.#icon(p.entry.url) && !(/\b401\b/.test(p.entry.text) && this.#turnedAway(p.entry.url))) {
+          this.problems.push(`logged: ${p.entry.text} ${p.entry.url ?? ""}`);
+        }
         break;
       case "Network.requestWillBeSent":
         this.#urls.set(p.requestId, p.request.url);
@@ -236,7 +242,9 @@ class Page {
         this.#allow(p.url);
         break;
       case "Network.responseReceived":
-        if (p.response.status >= 400 && !this.#icon(p.response.url)) this.problems.push(`${p.response.status} for ${p.response.url}`);
+        if (p.response.status >= 400 && !this.#icon(p.response.url) && !(p.response.status === 401 && this.#turnedAway(p.response.url))) {
+          this.problems.push(`${p.response.status} for ${p.response.url}`);
+        }
         break;
       case "Network.loadingFailed":
         // The page cancels what it no longer needs, like an emote that's over.
@@ -254,6 +262,10 @@ class Page {
   /** icon is Chrome asking for a tab icon on its own; the pages have none, and OBS doesn't ask. */
   #icon(url) {
     return url === `${this.#base}/favicon.ico`;
+  }
+
+  #turnedAway(url) {
+    return !!this.#signIn && !!url?.startsWith(this.#signIn);
   }
 
   #allow(url) {
@@ -390,6 +402,68 @@ async function panel(chrome, base) {
   return `${was} became ${now}`;
 }
 
+/**
+ * twitch stands in for Twitch and the relay: the extension's files under the
+ * rules Twitch serves them with, and the demo's panel behind the token.
+ */
+async function twitch(base) {
+  const files = new URL("../overlay/dist/extension/", import.meta.url);
+  const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+  const csp = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:";
+  const helper = `
+    let hear;
+    window.Twitch = { ext: {
+      onAuthorized: (f) => { hear = f; f({ token: "stranger" }); },
+      actions: { requestIdShare: () => hear({ token: "viewer" }) },
+    } };`;
+  const answer = async (req, res) => {
+    const url = new URL(req.url, "http://127.0.0.1");
+    if (url.pathname === "/helper.js") return res.setHeader("Content-Type", types[".js"]).end(helper);
+    if (url.pathname.startsWith("/ext/")) {
+      if (req.headers.authorization !== "Bearer viewer") {
+        return res.writeHead(401).end(JSON.stringify({ error: "This needs to know your name.", share: true }));
+      }
+      const body = req.method === "POST" ? Buffer.concat(await req.toArray()) : undefined;
+      const headers = { "Content-Type": "application/json", "X-Spritewright": "1" };
+      const got = await fetch(base + url.pathname.replace(/^\/ext/, ""), { method: req.method, headers, body });
+      let out = Buffer.from(await got.arrayBuffer());
+      if (req.method === "GET" && url.pathname === "/ext/api/panel") {
+        const { viewers, as, ...state } = JSON.parse(out); // a relay's has neither
+        out = JSON.stringify(state);
+      }
+      return res.writeHead(got.status, { "Content-Type": got.headers.get("content-type") }).end(out);
+    }
+    let file = readFileSync(new URL(`.${url.pathname}`, files));
+    if (url.pathname.endsWith(".html")) {
+      file = file.toString().replace('data-relay=""', `data-relay="http://${req.headers.host}"`);
+      file = file.replace("https://extension-files.twitch.tv/helper/v1/twitch-ext.min.js", "/helper.js");
+    }
+    res.writeHead(200, { "Content-Type": types[extname(url.pathname)], "Content-Security-Policy": csp }).end(file);
+  };
+  const server = createServer((req, res) => void answer(req, res).catch(() => res.writeHead(404).end()));
+  await new Promise((up) => server.listen(0, "127.0.0.1", up));
+  cleanups.push(() => (server.closeAllConnections(), server.close()));
+  return `http://127.0.0.1:${server.address().port}`;
+}
+
+async function extension(chrome, base) {
+  const page = await Page.open(chrome, await twitch(base), "/extension.html", "/ext/");
+  await page.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, width: 318, height: 500 }); // Twitch's panel
+  await page.until("being asked to share a name", `document.querySelector(".instead button")?.textContent ?? ""`, (got) => got !== "");
+  await page.eval(`document.querySelector(".instead button").click()`);
+  await page.until("the avatars to pick from", `document.querySelectorAll(".avatars button").length`, (n) => n > 0);
+  const drawn = `document.querySelector(".you canvas").getContext("2d").getImageData(0, 0, 112, 112).data.some((v) => v > 0)`;
+  await page.until("their avatar to be drawn", drawn, (got) => got);
+  // Twitch's frame doesn't scroll, so the page has to do it inside.
+  const [frame, inside] = await page.eval(`[document.documentElement, app].map((e) => e.scrollHeight - e.clientHeight)`);
+  if (frame > 0 || inside <= 0) throw new Error(`the frame has ${frame}px to scroll and the page inside it ${inside}px`);
+  if (await page.eval(`app.scrollWidth > app.clientWidth`)) throw new Error("it's wider than Twitch's panel");
+  await page.eval(`document.querySelector('[data-command="jump"]').click()`);
+  await page.until("the jump to take", `document.querySelector(".status").textContent`, (got) => got === "Done.");
+  await page.done();
+  return "shared a name and jumped";
+}
+
 async function main() {
   const binary = resolve(process.argv[2] ?? "spritewright");
   const program = findChrome();
@@ -399,7 +473,7 @@ async function main() {
   const { server, base } = await startServer(binary, dir);
   const chrome = new Chrome(program, join(dir, "chrome"));
   console.log(`${(await chrome.send("Browser.getVersion")).product}, spritewright -demo ${CROWD} at ${base}`);
-  for (const [name, check] of Object.entries({ avatars, emotes, settings, panel })) {
+  for (const [name, check] of Object.entries({ avatars, emotes, settings, panel, extension })) {
     console.log(`ok    ${name}: ${await check(chrome, base)}`);
   }
   if (server.state) throw new Error(`spritewright ${server.state}`);

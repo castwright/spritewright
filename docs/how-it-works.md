@@ -54,7 +54,7 @@ The one thing the page works out itself is what doesn't matter: animation frames
 | `internal/pack` | Reading, checking and serving sprite packs, the built-in ones, and the Stream Avatars import. |
 | `internal/questwright` | Asking a Questwright world who's online. |
 | `internal/panel` | What a viewer can do from the panel, and the link to a relay. |
-| `internal/relay` | `spritewright relay`: the panel's public half, with the sign-in. |
+| `internal/relay` | `spritewright relay`: the panel's public half, with the sign-in, for the web page and the Twitch extension. |
 | `internal/settings` | `config.json`, its limits, and the settings page's API. |
 | `internal/store` | The viewer database. |
 | `internal/server` | Serving the pages and the sockets. |

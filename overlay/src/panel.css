@@ -55,8 +55,15 @@ select { padding: 9px 8px; width: 100%; min-width: 0; }
 .status.bad { color: var(--bad); }
 .status.good { color: var(--good); }
 .instead { text-align: center; padding: 28px 8px; }
-.instead .button { display: inline-block; margin: 16px 0 8px; padding: 11px 18px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; }
+.instead .button { display: inline-block; border: 0; margin: 16px 0 8px; padding: 11px 18px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; }
 @media (prefers-color-scheme: dark) { .instead .button { color: #0d1420; } }
+/* Twitch doesn't let its frame scroll, so the page inside does. */
+.twitch body { height: 100vh; overflow: hidden; }
+.twitch main { height: 100%; max-width: none; overflow-y: auto; padding-bottom: 0; }
+@media (pointer: coarse) {
+  button, select { min-height: 44px; }
+  .colors button, .colors input { width: 44px; height: 44px; }
+}
 .small { font-size: 12px; }
 .instead h2 { margin-top: 28px; }
 .instead .row { justify-content: center; margin: 12px 0; }

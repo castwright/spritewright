@@ -6,7 +6,7 @@ Your streaming machine shouldn't be reachable from the internet, so there's a se
 
 If the relay's down, the page stops working and nothing else does. Chat commands never go near it.
 
-There are two ways to sign in:
+Twitch viewers can also have it [on the channel page itself](#the-twitch-extension), as an extension. On the web page there are two ways to sign in:
 
 - **With Twitch**, by button.
 - **From chat**, on any platform your chat comes from — so YouTube viewers can use it too. The page shows a code like `!panel 482163`, they type it in your chat, and the page signs them in. Kick will work the same way once Castwright or Chatwright can read its chat.
@@ -33,6 +33,7 @@ You need a server with a public `https` address. The relay is the same program a
 | `public_url` | — | The address viewers open. |
 | `channels` | — | Who can connect a Spritewright: an `id` for the address (`/c/<id>`) and where its key is. One relay can serve several streamers. |
 | `twitch` | — | The app viewers sign in through. |
+| `twitch.extension_secret_env`, `channels[].twitch_id` | — | Only for [the Twitch extension](#the-twitch-extension). |
 | `trust_forwarded` | `false` | Turn it on behind a proxy that adds the visitor's address to `X-Forwarded-For`, or everyone shares one sign-in limit. Leave it off with no proxy, or anyone can dodge the limit. |
 | `addr` | `:8080` | Where it listens. |
 | `session_key_env` | `SPRITEWRIGHT_SESSION_KEY` | Signs viewers' sign-ins. Change the key and everyone signs in again. |
@@ -76,6 +77,51 @@ It's on out of the box. Nothing to register, nothing to set up.
 
 Both ends need Spritewright 0.18 or later. With an older one on the streaming machine, the page says so.
 
+## The Twitch extension
+
+The same panel, right on your Twitch channel: below the video, on the video, or in the mobile app. Viewers there don't leave Twitch or sign in. They press **Share my Twitch name** once, Twitch asks them to confirm, and the buttons are theirs.
+
+You register the extension yourself, so it talks to your relay and nobody else's. It works on your own channel without Twitch reviewing it. Only offering it to other streamers needs the review.
+
+**This part hasn't run on Twitch yet.** It's tested against a stand-in that follows Twitch's documentation. If something's off on the real thing, [open an issue](https://github.com/castwright/spritewright/issues).
+
+**1. Make the zip**, with your relay's address in it:
+
+```bash
+spritewright extension -relay https://avatars.example.com
+```
+
+**2. Create the extension** in the [Twitch developer console](https://dev.twitch.tv/console/extensions), and in its version settings:
+
+| Where | What |
+|---|---|
+| Type of extension | Panel, Mobile and Video – Component, or the ones you want |
+| Viewer path, for each | `extension.html` |
+| Panel height | `500` |
+| Request Identity Link | Yes. Without it nobody can press anything. |
+| Allowlist for URL Fetching Domains | Your relay's address, like `https://avatars.example.com` |
+| Privacy policy | Twitch wants an address for one, because the panel asks who viewers are. [What it knows about viewers](#what-it-knows-about-viewers) says what to put there. |
+| Files | Upload the zip |
+
+**3. Tell the relay.** The extension has a secret of its own, separate from the app's. Put it in an environment variable, as Twitch shows it, and add two lines to `relay.json`:
+
+```json
+{
+  "channels": [{ "id": "yourchannel", "key_env": "CHANNEL_KEY", "twitch_id": "12345678" }],
+  "twitch": {
+    "client_id": "your-client-id",
+    "client_secret_env": "TWITCH_CLIENT_SECRET",
+    "extension_secret_env": "TWITCH_EXTENSION_SECRET"
+  }
+}
+```
+
+`twitch_id` is your account's number, not its name. If you don't know it, put `"0"` for now: the relay logs the right one the first time you open the extension on your channel.
+
+**4. Try it.** Move the version to **Hosted Test**, install it on your channel and activate it. Only you and the accounts you list as testers see it.
+
+With the relay down, the extension says it can't load, and chat commands carry on.
+
 ## Banned viewers
 
 Ban someone while Spritewright's running and the panel won't bring them back until they've chatted again. It doesn't know about bans from before it started, and Twitch still lets a banned account sign in. For anyone you never want on screen, add their login to *Never give these chatters an avatar* on the settings page.
@@ -87,11 +133,14 @@ Ban someone while Spritewright's running and the panel won't bring them back unt
 | The viewer's browser | A signed cookie with their Twitch login and display name | 7 days, or until they sign out |
 | | A cookie that ties a sign-in to the browser it started in | 10 minutes at most |
 | Your chat | The code someone typed, as an ordinary message | As long as the platform keeps chat |
-| The relay | Nothing on disk. In memory: request counts by login and by address, and copies of avatar pictures | Until it restarts |
+| The relay | Nothing on disk. In memory: request counts by login, Twitch user id and address, and copies of avatar pictures | Until it restarts |
+| | For the Twitch extension: which login and display name go with a Twitch user id | Until it restarts, and checked again after an hour |
 | Your machine | In memory: codes waiting to be typed, and who typed them | 5 minutes |
 | | The avatar and colour they picked, with first and last seen times, by login — the same as `!avatar` and `!color` save | Until you delete it |
 
 Signing in asks Twitch for no permissions. The relay reads the login and display name, then drops the token without saving it.
+
+In the Twitch extension, the relay learns nothing about a viewer until they share their name. They can take it back in Twitch's own menu on the extension, and the panel stops working for them there. An avatar they've already picked stays, the same as one picked in chat.
 
 Signing in from chat gives the relay the id and display name that chat has for them.
 

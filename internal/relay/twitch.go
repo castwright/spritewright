@@ -64,32 +64,49 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 
 // whoIs trades a sign-in's code for who it was, then drops Twitch's token.
 func (s *Server) whoIs(ctx context.Context, code string) (panel.Viewer, error) {
-	var tok struct {
-		AccessToken string `json:"access_token"`
-	}
-	form := url.Values{
-		"client_id": {s.cfg.Twitch.ClientID}, "client_secret": {s.cfg.Twitch.secret},
+	token, err := s.token(ctx, url.Values{
 		"code": {code}, "grant_type": {"authorization_code"}, "redirect_uri": {s.redirectURL()},
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.twitchAuth+"/oauth2/token", strings.NewReader(form.Encode()))
+	})
 	if err != nil {
-		return panel.Viewer{}, err
-	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	if err := s.fetch(req, &tok); err != nil {
 		return panel.Viewer{}, fmt.Errorf("token: %w", err)
 	}
+	return s.lookUp(ctx, token, nil)
+}
+
+// token asks Twitch for one, as this relay's app.
+func (s *Server) token(ctx context.Context, form url.Values) (string, error) {
+	form.Set("client_id", s.cfg.Twitch.ClientID)
+	form.Set("client_secret", s.cfg.Twitch.secret)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.twitchAuth+"/oauth2/token", strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	var got struct {
+		AccessToken string `json:"access_token"`
+	}
+	if err := s.fetch(req, &got); err != nil {
+		return "", err
+	}
+	if got.AccessToken == "" {
+		return "", errors.New("twitch sent an empty one")
+	}
+	return got.AccessToken, nil
+}
+
+// lookUp is the one viewer query finds, or whoever token belongs to without one.
+func (s *Server) lookUp(ctx context.Context, token string, query url.Values) (panel.Viewer, error) {
 	var users struct {
 		Data []struct {
 			Login   string `json:"login"`
 			Display string `json:"display_name"`
 		} `json:"data"`
 	}
-	req, err = http.NewRequestWithContext(ctx, http.MethodGet, s.twitchAPI+"/helix/users", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.twitchAPI+"/helix/users?"+query.Encode(), nil)
 	if err != nil {
 		return panel.Viewer{}, err
 	}
-	req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
+	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Client-Id", s.cfg.Twitch.ClientID)
 	if err := s.fetch(req, &users); err != nil {
 		return panel.Viewer{}, fmt.Errorf("users: %w", err)
@@ -102,6 +119,9 @@ func (s *Server) whoIs(ctx context.Context, code string) (panel.Viewer, error) {
 	return panel.Viewer{Platform: "twitch", ID: strings.ToLower(u.Login), Name: u.Display}, nil
 }
 
+// errToken is Twitch turning a token down.
+var errToken = errors.New("twitch answered 401")
+
 // fetch never puts Twitch's answer in the error: it could hold a token.
 func (s *Server) fetch(req *http.Request, into any) error {
 	res, err := s.web.Do(req)
@@ -113,6 +133,9 @@ func (s *Server) fetch(req *http.Request, into any) error {
 		return err
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusUnauthorized {
+		return errToken
+	}
 	if res.StatusCode != http.StatusOK {
 		return fmt.Errorf("twitch answered %d", res.StatusCode)
 	}
