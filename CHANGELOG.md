@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/castwright/spritewright/compare/v0.18.0...v0.19.0) (2026-12-28)
+
+
+### Features
+
+* **panel:** put the viewer panel on Twitch as an extension ([#109](https://github.com/castwright/spritewright/issues/109)) ([bdd830b](https://github.com/castwright/spritewright/commit/bdd830b1f3dd30213d4831886ca3efc2ab6d03a8))
+
 ## [0.18.0](https://github.com/castwright/spritewright/compare/v0.17.2...v0.18.0) (2026-12-25)
 
 
