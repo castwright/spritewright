@@ -343,6 +343,15 @@ async function avatars(chrome, base) {
     const page = await Page.open(chrome, base, path);
     const count = await page.until(`${CROWD} avatars`, "window.spritewright?.view.count ?? 0", (n) => n >= CROWD);
     const look = await seeThrough(page);
+    // Nothing's moved between two looks at the same moment; then someone has.
+    const changes = `(({ view, scene }) => {
+      view.sync(scene);
+      const still = view.sync(scene);
+      [...scene.avatars.values()][0].x += 100;
+      return [still, view.sync(scene)];
+    })(window.spritewright)`;
+    const [still, moved] = await page.eval(changes);
+    if (still || !moved) throw new Error(`${path}: a frame like the last one ${still ? "is" : "isn't"} drawn, and one that's changed ${moved ? "is" : "isn't"}`);
     await page.done();
     seen.push(`${path} ${count} avatars, ${look}`);
   }
@@ -369,8 +378,19 @@ async function emotes(chrome, base) {
     if ((await page.eval(flying)) === 0) await waitFor("an effect to fire", () => (page.ok(), fire()));
     drawn = await page.until("emotes", "window.spritewright?.view.drawn ?? 0", (n) => n > 0);
   });
+  // With nothing left in the air it clears the canvas and stops. The demo's chat
+  // can set off another at any time, so take each lull as it comes.
+  await waitFor(`${page.path} to clear and stop`, async () => {
+    page.ok();
+    await page.eval("window.spritewright.view.drop()");
+    if (await page.eval("window.spritewright.app.ticker.started")) return false;
+    const { clear } = await page.shares();
+    return clear === 1 && !(await page.eval("window.spritewright.app.ticker.started"));
+  });
+  // And the next one starts it again.
+  await waitFor("an effect after that", async () => (page.ok(), (await page.eval("window.spritewright.view.drawn")) > 0 || (await fire(), false)));
   await page.done();
-  return `${drawn} emotes; ${look}`;
+  return `${drawn} emotes; ${look}; cleared, and started again`;
 }
 
 async function settings(chrome, base) {

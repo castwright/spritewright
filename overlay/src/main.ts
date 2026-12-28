@@ -2,6 +2,7 @@ import { Application } from "pixi.js";
 import { FixedStep, apply, newScene, step } from "./model";
 import { readOptions } from "./options";
 import { Packs, packsURL } from "./packs";
+import { Redraw } from "./redraw";
 import { connect, socketURL } from "./socket";
 import { stageOptions } from "./stage";
 import { statsBox } from "./statsBox";
@@ -18,10 +19,13 @@ const loop = new FixedStep((dt) => step(scene, dt));
 
 const stats = opts.stats ? statsBox("avatars", () => view.count) : null;
 
+const redraw = new Redraw();
+
+app.ticker.remove(app.render, app); // it draws every frame, changed or not
 app.ticker.add((t) => {
   stats?.frame();
   loop.advance(t.deltaMS);
-  view.sync(scene);
+  if (redraw.due(view.sync(scene), view.count > 0, performance.now())) app.render();
 });
 
 connect({ url: socketURL(location), onCommand: (cmd) => apply(scene, cmd) });

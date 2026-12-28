@@ -5,6 +5,7 @@ import { Application } from "pixi.js";
 import { emoteMotions } from "./emoteAnimate";
 import { EmoteView } from "./emoteView";
 import { readEmoteOptions } from "./options";
+import { Redraw } from "./redraw";
 import { connect, socketURL } from "./socket";
 import { stageOptions } from "./stage";
 import { statsBox } from "./statsBox";
@@ -17,9 +18,16 @@ document.body.appendChild(app.canvas);
 const opts = readEmoteOptions(location.search);
 const view = new EmoteView(app, opts.animate ? emoteMotions() : null);
 const stats = opts.stats ? statsBox("emotes", () => view.drawn) : null;
+const redraw = new Redraw();
+
+app.ticker.remove(app.render, app); // it draws every frame, changed or not
 app.ticker.add(() => {
   stats?.frame();
   view.sync();
+  const showing = view.drawn > 0;
+  if (redraw.due(showing, showing, performance.now())) app.render();
+  // Most of a stream has nothing in the air. The next command starts it again.
+  if (!view.busy && !stats) app.ticker.stop();
 });
 
 connect({
@@ -27,6 +35,7 @@ connect({
   onCommand: (cmd) => {
     if (cmd.type === "emotes") void view.play({ ...cmd.burst, size: cmd.burst.size * opts.scale });
     if (cmd.type === "emotes_drop") view.drop(cmd.urls);
+    app.ticker.start();
   },
 });
 
