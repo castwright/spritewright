@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/castwright/spritewright/compare/v0.19.0...v0.19.1) (2026-12-28)
+
+
+### Performance
+
+* **overlay:** only draw frames that have changed ([#125](https://github.com/castwright/spritewright/issues/125)) ([5465eb9](https://github.com/castwright/spritewright/commit/5465eb9098f7c3beb87da927deb5a23e4435fe31))
+
 ## [0.19.0](https://github.com/castwright/spritewright/compare/v0.18.0...v0.19.0) (2026-12-28)
 
 
