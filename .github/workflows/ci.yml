@@ -106,7 +106,8 @@ jobs:
       - run: make browser-test
 
   # The container image, built and run: it answers, it isn't root, and a restart
-  # keeps what's in its volume.
+  # keeps what's in its volume. Then the example Kubernetes manifests, applied to
+  # a throwaway cluster with that image. The runner comes with kind and kubectl.
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -114,6 +115,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker build -t spritewright:ci .
       - run: scripts/image-test.sh spritewright:ci
+      - run: scripts/kube-test.sh spritewright:ci
 
   # The real binary, overlay embedded, cross-compiled for every release target.
   build:
