@@ -22,6 +22,8 @@ class AvatarView extends Container {
   readonly tag: Text;
   bubble: Container | null = null;
   bubbleFor: Bubble | null = null;
+  private emotes = 0; // how many of the bubble's have loaded
+  private was: unknown[] = [];
 
   constructor(model: AvatarModel, private readonly opts: Options) {
     super();
@@ -45,7 +47,8 @@ class AvatarView extends Container {
     return this.opts.scale * (this.sheet?.scale ?? 1);
   }
 
-  update(model: AvatarModel, packs: Packs, sceneTime: number) {
+  /** update dresses and poses the avatar, and reports whether it looks any different for it. */
+  update(model: AvatarModel, packs: Packs, sceneTime: number): boolean {
     const look = `${model.pack}/${model.sprite}`;
     if (look !== this.look) {
       // A new look (!avatar): drop the old sprite and load the new one.
@@ -96,6 +99,14 @@ class AvatarView extends Container {
     this.alpha = opacity(model, sceneTime);
     this.syncBubble(model.bubble);
     if (this.bubble) this.bubble.y = this.tag.y - (this.opts.names ? this.tag.height + 4 : 0);
+
+    const s = this.sprite;
+    const { bubble, emotes, tag: t } = this;
+    // Everything above that shows. Leave something out and it's up to a second late.
+    const now = [s?.textures, s?.currentFrame, s?.scale.x, s?.scale.y, s?.rotation, s?.y, t.text, t.style.fill, t.y, this.alpha, bubble, bubble?.y, emotes];
+    const same = now.length === this.was.length && now.every((v, i) => v === this.was[i]);
+    this.was = now;
+    return !same;
   }
 
   private syncBubble(b: Bubble | null) {
@@ -104,16 +115,17 @@ class AvatarView extends Container {
     this.bubble?.destroy({ children: true });
     this.bubble = null;
     if (!b || !this.opts.bubbles) return;
-    this.bubble = drawBubble(b);
+    this.bubble = drawBubble(b, () => this.emotes++);
     this.addChild(this.bubble);
   }
 }
 
 /**
  * drawBubble lays out a message: its text as one word-wrapped Text (one
- * texture per bubble, not per word), and its emotes in a row under it.
+ * texture per bubble, not per word), and its emotes in a row under it. It
+ * calls loaded as each emote comes in.
  */
-function drawBubble(b: Bubble): Container {
+function drawBubble(b: Bubble, loaded: () => void): Container {
   const box = new Container();
   const pad = 6;
   const emoteSize = 20;
@@ -146,6 +158,7 @@ function drawBubble(b: Bubble): Container {
         if (tex && !s.destroyed) {
           s.texture = tex;
           s.width = s.height = emoteSize;
+          loaded();
         }
       });
       body.addChild(s);
@@ -172,6 +185,7 @@ export class View {
   private readonly views = new Map<string, AvatarView>();
   private readonly layer = new Container();
   private readonly sparks = new Graphics();
+  private sparking = false; // whether sparks has anything in it
 
   constructor(
     private readonly app: Application,
@@ -182,13 +196,16 @@ export class View {
     this.layer.sortableChildren = true;
   }
 
-  sync(scene: Scene) {
+  /** sync brings the stage up to date with scene, and reports whether it looks any different. */
+  sync(scene: Scene): boolean {
+    let changed = false;
     const width = this.app.screen.width;
     const groundY = this.app.screen.height - this.opts.ground;
     for (const [id, v] of this.views) {
       if (!scene.avatars.has(id)) {
         v.destroy({ children: true });
         this.views.delete(id);
+        changed = true;
       }
     }
     for (const a of scene.avatars.values()) {
@@ -198,13 +215,17 @@ export class View {
         this.views.set(a.id, v);
         this.layer.addChild(v);
       }
-      v.update(a, this.packs, scene.time);
-      v.x = toScreen(a.x, width);
-      v.y = groundY;
-      v.zIndex = a.bubble ? 2 : a.leaving === null ? 1 : 0; // talkers on top
+      if (v.update(a, this.packs, scene.time)) changed = true;
+      const x = toScreen(a.x, width);
+      const z = a.bubble ? 2 : a.leaving === null ? 1 : 0; // talkers on top
+      if (v.x !== x || v.y !== groundY || v.zIndex !== z) changed = true;
+      v.position.set(x, groundY);
+      v.zIndex = z;
     }
 
-    // Particles: one Graphics, redrawn each frame.
+    // Particles: one Graphics, redrawn each frame there are any, and once after to clear it.
+    if (!this.sparking && !scene.particles.length) return changed;
+    this.sparking = scene.particles.length > 0;
     const g = this.sparks.clear();
     const k = this.opts.scale / 2; // effect sizes and speeds are for scale 2
     for (const p of scene.particles) {
@@ -217,6 +238,7 @@ export class View {
       else g.rect(x - size / 2, y - size / 2, size, size);
       g.fill({ color: p.color, alpha: Math.max(0, Math.min(1, fade * 1.5)) });
     }
+    return true;
   }
 
   get count(): number {

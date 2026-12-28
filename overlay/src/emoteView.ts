@@ -129,6 +129,11 @@ export class EmoteView {
     return this.flyers.length;
   }
 
+  /** Whether there's an effect loading, playing or lying about. */
+  get busy(): boolean {
+    return this.playing.size > 0 || this.flyers.length > 0;
+  }
+
   private addSprite(): Sprite {
     const s = new Sprite(Texture.EMPTY);
     this.sprites.push(s);
