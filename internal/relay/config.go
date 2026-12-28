@@ -2,6 +2,7 @@ package relay
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -28,17 +29,26 @@ type Config struct {
 type Channel struct {
 	ID     string `json:"id"` // in the panel's address: /c/<id>
 	KeyEnv string `json:"key_env"`
-	key    string
+	// Their Twitch user id, a number. Only the Twitch extension needs it.
+	TwitchID string `json:"twitch_id"`
+	key      string
 }
 
 // Twitch is the Twitch app viewers sign in through.
 type Twitch struct {
 	ClientID  string `json:"client_id"`
 	SecretEnv string `json:"client_secret_env"`
+	// The extension's own secret, which isn't the app's. Empty for no extension.
+	ExtensionSecretEnv string `json:"extension_secret_env"`
+
 	secret    string
+	extSecret []byte
 }
 
-var channelID = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
+var (
+	channelID = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
+	twitchID  = regexp.MustCompile(`^[0-9]{1,20}$`)
+)
 
 const minKey = 32 // characters, for any key someone could guess at
 
@@ -85,6 +95,7 @@ func (c *Config) finish(getenv func(string) string) error {
 		return errors.New("channels: list at least one")
 	}
 	ids, keys := map[string]bool{}, map[string]bool{session: true}
+	onTwitch := map[string]bool{}
 	for i := range c.Channels {
 		ch := &c.Channels[i]
 		if !channelID.MatchString(ch.ID) || ids[ch.ID] {
@@ -97,10 +108,26 @@ func (c *Config) finish(getenv func(string) string) error {
 			return fmt.Errorf("channels.%s.key_env: every key has to be different", ch.ID)
 		}
 		ids[ch.ID], keys[ch.key] = true, true
+		if ch.TwitchID == "" {
+			continue
+		}
+		if !twitchID.MatchString(ch.TwitchID) || onTwitch[ch.TwitchID] {
+			return fmt.Errorf("channels.%s.twitch_id: each needs its own, and it's the number Twitch gives the account, not its name", ch.ID)
+		}
+		onTwitch[ch.TwitchID] = true
 	}
 	c.Twitch.secret = strings.TrimSpace(getenv(c.Twitch.SecretEnv))
 	if c.Twitch.ClientID == "" || c.Twitch.secret == "" {
 		return errors.New("twitch: client_id and client_secret_env are both needed, or nobody can sign in")
+	}
+	if env := c.Twitch.ExtensionSecretEnv; env != "" {
+		c.Twitch.extSecret, err = base64.StdEncoding.DecodeString(strings.TrimSpace(getenv(env)))
+		if err != nil || len(c.Twitch.extSecret) < 16 {
+			return fmt.Errorf("twitch.extension_secret_env: %s needs the extension secret in it, copied whole from the Twitch console", env)
+		}
+		if len(onTwitch) == 0 {
+			return errors.New("channels: the extension needs a twitch_id on at least one")
+		}
 	}
 	return nil
 }

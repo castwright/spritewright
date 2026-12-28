@@ -1,11 +1,17 @@
 // The viewer panel: pick an avatar and a colour, and press buttons for the chat
 // commands. Every address is relative, so the page works wherever it's served.
+// As a Twitch extension (extension.html) it's the same page, and twitch.ts does
+// the asking.
 
 import { type Pack, type State, cooling, drawn, fit, key, left, note } from "./panelModel";
+import { type Twitch, onTwitch } from "./twitch";
 
 const app = document.getElementById("app")!;
 const headers = { "Content-Type": "application/json", "X-Spritewright": "1" };
-const REFRESH = 10_000; // people come and go, and chat changes looks too
+const relay = app.dataset.relay; // only the extension has one
+// People come and go, and chat changes looks too. Twitch loads the extension for
+// everyone on the channel, wanting it or not, so there it asks less.
+const REFRESH = relay === undefined ? 10_000 : 30_000;
 const SIDE = 112; // canvas pixels
 const CHECK = 3_000; // while a code waits to be typed
 
@@ -19,6 +25,10 @@ const used = new Map<string, number>();
 let code: { type: string; until: number } | null = null; // on show, waiting to be typed in chat
 let codes = 0; // asked for so far, so a slow refresh can't draw over one
 let first = true; // nothing's been drawn yet
+let twitch: Twitch | null = null;
+let inView = relay === undefined; // the extension hears whether it's scrolled into view
+let heard = relay === undefined; // and has to wait for Twitch's first token
+let unshared = false; // Twitch won't say who they are until they agree
 let why = ""; // what the page says instead of the panel
 
 const status = el("p", { class: "status", role: "status" });
@@ -36,18 +46,22 @@ function say(text: string, kind: "good" | "bad" | "" = "") {
   status.textContent = text;
 }
 
-const address = () => `./api/panel${as ? `?as=${encodeURIComponent(as)}` : ""}`;
+/** ask fetches one of the panel's addresses, wherever the panel is. */
+const ask = (path: string, init?: RequestInit): Promise<Response> => (twitch ? twitch.ask(path, init) : fetch(`./${path}`, init));
+const address = () => `api/panel${as ? `?as=${encodeURIComponent(as)}` : ""}`;
 
 // Sheets are kept: the picker's redrawn on every change.
-const sheets = new Map<string, Promise<HTMLImageElement>>();
+const sheets = new Map<string, Promise<ImageBitmap>>();
 
-function sheet(pack: string, file: string): Promise<HTMLImageElement> {
-  const src = `./packs/${encodeURIComponent(pack)}/${file.split("/").map(encodeURIComponent).join("/")}`;
+function sheet(pack: string, file: string): Promise<ImageBitmap> {
+  const src = `packs/${encodeURIComponent(pack)}/${file.split("/").map(encodeURIComponent).join("/")}`;
   let got = sheets.get(src);
   if (!got) {
-    const img = new Image();
-    img.src = src;
-    got = img.decode().then(() => img);
+    // Not an <img>: that can't send the extension's token.
+    got = ask(src).then(async (r) => {
+      if (!r.ok) throw new Error(`${src}: ${r.status}`);
+      return createImageBitmap(await r.blob());
+    });
     got.catch(() => sheets.delete(src)); // so the next redraw tries again
     sheets.set(src, got);
   }
@@ -79,7 +93,7 @@ function picture(pack: Pack | undefined, sprite: string): HTMLCanvasElement {
 async function run(command: string, arg = "", done = "Done.") {
   say("");
   try {
-    const r = await fetch(address(), { method: "POST", headers, body: JSON.stringify({ command, arg }) });
+    const r = await ask(address(), { method: "POST", headers, body: JSON.stringify({ command, arg }) });
     if (!r.ok) {
       say((await r.json()).error ?? "That didn't work.", "bad");
       return;
@@ -180,7 +194,8 @@ function render() {
     }
   }
 
-  if (!state.viewers) {
+  // On Twitch, taking it back is in Twitch's own menu.
+  if (!state.viewers && !twitch) {
     const out = el("button", { type: "button" }, "Sign out");
     out.onclick = () => void signOut().catch(() => say("Couldn't sign you out. Try again.", "bad"));
     kids.push(el("div", { class: "out" }, out));
@@ -194,12 +209,17 @@ function render() {
 }
 
 /** instead shows why there's no panel, with a way to sign in when that's why. */
-function instead(text: string, signIn?: string) {
+function instead(text: string, signIn?: string, share = false) {
   if (why === text) return; // and whatever the status line's saying stays readable
   why = text;
   shown = "";
   say("");
   const kids: Node[] = [el("h1", {}, "Your avatar"), el("p", {}, text)];
+  if (share) {
+    const agree = el("button", { type: "button", class: "button" }, "Share my Twitch name");
+    agree.onclick = () => twitch?.share();
+    kids.push(agree, el("p", { class: "small" }, "Twitch asks you to confirm. You can take it back there at any time."));
+  }
   if (signIn) {
     const chat = el("button", { type: "button" }, "Sign in from chat");
     chat.onclick = () => void newCode();
@@ -306,7 +326,7 @@ async function resume(): Promise<boolean> {
 
 async function load() {
   const before = codes;
-  const r = await fetch(address(), { headers });
+  const r = await ask(address(), { headers });
   const got = await r.json();
   if (code || codes !== before) return; // they've asked for a code since
   const opening = first;
@@ -315,7 +335,8 @@ async function load() {
   if (!r.ok) {
     // Slowed down or too slow once: what's on the page is still right.
     if (body.isConnected && (r.status === 429 || r.status === 504)) return;
-    instead(got.error ?? got.errors?.join("; ") ?? r.statusText, got.sign_in);
+    instead(got.error ?? got.errors?.join("; ") ?? r.statusText, got.sign_in, got.share);
+    unshared = !!got.share;
     return;
   }
   if (!body.isConnected) app.replaceChildren(body, status);
@@ -328,12 +349,34 @@ async function load() {
 }
 
 const refresh = () => {
-  if (document.hidden) return; // a tab nobody's looking at asks for nothing
+  if (document.hidden || !inView || !heard || unshared) return; // a tab nobody's looking at asks for nothing
   if (code) void checkCode().catch(() => {});
   else void load().catch(() => {});
 };
 
-void load().catch((err: Error) => instead(`Couldn't load the panel: ${err.message}`));
+const failed = (err: Error) => instead(`Couldn't load the panel: ${err.message}`);
+
+if (relay === undefined) {
+  void load().catch(failed);
+} else {
+  try {
+    const look = () => {
+      if (heard && inView) void load().catch((err: Error) => first && failed(err));
+    };
+    twitch = onTwitch(relay, () => {
+      heard = true;
+      unshared = false; // the new token may say
+      look();
+    });
+    new IntersectionObserver(([seen]) => {
+      inView = !!seen?.isIntersecting;
+      look();
+    }).observe(app);
+    setTimeout(() => heard || instead("Twitch hasn't answered. This page only works on Twitch."), 15_000);
+  } catch (err) {
+    failed(err as Error);
+  }
+}
 setInterval(refresh, REFRESH);
 document.addEventListener("visibilitychange", refresh);
 setInterval(() => void checkCode().catch(() => {}), CHECK);

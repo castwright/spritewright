@@ -3,6 +3,7 @@ package relay
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -36,6 +37,7 @@ const (
 
 var env = map[string]string{
 	"SPRITEWRIGHT_SESSION_KEY": "session-session-session-session-0", "ANN": annKey, "BOB": bobKey, secretName: "twitch-secret",
+	"EXT": base64.StdEncoding.EncodeToString([]byte(extSecret)),
 }
 
 func getenv(k string) string { return env[k] }
@@ -47,6 +49,8 @@ type rig struct {
 	login string       // who the pretend Twitch says is signing in
 	sheet []byte       // what cat.png is
 	sent  atomic.Int64 // how many pictures Spritewright has sent
+
+	tokens, lookups atomic.Int64 // asked of the pretend Twitch, for the extension
 
 	// The last Spritewright connected's.
 	chat     func(platform, id, text string)
@@ -62,12 +66,30 @@ func newRig(t *testing.T) *rig {
 			v := q.URL.Query()
 			http.Redirect(w, q, v.Get("redirect_uri")+"?code=good&state="+v.Get("state"), http.StatusFound)
 		case "/oauth2/token":
+			if q.FormValue("grant_type") == "client_credentials" && q.FormValue("client_secret") == "twitch-secret" {
+				r.tokens.Add(1)
+				_, _ = io.WriteString(w, `{"access_token":"own"}`)
+				return
+			}
 			if q.FormValue("code") != "good" || q.FormValue("client_secret") != "twitch-secret" {
 				w.WriteHeader(http.StatusForbidden)
 				return
 			}
 			_, _ = io.WriteString(w, `{"access_token":"tok"}`)
 		case "/helix/users":
+			if id := q.URL.Query().Get("id"); id != "" && q.Header.Get("Client-Id") == "app" {
+				r.lookups.Add(1)
+				if q.Header.Get("Authorization") != "Bearer own" {
+					w.WriteHeader(http.StatusUnauthorized)
+					return
+				}
+				found := []map[string]string{}
+				if name := map[string]string{"7": "Seven", "8": "Eight"}[id]; name != "" {
+					found = append(found, map[string]string{"login": strings.ToLower(name), "display_name": name})
+				}
+				reply(w, 200, map[string]any{"data": found})
+				return
+			}
 			if q.Header.Get("Authorization") != "Bearer tok" || q.Header.Get("Client-Id") != "app" {
 				w.WriteHeader(http.StatusUnauthorized)
 				return
@@ -82,8 +104,8 @@ func newRig(t *testing.T) *rig {
 	t.Cleanup(r.web.Close)
 	cfg := Config{
 		PublicURL: r.web.URL, SessionKeyEnv: "SPRITEWRIGHT_SESSION_KEY",
-		Channels: []Channel{{ID: "ann", KeyEnv: "ANN"}, {ID: "bob", KeyEnv: "BOB"}},
-		Twitch:   Twitch{ClientID: "app", SecretEnv: secretName},
+		Channels: []Channel{{ID: "ann", KeyEnv: "ANN", TwitchID: "100"}, {ID: "bob", KeyEnv: "BOB"}},
+		Twitch:   Twitch{ClientID: "app", SecretEnv: secretName, ExtensionSecretEnv: "EXT"},
 	}
 	if err := cfg.finish(getenv); err != nil {
 		t.Fatal(err)

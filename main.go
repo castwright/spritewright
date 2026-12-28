@@ -58,6 +58,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if len(args) > 0 && args[0] == "relay" {
 		return relayCommand(ctx, args[1:], stdout, stderr)
 	}
+	if len(args) > 0 && args[0] == "extension" {
+		return extensionCommand(args[1:], stdout, stderr)
+	}
 	flags := flag.NewFlagSet("spritewright", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	addr := flags.String("addr", defaultAddr, "address to serve the overlay on")

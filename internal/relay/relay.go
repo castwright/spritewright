@@ -14,6 +14,7 @@
 //	GET  /login?channel=          to Twitch
 //	GET  /login/callback          and back
 //	POST /logout
+//	     /ext/…               the same panel for the Twitch extension
 //	GET  /link/{channel}          a Spritewright connecting, with its key
 //	GET  /healthz
 package relay
@@ -52,11 +53,14 @@ type Server struct {
 	pages    fs.FS
 	log      func(format string, args ...any)
 	channels map[string]*channel
+	onTwitch map[string]*channel // by Twitch user id, for the extension
 	sheets   sheets
+	names    names
 
 	viewers *limiter // reading, by viewer
 	presses *limiter // buttons, by viewer
 	clients *limiter // signing in, by address
+	unknown *limiter // logging a channel that isn't ours, by its Twitch id
 	badKeys *limiter // connecting with the wrong key, by address
 	codes   *limiter // chat codes, by address
 	blocks  *limiter // and by /48 on IPv6, which one customer can have all of
@@ -69,10 +73,11 @@ type Server struct {
 // New returns the relay for a loaded config, with the built overlay's pages.
 func New(cfg Config, pages fs.FS, log func(string, ...any)) *Server {
 	s := &Server{
-		cfg: cfg, pages: pages, log: log, channels: map[string]*channel{},
+		cfg: cfg, pages: pages, log: log, channels: map[string]*channel{}, onTwitch: map[string]*channel{},
 		viewers: newLimiter(120, 500*time.Millisecond), // a first visit loads every picture
 		presses: newLimiter(10, time.Second),
 		clients: newLimiter(20, 3*time.Second),
+		unknown: newLimiter(1, time.Hour),
 		badKeys: newLimiter(10, 10*time.Second),
 		codes:   newLimiter(10, 20*time.Second),
 		blocks:  newLimiter(60, time.Second),
@@ -83,6 +88,9 @@ func New(cfg Config, pages fs.FS, log func(string, ...any)) *Server {
 	}
 	for _, c := range cfg.Channels {
 		s.channels[c.ID] = &channel{id: c.ID, key: sha256.Sum256([]byte(c.key)), pictures: make(chan struct{}, atOnce)}
+		if c.TwitchID != "" {
+			s.onTwitch[c.TwitchID] = s.channels[c.ID]
+		}
 	}
 	return s
 }
@@ -96,14 +104,20 @@ func (s *Server) Handler() http.Handler {
 		http.Redirect(w, r, "/c/"+url.PathEscape(r.PathValue("channel"))+"/", http.StatusMovedPermanently)
 	})
 	mux.HandleFunc("GET /c/{channel}/assets/{file}", s.asset)
-	mux.HandleFunc("GET /c/{channel}/api/panel", s.state)
-	mux.HandleFunc("POST /c/{channel}/api/panel", s.press)
+	mux.HandleFunc("GET /c/{channel}/api/panel", s.state(s.who))
+	mux.HandleFunc("POST /c/{channel}/api/panel", ownPage(s.press(s.who)))
 	mux.HandleFunc("POST /c/{channel}/api/code", s.newCode)
 	mux.HandleFunc("GET /c/{channel}/api/code", s.typed)
-	mux.HandleFunc("GET /c/{channel}/packs/{pack}/{file...}", s.sheet)
+	mux.HandleFunc("GET /c/{channel}/packs/{pack}/{file...}", s.sheet(s.who))
 	mux.HandleFunc("GET /login", s.limited(s.login))
 	mux.HandleFunc("GET /login/callback", s.limited(s.callback))
-	mux.HandleFunc("POST /logout", s.logout)
+	mux.HandleFunc("POST /logout", ownPage(s.logout))
+	if s.cfg.Twitch.extSecret != nil {
+		mux.HandleFunc("GET /ext/api/panel", anyOrigin(s.state(s.whoOnTwitch)))
+		mux.HandleFunc("POST /ext/api/panel", anyOrigin(s.press(s.whoOnTwitch)))
+		mux.HandleFunc("GET /ext/packs/{pack}/{file...}", anyOrigin(s.sheet(s.whoOnTwitch)))
+		mux.HandleFunc("OPTIONS /ext/", anyOrigin(preflight))
+	}
 	mux.HandleFunc("GET /link/{channel}", s.link)
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		s.page(w, http.StatusNotFound, "There's nothing here. Use the link from the stream.")
@@ -146,6 +160,7 @@ func reply(w http.ResponseWriter, status int, v any) {
 type problem struct {
 	Error  string `json:"error"`
 	SignIn string `json:"sign_in,omitempty"` // where to go to sign in
+	Share  bool   `json:"share,omitempty"`   // they can tell the Twitch extension who they are
 }
 
 func (s *Server) panelPage(w http.ResponseWriter, r *http.Request) {
@@ -166,6 +181,9 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 	}
 	http.ServeFileFS(w, r, s.pages, name)
 }
+
+// finder is who, or whoOnTwitch.
+type finder func(http.ResponseWriter, *http.Request, *limiter) (*channel, panel.Viewer, bool)
 
 // who is the channel a request is for and the viewer it's from. When either's
 // missing it has answered already.
@@ -188,14 +206,16 @@ func (s *Server) who(w http.ResponseWriter, r *http.Request, l *limiter) (*chann
 	return ch, v, true
 }
 
-func (s *Server) state(w http.ResponseWriter, r *http.Request) {
-	ch, v, ok := s.who(w, r, s.viewers)
-	if !ok {
-		return
-	}
-	got, ok := s.askFor(w, r, ch, panel.Request{Op: panel.OpState, Viewer: v})
-	if ok {
-		reply(w, http.StatusOK, got.State)
+func (s *Server) state(who finder) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ch, v, ok := who(w, r, s.viewers)
+		if !ok {
+			return
+		}
+		got, ok := s.askFor(w, r, ch, panel.Request{Op: panel.OpState, Viewer: v})
+		if ok {
+			reply(w, http.StatusOK, got.State)
+		}
 	}
 }
 
@@ -208,49 +228,60 @@ func ours(r *http.Request) bool {
 	return r.Header.Get("X-Spritewright") == "1"
 }
 
-func (s *Server) press(w http.ResponseWriter, r *http.Request) {
-	if !ours(r) {
-		reply(w, http.StatusForbidden, problem{Error: "Use the panel's own page."})
-		return
-	}
-	ch, v, ok := s.who(w, r, s.presses)
-	if !ok {
-		return
-	}
-	var req struct {
-		Command string `json:"command"`
-		Arg     string `json:"arg"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
-		reply(w, http.StatusBadRequest, problem{Error: "That isn't a panel request."})
-		return
-	}
-	if len(req.Command) > 40 || len(req.Arg) > 200 {
-		reply(w, http.StatusBadRequest, problem{Error: "That isn't a panel request."})
-		return
-	}
-	if _, ok := s.askFor(w, r, ch, panel.Request{Op: panel.OpDo, Viewer: v, Command: req.Command, Arg: strings.TrimSpace(req.Arg)}); ok {
-		reply(w, http.StatusOK, map[string]bool{"ok": true})
+// ownPage turns away anything that isn't ours.
+func ownPage(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !ours(r) {
+			reply(w, http.StatusForbidden, problem{Error: "Use the panel's own page."})
+			return
+		}
+		next(w, r)
 	}
 }
 
-func (s *Server) sheet(w http.ResponseWriter, r *http.Request) {
-	ch, _, ok := s.who(w, r, s.viewers)
-	if !ok {
-		return
+func (s *Server) press(who finder) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ch, v, ok := who(w, r, s.presses)
+		if !ok {
+			return
+		}
+		var req struct {
+			Command string `json:"command"`
+			Arg     string `json:"arg"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
+			reply(w, http.StatusBadRequest, problem{Error: "That isn't a panel request."})
+			return
+		}
+		if len(req.Command) > 40 || len(req.Arg) > 200 {
+			reply(w, http.StatusBadRequest, problem{Error: "That isn't a panel request."})
+			return
+		}
+		if _, ok := s.askFor(w, r, ch, panel.Request{Op: panel.OpDo, Viewer: v, Command: req.Command, Arg: strings.TrimSpace(req.Arg)}); ok {
+			reply(w, http.StatusOK, map[string]bool{"ok": true})
+		}
 	}
-	pack, file := r.PathValue("pack"), r.PathValue("file")
-	if len(pack) > 40 || len(file) > 255 {
-		reply(w, http.StatusNotFound, problem{Error: "There's no such picture."})
-		return
+}
+
+func (s *Server) sheet(who finder) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ch, _, ok := who(w, r, s.viewers)
+		if !ok {
+			return
+		}
+		pack, file := r.PathValue("pack"), r.PathValue("file")
+		if len(pack) > 40 || len(file) > 255 {
+			reply(w, http.StatusNotFound, problem{Error: "There's no such picture."})
+			return
+		}
+		got, err := s.picture(r.Context(), ch, pack, file)
+		if s.failed(w, got, err) {
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "private, max-age=600")
+		_, _ = w.Write(got.Sheet)
 	}
-	got, err := s.picture(r.Context(), ch, pack, file)
-	if s.failed(w, got, err) {
-		return
-	}
-	w.Header().Set("Content-Type", "image/png")
-	w.Header().Set("Cache-Control", "private, max-age=600")
-	_, _ = w.Write(got.Sheet)
 }
 
 // picture is a sheet, kept from last time or asked for. Everyone who wants the
@@ -293,10 +324,6 @@ func (s *Server) picture(ctx context.Context, ch *channel, pack, file string) (p
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
-	if !ours(r) {
-		reply(w, http.StatusForbidden, problem{Error: "Use the panel's own page."})
-		return
-	}
 	s.signOut(w, r)
 	reply(w, http.StatusOK, map[string]bool{"ok": true})
 }
