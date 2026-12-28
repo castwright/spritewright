@@ -107,7 +107,7 @@ Run a demo in place of the real thing, with as many made-up chatters as you'd ev
 ./spritewright -demo 100
 ```
 
-Then put `?stats=1` on the end of the browser source's URL — `http://127.0.0.1:3232/?stats=1`, or `/emotes?stats=1` — and read the corner. You want the frame rate at your OBS frame rate, and the slowest frame not much longer than the rest (16.7 ms at 60 fps). Raids bring a few extra avatars for two minutes, so the count goes past 100 now and then.
+Then put `?stats=1` on the end of the browser source's URL — `http://127.0.0.1:3232/?stats=1`, or `/emotes?stats=1` — and read the corner. You want the frame rate at whatever the browser source is set to — your OBS frame rate unless you've ticked *Use custom frame rate*, and 30 in Castwright unless it has its own `fps` — and the slowest frame not much longer than the rest (16.7 ms at 60 fps, 33.3 at 30). Not keeping up? [Run it slower](troubleshooting.md#its-slow). Raids bring a few extra avatars for two minutes, so the count goes past 100 now and then.
 
 A demo reads no chat and leaves your saved viewers and settings alone. Stop the copy you normally run first, since both want port 3232. Take `?stats=1` off before you go live.
 

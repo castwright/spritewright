@@ -197,6 +197,7 @@ Measure it first. Put `?stats=1` on the browser source's URL, or run [a demo](se
 
 If the frame rate's low or the slowest frame is long, try one of these at a time:
 
+- **Fewer frames** — in OBS, tick *Use custom frame rate* in the browser source's properties and set FPS to 20. In Castwright, set `fps = 20` on the browser source; it's 30 if you don't. Avatars walk as fast as before, in fewer steps — but stay at 10 or above, since below that they slow down. With 15 of them on a Mac, drawing 20 frames a second took about half the CPU of 60, and a quarter less than 30.
 - **Fewer avatars** — lower *Most on screen*, and *Most heroes who aren't chatting* if you use Questwright.
 - **Smaller raids** — lower *Raid party size*.
 - **Less to draw** — `names=0` and `bubbles=0` in the overlay's URL.
