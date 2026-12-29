@@ -65,11 +65,12 @@ if [ "$(jq '.isDraft or .isPrerelease' "$work/release.json")" = true ]; then
 fi
 
 # The lines under "Features" in release-please's notes, without the scope and
-# the links after them, and cut between lines if there are a lot.
+# the links after them, and cut between lines if there are a lot. The cut reads
+# on to the end: stopping early would fail whatever's still writing to it.
 jq -r .body "$work/release.json" | tr -d '\r' |
   awk '/^##/ { on = /^### Features/; next } on && /^\* /' |
   sed -E -e 's/^\* (\*\*[^*]+:\*\* )?/• /' -e 's/( \(\[[^]]*\]\([^)]*\)\)|, closes \[[^]]*\]\([^)]*\))+$//' |
-  awk '{ size += length($0) + 1; if (size > 1500) { print "…"; exit } print }' > "$work/features"
+  awk '{ size += length($0) + 1; if (size > 1500) { if (!cut) print "…"; cut = 1; next } print }' > "$work/features"
 if [ ! -s "$work/features" ]; then
   echo "::notice::$tag has no new features in its notes, so it isn't announced."
   exit 0

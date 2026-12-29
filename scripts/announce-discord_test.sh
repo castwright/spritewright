@@ -101,7 +101,7 @@ echo "ok: only fixes -> not announced"
 
 release false false "### Features
 
-$(for i in $(seq 200); do echo "* change number $i"; done)"
+$(for i in $(seq 20000); do echo "* change number $i"; done)"
 run "$hook" 200 post v1.2.3
 [ "$rc" -eq 0 ] || fail "long notes: exited $rc: $log"
 [ "$(jq '.embeds[0].description | length' "$work/sent.json")" -lt 4096 ] || fail "long notes: over Discord's limit"
