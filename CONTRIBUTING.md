@@ -54,7 +54,7 @@ Keep it to one line; the why goes in the PR. Forgot the sign-off? `git rebase --
 - **The PR title is a Conventional Commit too.** CI checks that as well.
 - **PRs merge with a merge commit.** No squash, no rebase, so your commits land as you wrote them.
 
-**Releases are automatic.** Merging a `feat` or `fix` to `main` opens a release PR, which merges itself, tags the version and builds the downloads. Its notes list each `feat` and `fix` commit by subject, so write those for the person running it. Don't tag, and don't edit `CHANGELOG.md`.
+**Releases are automatic.** Merging a `feat` or `fix` to `main` opens a release PR, which merges itself, tags the version and builds the downloads. Its notes list each `feat` and `fix` commit by subject, so write those for the person running it. A release with a `feat` in it is also posted to Discord. Don't tag, and don't edit `CHANGELOG.md`.
 
 ## Adding an effect
 
