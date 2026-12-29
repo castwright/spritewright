@@ -4,9 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Your avatar</title>
+    <link rel="icon" type="image/png" href="./src/icon.png" />
     <link rel="stylesheet" href="./src/panel.css" />
   </head>
   <body>
+    <!-- Only on a relay: panel.ts shows it there. -->
+    <header hidden>
+      <a href="/"><img src="./src/icon.png" width="32" height="32" alt="" />spritewright</a>
+      <a href="https://github.com/castwright/spritewright">GitHub</a>
+    </header>
     <main id="app"><p>Loading…</p></main>
     <script type="module" src="./src/panel.ts"></script>
   </body>

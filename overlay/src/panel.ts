@@ -3,12 +3,15 @@
 // As a Twitch extension (extension.html) it's the same page, and twitch.ts does
 // the asking.
 
+import slime from "./icon.png";
 import { type Pack, type State, cooling, drawn, fit, key, left, note } from "./panelModel";
 import { type Twitch, onTwitch } from "./twitch";
 
 const app = document.getElementById("app")!;
 const headers = { "Content-Type": "application/json", "X-Spritewright": "1" };
 const relay = app.dataset.relay; // only the extension has one
+const header = document.querySelector("header");
+if (header) header.hidden = !/\/c\/[^/]+\/$/.test(location.pathname); // the streamer's own copy has no front page to go back to
 // People come and go, and chat changes looks too. Twitch loads the extension for
 // everyone on the channel, wanting it or not, so there it asks less.
 const REFRESH = relay === undefined ? 10_000 : 30_000;
@@ -224,6 +227,9 @@ function render() {
   tick();
 }
 
+/** waiting is a slime standing at the bottom of a page that isn't the panel yet. */
+const waiting = () => el("img", { class: "waiting", src: slime, alt: "" });
+
 /** instead shows why there's no panel, with a way to sign in when that's why. */
 function instead(text: string, signIn?: string, share = false) {
   if (why === text) return; // and whatever the status line's saying stays readable
@@ -247,7 +253,7 @@ function instead(text: string, signIn?: string, share = false) {
       el("p", { class: "small" }, "You get a code to type in the stream's chat. It works on Twitch too."),
     );
   }
-  app.replaceChildren(el("section", { class: "instead" }, ...kids, status));
+  app.replaceChildren(el("section", { class: "instead" }, ...kids, status, waiting()));
 }
 
 /** newCode swaps the sign-in page for a code to type in chat. */
@@ -292,6 +298,7 @@ function showCode({ type, level, for: seconds }: { type: string; level?: string;
       el("p", {}, "This page signs you in once your message shows up. Chat can run a few seconds behind."),
       el("p", { class: "small left" }),
       status,
+      waiting(),
     ),
   );
   countDown();
