@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.22.0](https://github.com/castwright/spritewright/compare/v0.21.0...v0.22.0) (2026-12-29)
+
+
+### Features
+
+* **panel:** give the panel page the front page's look, and a way back to it ([#135](https://github.com/castwright/spritewright/issues/135)) ([778d48e](https://github.com/castwright/spritewright/commit/778d48e32a2c34e8c1e9ac2253da339a5de6124a))
+
+
+### Bug Fixes
+
+* **panel:** say how long until the next pick instead of fading the choices ([#135](https://github.com/castwright/spritewright/issues/135)) ([778d48e](https://github.com/castwright/spritewright/commit/778d48e32a2c34e8c1e9ac2253da339a5de6124a))
+
 ## [0.21.0](https://github.com/castwright/spritewright/compare/v0.20.0...v0.21.0) (2026-12-29)
 
 
