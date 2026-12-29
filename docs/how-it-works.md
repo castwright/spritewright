@@ -1,6 +1,6 @@
 # How it works
 
-Spritewright is one Go program with three web pages inside it. The program decides everything: who's on screen, where they're walking, what they're saying. The pages draw it.
+Spritewright is one Go program with its web pages inside it: the avatars, the emote effects, the settings and the viewer panel, which also comes as a Twitch extension. The program decides everything: who's on screen, where they're walking, what they're saying. The pages draw it.
 
 ## One chat message, start to finish
 
@@ -31,7 +31,7 @@ A moderator's delete, ban or clear takes the same path, so it takes effect just 
 
 Every connection to `/ws` starts with a snapshot of who's on screen and where. So a page that was refreshed, dropped or restarted is right again as soon as it's back. A page that falls 256 commands behind is disconnected on purpose — it reconnects and gets a snapshot, which beats drawing a backlog.
 
-The pages never send anything back. They only listen.
+The avatar and emote pages never send anything back. They only listen. The settings page and the viewer panel do send requests, over plain HTTP.
 
 ## Why the logic's in Go
 
@@ -45,7 +45,7 @@ The one thing the page works out itself is what doesn't matter: animation frames
 
 | Folder | What's in it |
 |---|---|
-| the top one | `main.go` wires everything together. Next to it: flags, picking the source, the demo, the `pack` and `viewers` commands. |
+| the top one | `main.go` wires everything together. Next to it: flags, picking the source, the demo, the `pack`, `viewers`, `relay` and `extension` commands. |
 | `internal/source` | Reading Castwright and Chatwright, the demo's made-up chat, and the event they all turn into. |
 | `internal/bus` | Handing each event to whoever's listening. |
 | `internal/avatars` | The avatar engine: spawning, wandering, bubbles, moves, stream events, heroes. |
@@ -59,7 +59,7 @@ The one thing the page works out itself is what doesn't matter: animation frames
 | `internal/store` | The viewer database. |
 | `internal/server` | Serving the pages and the sockets. |
 | `internal/wire` | The commands the pages understand. `overlay/src/wire.ts` is the same list in TypeScript; they change together. |
-| `overlay` | The three pages, in TypeScript with PixiJS. The build goes into the binary. |
+| `overlay` | The pages, in TypeScript; the avatars and emotes are drawn with PixiJS. The build goes into the binary. |
 | `castwright` | The plugin manifest and its action schemas. |
 | `schemas` | A JSON Schema for `pack.json`, for editors. |
 | `packaging`, `scripts` | The systemd unit, release archives, and CI's helpers. |
@@ -77,6 +77,6 @@ Spritewright runs next to your stream and your chat, so it's built to be boring 
 - **A sprite pack folder doesn't leak.** Only `pack.json` and the sheets it names are served.
 - **It asks Castwright for what it uses** — reading chat and stream events, offering its two sources and its actions. It can't post to chat or control your stream.
 
-What it fetches from the internet: emote images, which the pages load from wherever chat's emotes live, and BTTV, FFZ and 7TV, which it asks for your channel's emotes by its Twitch id (untick the setting and it doesn't), and for a raider's when an event rule says to. It never talks to Twitch: your sub emotes come by way of Chatwright. Questwright, if you've set it up, is wherever you said it is.
+What it fetches from the internet: emote images, which the pages load from wherever chat's emotes live, and BTTV, FFZ and 7TV, which it asks for your channel's emotes by its Twitch id (untick the setting and it doesn't), and for a raider's when an event rule says to. The program on your streaming machine never talks to Twitch: your sub emotes come by way of Chatwright. If you've set up the viewer panel, it also connects out to your relay, and the relay asks Twitch who viewers are. Questwright, if you've set it up, is wherever you said it is.
 
 Want to change something? [CONTRIBUTING.md](https://github.com/castwright/spritewright/blob/main/CONTRIBUTING.md).

@@ -83,6 +83,8 @@ The same panel, right on your Twitch channel: below the video, on the video, or 
 
 You register the extension yourself, so it talks to your relay and nobody else's. It works on your own channel without Twitch reviewing it. Only offering it to other streamers needs the review.
 
+The relay has to be 0.19 or later. An older one won't start with the extension's lines in `relay.json`.
+
 **This part hasn't run on Twitch yet.** It's tested against a stand-in that follows Twitch's documentation. If something's off on the real thing, [open an issue](https://github.com/castwright/spritewright/issues).
 
 **1. Make the zip**, with your relay's address in it:
@@ -130,10 +132,10 @@ Ban someone while Spritewright's running and the panel won't bring them back unt
 
 | Where | What | For how long |
 |---|---|---|
-| The viewer's browser | A signed cookie with their Twitch login and display name | 7 days, or until they sign out |
+| The viewer's browser | A signed cookie with their platform, login or user id, and display name | 7 days, or until they sign out |
 | | A cookie that ties a sign-in to the browser it started in | 10 minutes at most |
 | Your chat | The code someone typed, as an ordinary message | As long as the platform keeps chat |
-| The relay | Nothing on disk. In memory: request counts by login, Twitch user id and address, and copies of avatar pictures | Until it restarts |
+| The relay | Nothing on disk. In memory: request counts by login, user id and address, and copies of avatar pictures | Until it restarts |
 | | For the Twitch extension: which login and display name go with a Twitch user id | Until it restarts, and checked again after an hour |
 | Your machine | In memory: codes waiting to be typed, and who typed them | 5 minutes |
 | | The avatar and colour they picked, with first and last seen times, by login — the same as `!avatar` and `!color` save | Until you delete it |

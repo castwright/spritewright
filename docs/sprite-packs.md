@@ -1,6 +1,6 @@
 # Sprite packs
 
-A sprite pack is a folder: a `pack.json` manifest and one PNG sprite sheet per avatar. Spritewright ships with two built in (`default` and `questwright`) and loads more from a `packs/` folder next to the binary — one subfolder per pack, named with the pack's id (lowercase letters, digits and dashes).
+A sprite pack is a folder: a `pack.json` manifest and one PNG sprite sheet per avatar. Spritewright ships with seven: `default`, `cats`, `dogs`, `knight`, `mimic`, `monsters`, and `questwright` for hero looks. It loads more from a `packs/` folder next to the binary — one subfolder per pack, named with the pack's id (lowercase letters, digits and dashes).
 
 **To put your own avatars on stream,** restart spritewright so it loads the folder, then tick the pack under *Sprite packs* on the settings page. New viewers and `!avatar` draw from every pack that's ticked. Out of the box that's `default` alone; untick it to use only yours. A folder named `default` replaces the built-in pack, and `questwright` replaces the hero looks, which can't be ticked.
 
@@ -76,7 +76,7 @@ Each has a `row`, a number of `frames`, a speed in `fps` and whether it `loop`s.
 - `scale` and `speed` are optional, per avatar: how big it's drawn and how fast it walks, times everyone else. Both are 0.25 to 4, and 1 when you leave them out. Whole-number scales keep pixels even; others can look a little ragged.
 - `license` is an SPDX id. The built-in pack is `CC0-1.0`; anything you're allowed to share works for your own.
 - Unknown keys are errors, so a typo doesn't quietly do nothing. [`schemas/pack.schema.json`](https://github.com/castwright/spritewright/blob/main/schemas/pack.schema.json) is the same rules as a JSON Schema, for editors.
-- Limits: frames up to 512×512, 64 frames per animation, 60 fps, 200 avatars, 4 MiB per sheet.
+- Limits: frames up to 512×512, 64 frames per animation, 60 fps, 200 avatars, 4 MiB per sheet. Keep sheets under 2 MiB if you use the [viewer panel](viewer-panel.md): bigger ones work on stream, but viewers don't get a picture to pick from.
 
 Only `pack.json` and the sheets it names are served to the overlay; anything else in the folder stays put.
 
