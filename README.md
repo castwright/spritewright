@@ -31,7 +31,7 @@ Real chat comes from [Chatwright](https://github.com/castwright/chatwright) runn
 - **[Emote effects](docs/features.md#emote-effects)** — a second page that throws chat's emotes around the whole canvas: explode, fountain, rain, firework, spell.
 - **[Built-in packs](docs/sprite-packs.md#the-built-in-packs)** — cats, dogs, monsters, a knight, and a treasure chest with teeth. Tick the ones you want.
 - **[Your own art](docs/sprite-packs.md)** — a sprite pack is a `pack.json` and a PNG sheet per character. Stream Avatars sheets [can be converted](docs/sprite-packs.md#coming-from-stream-avatars).
-- **[A viewer panel](docs/viewer-panel.md)** — viewers pick an avatar and press buttons on a web page instead of typing commands. It needs a small relay on a server.
+- **[A viewer panel](docs/viewer-panel.md)** — viewers pick an avatar and press buttons on a web page instead of typing commands. It needs a small relay on a server. There's one running at [spritewright.mrcupp.com](https://spritewright.mrcupp.com).
 - **[Questwright heroes](docs/features.md#questwright-heroes)** — chatters who play [Questwright](https://github.com/castwright/questwright) look like their hero.
 - **[A settings page](docs/settings.md)** — changes apply the moment you save, no restart, and only this machine can make them.
 - **[A demo mode](docs/features.md#demo-mode)** — up to 300 made-up chatters, and a frame-rate readout, so you know your machine keeps up before you're live.

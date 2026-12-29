@@ -344,13 +344,15 @@ async function avatars(chrome, base) {
     const count = await page.until(`${CROWD} avatars`, "window.spritewright?.view.count ?? 0", (n) => n >= CROWD);
     const look = await seeThrough(page);
     // Nothing's moved between two looks at the same moment; then someone has.
+    // Flying hearts and sparks are always drawn, so this waits for a moment without.
     const changes = `(({ view, scene }) => {
+      if (scene.particles.length) return null;
       view.sync(scene);
       const still = view.sync(scene);
       [...scene.avatars.values()][0].x += 100;
       return [still, view.sync(scene)];
     })(window.spritewright)`;
-    const [still, moved] = await page.eval(changes);
+    const [still, moved] = await page.until("a moment with nothing in the air", changes, (got) => got !== null);
     if (still || !moved) throw new Error(`${path}: a frame like the last one ${still ? "is" : "isn't"} drawn, and one that's changed ${moved ? "is" : "isn't"}`);
     await page.done();
     seen.push(`${path} ${count} avatars, ${look}`);
