@@ -125,7 +125,7 @@ no emotes page is open: add the /emotes source to a scene, or open it in a brows
 **The buttons work, but nothing else sets it off?**
 
 - **From chat** — it's off until you tick *Emotes in chat set off a small burst*. After that it's one burst every 10 seconds for everyone together, and chatters on the ignore list don't count.
-- **From subs, raids and cheers** — that takes [event rules in Castwright](setup.md#emote-effects-from-castwright). Spritewright doesn't come with any. Standalone, there are no stream events at all.
+- **From subs, raids and cheers** — that takes [event rules in Castwright](setup.md#emote-effects-from-castwright). Spritewright doesn't come with any. Standalone, subs, raids and cheers play on the avatars but don't set off emote effects. Only chat emotes and the settings page's buttons do.
 - **From Castwright, and the log says `emote effects are off, avatars still work`** — [a permission is missing](#castwright-says-somethings-pending).
 
 **Plain hearts and stars instead of emotes?** Chat hasn't used an emote since spritewright last connected and [your channel's own](features.md#your-channels-own-emotes) aren't there, or the images didn't load in time. The log says how that went: `the channel's own emotes: 42 ready`, or why not.
@@ -206,6 +206,20 @@ If the frame rate's low or the slowest frame is long, try one of these at a time
 
 If avatars jump to new spots now and then, the page fell so far behind that spritewright cut it off and it started over from where everyone is now. Same fixes.
 
+## The viewer panel doesn't connect
+
+Reload the settings page and read the line under *Viewer panel*. The log has the same one.
+
+| It says | What to do |
+|---|---|
+| `connected. Viewers can open …` | It works. |
+| `not connected: the relay can't be reached. …` | The relay's down, or the address is wrong. |
+| `not connected: the relay doesn't know this channel and key. …` | The channel at the end of the address and the key have to match the relay's. |
+| `not connected: the relay answered …` | Something else answered, often the proxy in front of the relay. Check it passes websockets through. |
+| `off: another Spritewright connected with the same key, …` | Stop the other copy, then restart this one. |
+
+**Viewers see "The stream's avatars are off right now."** Spritewright isn't connected to the relay.
+
 ## Still stuck
 
-[Open an issue](https://github.com/castwright/spritewright/issues) with your OS, the output of `./spritewright -version`, and the log from start to problem. Read the log over first — with `-v` it has your viewers' names in it. Leave `config.json` out of it if you use Questwright: the token's in there.
+[Open an issue](https://github.com/castwright/spritewright/issues) with your OS, the output of `./spritewright -version`, and the log from start to problem. Read the log over first — with `-v` it has your viewers' names in it. Leave `config.json` out of it: it can hold your Questwright token and your viewer panel key, both in plain text.

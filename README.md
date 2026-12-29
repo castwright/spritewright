@@ -75,4 +75,4 @@ make build      # builds the overlay, then the Go binary
 
 The binary embeds the overlay page, so build the overlay first. Plain `go build` works without it, but the page then says it isn't built. `make test` runs the Go and overlay tests.
 
-AGPL-3.0. If you draw, the built-in characters are placeholders and [#14](https://github.com/castwright/spritewright/issues/14) is waiting for you.
+AGPL-3.0. If you draw, the `default` pack's characters are placeholders and [#14](https://github.com/castwright/spritewright/issues/14) is waiting for you.

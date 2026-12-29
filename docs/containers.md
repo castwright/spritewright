@@ -2,9 +2,9 @@
 
 Spritewright runs fine in a container, on a home server or a cluster. If it can sit on the streaming machine instead, that's simpler: OBS draws the avatars there either way, and there's no network between chat and the screen.
 
-The image is `ghcr.io/castwright/spritewright`, for Linux on amd64 and arm64. `latest` is the newest release; pin a version, like `:0.13.0`, for anything you stream with.
+The image is `ghcr.io/castwright/spritewright`, for Linux on amd64 and arm64. `latest` is the newest release; pin a version, like `:0.19.1`, for anything you stream with.
 
-**The overlay has no login.** Anyone who can reach the port can watch it, so keep it on your LAN or VPN.
+**The overlay has no login.** Anyone who can reach the port can watch it and read your settings, though not the Questwright token or panel key. Keep it on your LAN or VPN.
 
 ## Chat
 

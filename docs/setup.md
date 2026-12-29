@@ -166,7 +166,7 @@ Run `spritewright.exe`. Windows may warn that it's from an unknown publisher; **
 | Flag | Default | |
 |---|---|---|
 | `-addr` | `127.0.0.1:3232` | where to serve the overlay and settings |
-| `-public-url` | the address it listens on | what other machines call it, like `https://avatars.example.com`, when it's behind a proxy or in a container. Castwright only takes plugins on its own machine for now |
+| `-public-url` | the address it listens on | what other machines call it, like `https://avatars.example.com`, when it's behind a proxy or in a container. Scheme and host only, no path. Castwright only takes plugins on its own machine for now |
 | `-config` | `config.json` next to the binary | settings file |
 | `-db` | `spritewright.db` next to the binary | saved viewers |
 | `-packs` | `packs/` next to the binary | extra sprite packs; the settings page turns them on |
@@ -175,5 +175,14 @@ Run `spritewright.exe`. Windows may warn that it's from an unknown publisher; **
 | `-demo` | off | run with this many made-up chatters, 1–300, instead of real chat |
 | `-v` | off | log every event |
 | `-version` | | print the version and exit |
+
+There are four subcommands too, each with its own flags:
+
+| Command | |
+|---|---|
+| `spritewright pack check`, `pack import` | [check a sprite pack, or make one from Stream Avatars sheets](sprite-packs.md) |
+| `spritewright viewers export`, `viewers import` | [move saved viewers](features.md#saved-viewers); `-db` picks the database |
+| `spritewright relay` | [the viewer panel's public half](viewer-panel.md); `-config` is its file, `relay.json` by default |
+| `spritewright extension` | [the Twitch extension's zip](viewer-panel.md#the-twitch-extension); `-relay` is required, `-out` is `spritewright-extension.zip` by default |
 
 Those flags against `config.json`, and every key in it: [settings.md](settings.md). Something's off: [troubleshooting.md](troubleshooting.md). Making your own avatars: [sprite-packs.md](sprite-packs.md).
