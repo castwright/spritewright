@@ -12,6 +12,10 @@ name: release
 # docs; Linux's also has the systemd user unit. macOS is one universal binary.
 # Builds ship unsigned for now: macOS asks before the first run.
 #
+# A release with new features is announced on Discord at the end, when
+# release-please asks for it: rebuilding one by hand doesn't say it again. With
+# upload off, it checks that the webhook works and posts nothing.
+#
 # The container image goes to ghcr.io/castwright/spritewright, for Linux on
 # amd64 and arm64.
 on:
@@ -24,6 +28,10 @@ on:
         description: Attach the archives to the release (off = build only)
         type: boolean
         default: true
+      announce:
+        description: Post the release to Discord (release-please sets this)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -156,3 +164,29 @@ jobs:
           fi
           docker buildx build --push --platform linux/amd64,linux/arm64 \
             --build-arg VERSION="${TAG#v}" "${tags[@]}" .
+
+  # Once everything's up, so the link has something behind it. After the image
+  # too, and only if that worked: running a failed image job again also runs
+  # what comes after it, and this mustn't post twice. Trouble at Discord doesn't
+  # fail the release.
+  announce:
+    needs: [publish, image]
+    if: ${{ !cancelled() && (needs.image.result == 'success' && inputs.announce || !inputs.upload) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+    env:
+      DISCORD_RELEASES_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Announce the release
+        if: inputs.upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/announce-discord.sh post "$TAG"
+      - name: Check the webhook, and post nothing
+        if: ${{ !inputs.upload }}
+        run: scripts/announce-discord.sh check

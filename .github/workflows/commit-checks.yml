@@ -26,6 +26,8 @@ jobs:
         run: |
           scripts/dispatch-run_test.sh
           scripts/wait-for-run_test.sh
+      - name: Test the Discord announcement
+        run: scripts/announce-discord_test.sh
       - name: Check commits
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
