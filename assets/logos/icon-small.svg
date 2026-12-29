@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <!-- The icon for 16 and 24px: no unlit cells, no glow, everything on whole
+       pixels. Those don't survive that small. -->
+  <rect width="16" height="16" rx="3.5" fill="#1e1f26"/>
+  <path d="M4.5 1.5H11.5A1 1 0 0 1 12.5 2.5V10.5A1 1 0 0 1 11.5 11.5H8L5.5 14V11.5H4.5A1 1 0 0 1 3.5 10.5V2.5A1 1 0 0 1 4.5 1.5Z" fill="none" stroke="#8fe3f2" stroke-linejoin="round"/>
+  <rect x="7" y="3" width="2" height="2" fill="#ffb347"/><rect x="9" y="3" width="2" height="2" fill="#ffb347"/><rect x="5" y="5" width="2" height="2" fill="#ffb347"/><rect x="9" y="7" width="2" height="2" fill="#ffb347"/><rect x="5" y="9" width="2" height="2" fill="#ffb347"/><rect x="7" y="9" width="2" height="2" fill="#ffb347"/>
+</svg>

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logos/icon.svg" alt="Spritewright" width="128">
+</p>
+
 # spritewright
 
 [![CI](https://github.com/castwright/spritewright/actions/workflows/ci.yml/badge.svg)](https://github.com/castwright/spritewright/actions/workflows/ci.yml)
