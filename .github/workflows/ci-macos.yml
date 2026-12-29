@@ -3,18 +3,24 @@ name: CI macOS
 # CI's macOS half. GitHub can take hours to find a Mac, so it's a workflow of
 # its own: releases wait for CI, and not for this. A job that failed with no
 # steps never got a Mac; `gh run rerun <id> --failed` asks again.
+#
+# Macs are scarce, so it's one job, and main has no run of its own: a PR's run
+# tests it merged into main as it is then. Run it by hand to check main itself.
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
+
+# A newer push makes the older run pointless, so it gives up its place.
+concurrency:
+  group: ci-macos-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  go-macos:
+  macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,19 +29,20 @@ jobs:
           go-version-file: go.mod
       - run: go test ./...
 
-  overlay-macos:
-    runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: overlay
-    steps:
-      - uses: actions/checkout@v7
+      # The overlay, even when the Go tests failed: they don't depend on each
+      # other, and another try can mean another long wait.
       - uses: actions/setup-node@v7
+        id: node
+        if: ${{ !cancelled() }}
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: overlay/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - name: Overlay
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        working-directory: overlay
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
