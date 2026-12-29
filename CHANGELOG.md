@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.2](https://github.com/castwright/spritewright/compare/v0.19.1...v0.19.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **settings:** say stream events come from Chatwright too ([c8aed4a](https://github.com/castwright/spritewright/commit/c8aed4accf884bdd753dadee37c925d4063f6ec2))
+
 ## [0.19.1](https://github.com/castwright/spritewright/compare/v0.19.0...v0.19.1) (2026-12-28)
 
 
