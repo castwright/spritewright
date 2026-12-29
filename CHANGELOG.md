@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/castwright/spritewright/compare/v0.20.0...v0.21.0) (2026-12-29)
+
+
+### Features
+
+* **relay:** give the panel's address a front page, and wrong turns a way back ([#135](https://github.com/castwright/spritewright/issues/135)) ([498ccb7](https://github.com/castwright/spritewright/commit/498ccb742b419ad4701baad6c2c7c8e6c067ea5b))
+
 ## [0.20.0](https://github.com/castwright/spritewright/compare/v0.19.2...v0.20.0) (2026-12-29)
 
 
