@@ -15,7 +15,12 @@ const (
 	BadChoice = "bad-choice" // no such avatar or colour
 	NoTarget  = "no-target"  // nobody by that name on screen
 	NoAvatar  = "no-avatar"  // they can't have one: ignored, banned, or not a subscriber
+	NotSaved  = "not-saved"  // what's kept about them couldn't be changed
 )
+
+// Forget deletes what's kept about the viewer who asks and takes their avatar
+// off. Only the panel has it: it isn't a chat command, and nothing turns it off.
+const Forget = "forget"
 
 // maxRoles is how many viewers' roles are kept. Past it they're forgotten and
 // picked up again from chat: until then a subscriber counts as anyone.
@@ -47,6 +52,17 @@ func (h *Handler) Roles(viewer source.ViewerID) []string {
 func (h *Handler) ask(cfg Config, ev source.Event) (source.Event, func(time.Time) []wire.Command) {
 	viewer := ev.Viewer()
 	ev.Parts = nil
+	if ev.Ask.Command == Forget {
+		answer := ev.Ask.Answer
+		ev.ChatKind = "system" // so nobody walks on for it, and a banned viewer can ask too
+		return ev, func(time.Time) []wire.Command {
+			out, why := h.forget(viewer)
+			if answer != nil {
+				answer(why)
+			}
+			return out
+		}
+	}
 	ev.User.Roles = h.Roles(viewer) // whether they may have an avatar can depend on it
 	roles, ask := ev.User.Roles, ev.Ask
 	return ev, func(now time.Time) []wire.Command {
@@ -59,6 +75,22 @@ func (h *Handler) ask(cfg Config, ev source.Event) (source.Event, func(time.Time
 		}
 		return out
 	}
+}
+
+func (h *Handler) forget(viewer source.ViewerID) ([]wire.Command, string) {
+	if h.Saved != nil {
+		if err := h.Saved.Forget(string(viewer)); err != nil {
+			h.logf("deleting %s: %v", viewer, err)
+			return nil, NotSaved
+		}
+	}
+	h.mu.Lock()
+	delete(h.roles, viewer)
+	h.mu.Unlock()
+	if c, ok := h.Engine.Leave(viewer); ok {
+		return []wire.Command{c}, OK
+	}
+	return nil, OK
 }
 
 func (h *Handler) answer(cfg Config, call Call, viewer source.ViewerID, roles []string, now time.Time) ([]wire.Command, string) {

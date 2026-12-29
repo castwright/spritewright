@@ -35,6 +35,7 @@ type Service struct {
 	Packs   func() []*pack.Pack                // the ones viewers can pick from
 	Look    func(source.ViewerID) avatars.Look // what they'd come on wearing
 	Publish func(source.Event)                 // to the engine
+	Saved   func(source.ViewerID) bool         // whether anything's kept about them; nil for never
 	Codes   *Codes                             // for signing in from chat; nil for no such thing
 }
 
@@ -54,7 +55,8 @@ type You struct {
 	Sprite   string `json:"sprite"`
 	Color    string `json:"color"` // "" when they've no avatar up and never picked one
 	OnScreen bool   `json:"on_screen"`
-	Hero     bool   `json:"hero"` // they're wearing their Questwright hero, so a pick waits
+	Hero     bool   `json:"hero"`  // they're wearing their Questwright hero, so a pick waits
+	Saved    bool   `json:"saved"` // there's something kept about them to delete
 }
 
 // Command is one they may use.
@@ -99,6 +101,7 @@ func (s *Service) State(v Viewer) State {
 		st.You = You{Name: v.Name, Color: look.Color}
 	}
 	st.You.Pack, st.You.Sprite = look.Pack, look.Sprite
+	st.You.Saved = s.Saved != nil && s.Saved(id)
 
 	cfg := s.Config()
 	// In a fixed order: a map's would shuffle the buttons on every load.
@@ -192,6 +195,8 @@ func Say(why string) string {
 		return "They've left the screen."
 	case commands.NoAvatar:
 		return "You can't have an avatar here right now."
+	case commands.NotSaved:
+		return "That couldn't be deleted. Try again."
 	}
 	return "The stream didn't answer. Try again."
 }

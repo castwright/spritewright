@@ -16,7 +16,7 @@ export interface Pack {
 }
 
 export interface State {
-  you: { name: string; pack: string; sprite: string; color: string; on_screen: boolean; hero: boolean };
+  you: { name: string; pack: string; sprite: string; color: string; on_screen: boolean; hero: boolean; saved?: boolean };
   commands: { id: string; cooldown: number }[];
   packs: Pack[];
   colors: { name: string; value: string }[];

@@ -189,6 +189,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		Packs: forViewers.packs, Look: savedChooser(saved, forViewers, forViewers.choose, logf), Publish: events.Publish,
 		Codes: &panel.Codes{},
 	}
+	if saved != nil {
+		viewerPanel.Saved = func(id source.ViewerID) bool {
+			_, ok, err := saved.Get(string(id))
+			return ok || err != nil // when in doubt, let them ask
+		}
+	}
 	cmds.SignIn = func(platform string, who source.User, code string) {
 		viewerPanel.Codes.Typed(panel.Viewer{Platform: platform, ID: who.ID, Name: cmp.Or(who.Display, who.Login)}, code)
 	}

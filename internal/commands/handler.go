@@ -37,6 +37,7 @@ type Handler struct {
 type Saver interface {
 	SetLook(id, pack, sprite string, t time.Time) error
 	SetColor(id, color string, t time.Time) error
+	Forget(id string) error
 }
 
 func (h *Handler) save(what string, err error) {

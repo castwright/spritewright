@@ -210,11 +210,20 @@ func TestParseColor(t *testing.T) {
 	}
 }
 
-type fakeSaver struct{ looks, colors map[string]string }
+type fakeSaver struct {
+	looks, colors map[string]string
+	forgot        []string
+	err           error // what Forget says
+}
 
 func (f *fakeSaver) SetLook(id, pack, sprite string, _ time.Time) error {
 	f.looks[id] = pack + "/" + sprite
 	return nil
+}
+
+func (f *fakeSaver) Forget(id string) error {
+	f.forgot = append(f.forgot, id)
+	return f.err
 }
 
 func (f *fakeSaver) SetColor(id, color string, _ time.Time) error {

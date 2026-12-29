@@ -91,6 +91,20 @@ func TestSeenAndChoices(t *testing.T) {
 	}
 }
 
+func TestForget(t *testing.T) {
+	s := open(t)
+	must(t, s.SetLook("twitch:a", "default", "bot", t0))
+	must(t, s.Seen("twitch:b", t0))
+	must(t, s.Forget("twitch:a"))
+	must(t, s.Forget("twitch:nobody"))
+	if _, ok, err := s.Get("twitch:a"); ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if _, ok, _ := s.Get("twitch:b"); !ok {
+		t.Fatal("someone else went too")
+	}
+}
+
 func TestExportImportRoundTrip(t *testing.T) {
 	a := open(t)
 	must(t, a.Seen("twitch:a", t0))
