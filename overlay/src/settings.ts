@@ -137,7 +137,7 @@ function render(v: View) {
   );
 
   // Event effects
-  const fx = el("section", {}, el("h2", {}, "Stream events"), el("p", { class: "hint" }, "The effect each event plays on the viewer's avatar. These need Castwright, except a hero's level up, which comes from Questwright."));
+  const fx = el("section", {}, el("h2", {}, "Stream events"), el("p", { class: "hint" }, "The effect each event plays on the viewer's avatar. These come from Castwright, or from Chatwright 2.2 or later. A hero's level up comes from Questwright."));
   const fxGrid = el("div", { class: "grid" });
   for (const ev of v.events) {
     fxGrid.append(field(ev.replace(/_/g, " "), select(`fx:${ev}`, s.avatars.event_effects[ev] ?? "", ["", ...v.effects])));
