@@ -430,7 +430,7 @@ async function panel(chrome, base) {
  */
 async function twitch(base) {
   const files = new URL("../overlay/dist/extension/", import.meta.url);
-  const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+  const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
   const csp = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:";
   const helper = `
     let hear;
