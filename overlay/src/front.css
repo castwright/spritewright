@@ -18,7 +18,7 @@ h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 a { color: var(--ember); text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
 code { font: 600 0.95em ui-monospace, monospace; color: var(--ember); white-space: nowrap; }
-.in { max-width: 1120px; margin: 0 auto; padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+.in { max-width: 1120px; /* 1080 and the sides */; margin: 0 auto; padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); }
 
 .scene { position: relative; display: flex; flex-direction: column; min-height: min(800px, 92vh); min-height: min(800px, 92svh); background: linear-gradient(#0d1a24, #1d3a40 62%, #35564b); overflow: hidden; }
 .scene::before { content: ""; position: absolute; inset: 0 0 var(--ground); background: url("./front-hills.svg") center bottom / cover no-repeat; }
@@ -30,20 +30,21 @@ header { width: 100%; }
 header .in { display: flex; justify-content: space-between; align-items: center; padding-block: 18px; }
 header a { color: var(--text); text-decoration: none; padding-block: 8px; }
 header a:hover { text-decoration: underline; }
-.mark { font-weight: 700; font-size: 1.15rem; }
+.mark img { image-rendering: pixelated; }
+.mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; }
 
 .open { width: 100%; padding-block: clamp(12px, 5vh, 56px) 230px; }
 h1 { font-size: clamp(2.1rem, 5.4vw, 3.5rem); line-height: 1.06; letter-spacing: -0.02em; max-width: 15ch; text-wrap: balance; }
 .lead { max-width: 46ch; margin-top: 16px; font-size: 1.1rem; }
 .ways { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 24px; margin-top: 26px; }
-.button, button { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 20px; border: 0; border-radius: 8px; background: var(--ember); color: #241703; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.button, button { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 20px; border: 0; border-radius: 6px; background: var(--ember); color: #241703; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 .button:hover, button:hover { background: #ffc46d; }
 .listed { display: flex; flex-wrap: wrap; gap: 10px; }
 form label { display: block; font-size: 0.9rem; margin-bottom: 4px; }
 .field { display: flex; }
-input { width: 210px; min-height: 48px; padding: 8px 14px; border: 2px solid var(--dim); border-right: 0; border-radius: 8px 0 0 8px; background: #101c1a; color: var(--text); font: inherit; }
+input { width: 210px; min-height: 48px; padding: 8px 14px; border: 2px solid var(--dim); border-right: 0; border-radius: 6px 0 0 6px; background: #101c1a; color: var(--text); font: inherit; }
 input::placeholder { color: var(--dim); opacity: 1; }
-form button { border-radius: 0 8px 8px 0; }
+form button { border-radius: 0 6px 6px 0; }
 .listed + form button { background: var(--line); color: var(--text); box-shadow: inset 0 0 0 2px var(--dim); }
 .listed + form button:hover { background: #3f5a50; }
 
