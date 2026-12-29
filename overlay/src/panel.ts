@@ -124,7 +124,16 @@ function tick() {
     b.disabled = left > 0;
     if (LABELS[id]) b.textContent = left > 0 ? `${LABELS[id]} (${left})` : LABELS[id];
   }
+  // Pictures and colours have no words of their own to count down in.
+  for (const s of body.querySelectorAll<HTMLElement>("[data-wait]")) {
+    const id = s.dataset.wait!;
+    const left = cooling(used.get(id), state.commands.find((c) => c.id === id)?.cooldown ?? 0, now);
+    s.textContent = left > 0 ? `Again in ${left} s` : "";
+  }
 }
+
+/** heading is one for things to pick, with room to say how long until the next pick. */
+const heading = (text: string, command: string) => el("h2", {}, text, el("span", { "data-wait": command }));
 
 function render() {
   const { you, packs, people, colors } = state;
@@ -182,7 +191,7 @@ function render() {
     const own = el("input", { type: "color", "aria-label": "Any colour", value: /^#[0-9a-f]{6}$/i.test(you.color) ? you.color : "#ffffff" });
     own.onchange = () => void run("color", own.value);
     row.append(own);
-    kids.push(el("h2", {}, "Name tag colour"), row);
+    kids.push(heading("Name tag colour", "color"), row);
   }
 
   if (can.has("avatar")) {
@@ -193,7 +202,7 @@ function render() {
         b.setAttribute("aria-pressed", String(you.pack === p.id && you.sprite === a.id));
         grid.append(b);
       }
-      kids.push(el("h2", {}, packs.length > 1 ? p.name : "Your avatar"), grid);
+      kids.push(heading(packs.length > 1 ? p.name : "Your avatar", "avatar"), grid);
     }
   }
 

@@ -32,6 +32,9 @@ button, select, input { font: inherit; color: var(--text); background: var(--pan
 button { cursor: pointer; padding: 9px 12px; font-weight: 600; }
 button:hover:enabled { border-color: var(--accent); }
 button:disabled { opacity: 0.5; cursor: default; }
+/* Still on offer, just not this second: the heading says for how long. */
+.avatars button:disabled, .colors button:disabled { opacity: 1; }
+[data-wait] { margin-left: 10px; color: var(--muted); font-size: 14px; font-weight: 400; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 select { padding: 9px 8px; width: 100%; min-width: 0; }
 /* You, and the page that asks who you are, are out on the ground at night. */
