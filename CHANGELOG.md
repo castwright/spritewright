@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/castwright/spritewright/compare/v0.19.2...v0.20.0) (2026-12-29)
+
+
+### Features
+
+* **panel:** let viewers delete what's saved about them ([#109](https://github.com/castwright/spritewright/issues/109)) ([7489fc8](https://github.com/castwright/spritewright/commit/7489fc8c1c0b9aae09dc411d13d71989936dccbc))
+
 ## [0.19.2](https://github.com/castwright/spritewright/compare/v0.19.1...v0.19.2) (2026-12-29)
 
 
