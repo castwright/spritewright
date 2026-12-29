@@ -36,8 +36,9 @@ chmod +x "$work/bin/"*
 
 # release <draft> <prerelease> <notes>
 release() {
-  jq -n --argjson draft "$1" --argjson pre "$2" --arg body "$3" \
-    '{body: $body, url: "https://example.test/v1.2.3", isDraft: $draft, isPrerelease: $pre}' > "$work/release.json"
+  # The notes go in on stdin: Linux won't take very long ones as an argument.
+  printf '%s' "$3" | jq -Rs --argjson draft "$1" --argjson pre "$2" \
+    '{body: ., url: "https://example.test/v1.2.3", isDraft: $draft, isPrerelease: $pre}' > "$work/release.json"
 }
 
 # run <webhook> <http status> <args...>: sets $rc and $log.
