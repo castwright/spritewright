@@ -1,0 +1,122 @@
+/* The relay's front page and its "nothing here" pages. No scripts and no inline
+   styles: the relay doesn't allow the second, and the page works without the
+   first. One dark look, shared with Questwright's site. */
+:root {
+  color-scheme: dark;
+  --night: #14211f;
+  --panel: #1c2e2a;
+  --line: #31473f;
+  --text: #ece7d5;
+  --dim: #a3b1a2;
+  --ember: #f2b04e;
+  --k: 3; /* screen pixels to one of the art's */
+  font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--night); color: var(--text); overflow-x: clip; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+a { color: var(--ember); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
+code { font: 600 0.95em ui-monospace, monospace; color: var(--ember); white-space: nowrap; }
+.in { max-width: 1120px; margin: 0 auto; padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+
+.scene { position: relative; display: flex; flex-direction: column; min-height: min(800px, 92vh); min-height: min(800px, 92svh); background: linear-gradient(#0d1a24, #1d3a40 62%, #35564b); overflow: hidden; }
+.scene::before { content: ""; position: absolute; inset: 0 0 var(--ground); background: url("./front-hills.svg") center bottom / cover no-repeat; }
+.scene { --ground: 76px; }
+.scene::after { content: ""; position: absolute; inset: auto 0 0; height: var(--ground); background: linear-gradient(#86c06a 0 6px, #5d9150 6px 12px, #2c4a38 12px 18px, #213a30 18px); }
+.scene > * { position: relative; z-index: 1; }
+
+header { width: 100%; }
+header .in { display: flex; justify-content: space-between; align-items: center; padding-block: 18px; }
+header a { color: var(--text); text-decoration: none; padding-block: 8px; }
+header a:hover { text-decoration: underline; }
+.mark { font-weight: 700; font-size: 1.15rem; }
+
+.open { width: 100%; padding-block: clamp(12px, 5vh, 56px) 230px; }
+h1 { font-size: clamp(2.1rem, 5.4vw, 3.5rem); line-height: 1.06; letter-spacing: -0.02em; max-width: 15ch; text-wrap: balance; }
+.lead { max-width: 46ch; margin-top: 16px; font-size: 1.1rem; }
+.ways { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 24px; margin-top: 26px; }
+.button, button { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 20px; border: 0; border-radius: 8px; background: var(--ember); color: #241703; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.button:hover, button:hover { background: #ffc46d; }
+.listed { display: flex; flex-wrap: wrap; gap: 10px; }
+form label { display: block; font-size: 0.9rem; margin-bottom: 4px; }
+.field { display: flex; }
+input { width: 210px; min-height: 48px; padding: 8px 14px; border: 2px solid var(--dim); border-right: 0; border-radius: 8px 0 0 8px; background: #101c1a; color: var(--text); font: inherit; }
+input::placeholder { color: var(--dim); opacity: 1; }
+form button { border-radius: 0 8px 8px 0; }
+.listed + form button { background: var(--line); color: var(--text); box-shadow: inset 0 0 0 2px var(--dim); }
+.listed + form button:hover { background: #3f5a50; }
+
+/* Everyone stands on a point on the ground. Sizes are the art's own pixels:
+   frame w×h, sheet sw×sh, n frames in the row, and the feet at ax. top is where
+   the name goes. */
+.stage { position: absolute; inset: auto 0 calc(var(--ground) - 8px); height: 0; margin: 0; list-style: none; }
+.stage li { position: absolute; bottom: 0; width: 0; list-style: none; }
+.stage b { position: absolute; bottom: calc(var(--top) * var(--k) * 1px + 10px); translate: -50%; padding: 1px 9px; border-radius: 6px; background: #0c1614d9; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.stage q { position: absolute; bottom: calc(var(--top) * var(--k) * 1px + 46px); left: -24px; padding: 5px 12px; border-radius: 10px 10px 10px 2px; background: var(--text); color: #14211f; font-weight: 600; white-space: nowrap; quotes: none; }
+.sprite { display: block; width: calc(var(--w) * var(--k) * 1px); height: calc(var(--h) * var(--k) * 1px); background: 0 0 / calc(var(--sw) * var(--k) * 1px) calc(var(--sh) * var(--k) * 1px) no-repeat; image-rendering: pixelated; animation: frames calc(var(--n) / var(--fps) * 1s) steps(var(--n)) infinite; }
+.stage .sprite { position: absolute; bottom: 0; left: calc(var(--ax) * var(--k) * -1px); transform-origin: calc(var(--ax) * var(--k) * 1px) 50%; }
+.left .sprite { scale: -1 1; }
+@keyframes frames { to { background-position-x: calc(var(--n) * var(--w) * var(--k) * -1px); } }
+.ours { --w: 32; --h: 32; --sw: 192; --sh: 160; --ax: 16; --n: 4; --fps: 4; }
+.slime { background-image: url("/art/default/slime.png"); }
+.berry { background-image: url("/art/default/berry.png"); }
+.frost { background-image: url("/art/default/frost.png"); }
+.bot { background-image: url("/art/default/bot.png"); }
+.cat { --w: 31; --h: 16; --sw: 403; --sh: 128; --ax: 15; --n: 10; --fps: 8; }
+.ginger { background-image: url("/art/cats/ginger-cat.png"); }
+.black { background-image: url("/art/cats/black-cat.png"); }
+.dog { --w: 62; --h: 34; --sw: 620; --sh: 272; --ax: 29; --n: 10; --fps: 8; }
+.husky { background-image: url("/art/dogs/siberian-husky.png"); }
+.knight { --w: 72; --h: 71; --sw: 792; --sh: 355; --ax: 38; --n: 11; --fps: 10; background-image: url("/art/knight/knight.png"); }
+.mimic { --w: 113; --h: 44; --sw: 1582; --sh: 264; --ax: 45; --n: 9; --fps: 9; background-image: url("/art/mimic/mimic.png"); }
+.monster { --w: 120; --h: 65; --sw: 1440; --sh: 195; --ax: 43; --n: 10; --fps: 9; }
+.goblin { background-image: url("/art/monsters/goblin.png"); }
+.mushroom { background-image: url("/art/monsters/mushroom.png"); }
+/* Row 1 of every sheet is the walk. */
+.walks .sprite { background-position-y: calc(var(--h) * var(--k) * -1px); }
+.walks .ours { --n: 6; --fps: 10; }
+.walks .dog { --n: 8; --fps: 10; }
+.walks { animation: there 26s linear infinite; }
+.walks .sprite { animation: frames calc(var(--n) / var(--fps) * 1s) steps(var(--n)) infinite, turn 26s step-end infinite; }
+@keyframes there { 0%, 100% { translate: 0; } 50% { translate: var(--far); } }
+@keyframes turn { 0%, 100% { scale: 1 1; } 50% { scale: -1 1; } }
+.at1 { --top: 15; left: 7%; } .at2 { --top: 22; left: 17%; --far: 13vw; } .at3 { --top: 52; left: 74%; } .at4 { --top: 33; left: 46%; }
+.at5 { --top: 25; left: 59%; } .at6 { --top: 24; left: 80%; --far: 8vw; animation-delay: -9s; } .at6 .sprite { animation-delay: 0s, -9s; } .at7 { --top: 28; left: 95%; }
+
+main section { padding-block: clamp(44px, 7vw, 84px); }
+main section:nth-child(even) { background: var(--panel); }
+h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); line-height: 1.12; letter-spacing: -0.01em; max-width: 24ch; text-wrap: balance; }
+h3 { font-size: 1.1rem; margin-bottom: 6px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px 56px; margin-top: 28px; }
+section p { max-width: 62ch; }
+section p + p { margin-top: 12px; }
+.type { display: inline-block; margin-top: 14px; padding: 8px 16px; border-radius: 8px; background: #101c1a; border: 1px solid var(--line); font-size: 1.3rem; }
+.dim { color: var(--dim); }
+.cast { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px 34px; margin-top: 32px; padding-bottom: 6px; border-bottom: 6px solid #5d9150; list-style: none; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; list-style: none; }
+.swatches li { width: 30px; height: 30px; border-radius: 50%; }
+.c1 { background: #ff5a5a; } .c2 { background: #ffa040; } .c3 { background: #ffe14d; } .c4 { background: #5ad16a; } .c5 { background: #3fd0c0; } .c6 { background: #5aa0ff; } .c7 { background: #a77bff; } .c8 { background: #ff7ac8; }
+.more { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; margin-top: 24px; }
+
+footer { border-top: 1px solid var(--line); padding-block: 28px 40px; font-size: 0.92rem; color: var(--dim); }
+footer ul { display: flex; flex-wrap: wrap; gap: 6px 26px; list-style: none; margin-bottom: 14px; }
+
+.lost .scene { min-height: 100vh; min-height: 100svh; }
+.lost h1 { max-width: 20ch; font-size: clamp(1.8rem, 4.4vw, 2.8rem); overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  :root { --k: 2; font-size: 16px; }
+  .scene { --ground: 56px; }
+  .scene { min-height: 0; }
+  .lost .scene { min-height: 100svh; }
+  .open { padding-bottom: 210px; }
+  .wide { display: none; }
+  .at1 { left: 12%; } .at2 { left: 34%; --far: 14vw; } .at4 { left: 66%; } .at7 { left: 90%; }
+  .cast { gap: 18px; justify-content: space-between; }
+  form, .field { width: 100%; }
+  input { flex: 1; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sprite, .walks, .walks .sprite { animation: none; }
+}

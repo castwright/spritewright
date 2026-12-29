@@ -6,7 +6,7 @@
 // There's no frame-rate check: without a GPU the number means nothing.
 
 import { spawn } from "node:child_process";
-import { accessSync, constants, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { accessSync, constants, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { delimiter, extname, join, resolve } from "node:path";
@@ -484,6 +484,39 @@ async function extension(chrome, base) {
   return "shared a name and jumped";
 }
 
+/** startRelay runs a relay with one channel listed on its front page. */
+async function startRelay(binary, dir) {
+  const config = join(dir, "relay.json");
+  const channels = [{ id: "someone", key_env: "KEY", list_as: "Someone" }];
+  const twitch = { client_id: "none", client_secret_env: "SECRET" };
+  writeFileSync(config, JSON.stringify({ addr: "127.0.0.1:0", public_url: "http://127.0.0.1", channels, twitch }));
+  const env = { ...process.env, KEY: "k".repeat(32), SECRET: "none", SPRITEWRIGHT_SESSION_KEY: "s".repeat(32) };
+  const log = [];
+  const relay = start(binary, ["relay", "-config", config], log, { env, stdio: ["ignore", "pipe", "pipe"] });
+  return waitFor("the relay to start", () => {
+    if (relay.state) throw new Error(`the relay ${relay.state}: ${log.join("")}`);
+    const at = /listening on (\S+)/.exec(log.join(""))?.[1];
+    return at && `http://${at}`;
+  });
+}
+
+/** front is the relay's front page, under the rules it sends browsers. */
+async function front(chrome, base) {
+  const page = await Page.open(chrome, base, "/");
+  const button = await page.until("the listed channel", `document.querySelector(".listed a")?.getAttribute("href") ?? ""`, (got) => got !== "");
+  if (button !== "/c/someone/") throw new Error(`the button goes to ${button}`);
+  // The stylesheet's in, and with it the characters: each has a picture and moves.
+  const still = `[...document.querySelectorAll(".sprite")].filter((e) => !getComputedStyle(e).backgroundImage.includes("/art/") || !e.getAnimations().length).length`;
+  await page.until("the characters", still, (n) => n === 0);
+  for (const width of [1280, 768, 320]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, width });
+    const wide = await page.eval(`document.documentElement.scrollWidth`);
+    if (wide > width) throw new Error(`it's ${wide}px wide in a ${width}px window`);
+  }
+  await page.done();
+  return "one channel listed, and it fits a phone";
+}
+
 async function main() {
   const binary = resolve(process.argv[2] ?? "spritewright");
   const program = findChrome();
@@ -496,6 +529,7 @@ async function main() {
   for (const [name, check] of Object.entries({ avatars, emotes, settings, panel, extension })) {
     console.log(`ok    ${name}: ${await check(chrome, base)}`);
   }
+  console.log(`ok    front: ${await front(chrome, await startRelay(binary, dir))}`);
   if (server.state) throw new Error(`spritewright ${server.state}`);
 }
 
