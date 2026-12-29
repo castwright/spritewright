@@ -10,6 +10,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // Config is the relay's file. It holds no secrets: each *_env names an
@@ -29,6 +30,9 @@ type Config struct {
 type Channel struct {
 	ID     string `json:"id"` // in the panel's address: /c/<id>
 	KeyEnv string `json:"key_env"`
+	// What to call them on the front page, with a button to their panel. Empty
+	// leaves them off it.
+	ListAs string `json:"list_as"`
 	// Their Twitch user id, a number. Only the Twitch extension needs it.
 	TwitchID string `json:"twitch_id"`
 	key      string
@@ -108,6 +112,9 @@ func (c *Config) finish(getenv func(string) string) error {
 			return fmt.Errorf("channels.%s.key_env: every key has to be different", ch.ID)
 		}
 		ids[ch.ID], keys[ch.key] = true, true
+		if ch.ListAs = strings.TrimSpace(ch.ListAs); utf8.RuneCountInString(ch.ListAs) > 40 {
+			return fmt.Errorf("channels.%s.list_as: keep it to 40 characters", ch.ID)
+		}
 		if ch.TwitchID == "" {
 			continue
 		}

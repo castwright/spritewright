@@ -22,7 +22,7 @@ func (s *Server) redirectURL() string { return s.cfg.PublicURL + "/login/callbac
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	channel := r.URL.Query().Get("channel")
 	if s.channels[channel] == nil {
-		s.page(w, http.StatusNotFound, "There's no panel at that address.")
+		s.lost(w, http.StatusNotFound, noPanel(channel), "")
 		return
 	}
 	in := signIn{State: randomToken(), Next: "/c/" + channel + "/", Expires: s.now().Add(signInFor).Unix()}
@@ -41,7 +41,7 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	if err != nil || !s.open(stateCookie, c.Value, &in) || s.now().Unix() > in.Expires ||
 		subtle.ConstantTimeCompare([]byte(q.Get("state")), []byte(in.State)) != 1 {
-		s.page(w, http.StatusBadRequest, "That sign-in ran out. Go back to the panel and try again.")
+		s.lost(w, http.StatusBadRequest, "That sign-in ran out. Try it again from the panel.", in.Next)
 		return
 	}
 	if q.Get("code") == "" { // they said no
@@ -53,7 +53,7 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 	v, err := s.whoIs(ctx, q.Get("code"))
 	if err != nil {
 		s.log("sign-in: %v", err)
-		s.page(w, http.StatusBadGateway, "Twitch didn't confirm who you are. Go back to the panel and try again.")
+		s.lost(w, http.StatusBadGateway, "Twitch didn't confirm who you are. Try it again from the panel.", in.Next)
 		return
 	}
 	s.setCookie(w, sessionCookie, s.seal(sessionCookie, session{Viewer: v, Expires: s.now().Add(sessionFor).Unix()}), sessionFor)

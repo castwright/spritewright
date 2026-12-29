@@ -5,6 +5,9 @@
 // It keeps nothing. Who's signed in is in their own cookie, and everything
 // about avatars stays on the streamer's machine.
 //
+//	GET  /                        the front page
+//	GET  /c/?channel=             to that channel's panel
+//	GET  /art/{pack}/{file}       the built-in avatars on those
 //	GET  /c/{channel}/            the panel
 //	GET  /c/{channel}/api/panel   what it shows
 //	POST /c/{channel}/api/panel   a button
@@ -99,6 +102,11 @@ func New(cfg Config, pages fs.FS, log func(string, ...any)) *Server {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "ok\n") })
+	mux.HandleFunc("GET /{$}", s.frontPage)
+	mux.HandleFunc("GET /assets/{file}", s.asset)
+	mux.HandleFunc("GET /art/{pack}/{file}", art)
+	mux.HandleFunc("GET /c", s.find)
+	mux.HandleFunc("GET /c/{$}", s.find)
 	mux.HandleFunc("GET /c/{channel}/{$}", s.panelPage)
 	mux.HandleFunc("GET /c/{channel}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/c/"+url.PathEscape(r.PathValue("channel"))+"/", http.StatusMovedPermanently)
@@ -120,7 +128,7 @@ func (s *Server) Handler() http.Handler {
 	}
 	mux.HandleFunc("GET /link/{channel}", s.link)
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
-		s.page(w, http.StatusNotFound, "There's nothing here. Use the link from the stream.")
+		s.lost(w, http.StatusNotFound, "There's nothing at this address", "")
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -136,7 +144,7 @@ func (s *Server) limited(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !s.clients.allow(s.client(r), s.now()) {
 			w.Header().Set("Retry-After", "30")
-			s.page(w, http.StatusTooManyRequests, "That's a lot of tries. Wait half a minute.")
+			s.lost(w, http.StatusTooManyRequests, "That's a lot of tries. Wait half a minute.", "")
 			return
 		}
 		next(w, r)
@@ -165,7 +173,7 @@ type problem struct {
 
 func (s *Server) panelPage(w http.ResponseWriter, r *http.Request) {
 	if s.channels[r.PathValue("channel")] == nil {
-		s.page(w, http.StatusNotFound, "There's no panel at that address.")
+		s.lost(w, http.StatusNotFound, noPanel(r.PathValue("channel")), "")
 		return
 	}
 	http.ServeFileFS(w, r, s.pages, "panel.html")

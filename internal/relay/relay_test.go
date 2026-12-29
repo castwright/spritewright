@@ -454,7 +454,9 @@ func TestSheets(t *testing.T) {
 func TestPages(t *testing.T) {
 	r := newRig(t)
 	for path, want := range map[string]int{
-		"/": 404, "/c/ann/": 200, "/c/ann": 200, "/c/carol/": 404, "/c/ann/assets/a-1.js": 200, "/c/ann/assets/b.js": 404,
+		"/": 200, "/c/": 200, "/c/?channel=%20@Ann": 200, "/c/?channel=carol": 404, "/nope/nope": 404, "/login?channel=carol": 404,
+		"/art/default/slime.png": 200, "/art/cats/ginger-cat.png": 200, "/art/default/pack.json": 404, "/art/nope/slime.png": 404, "/art/cats/..%2fdogs%2fakita.png": 404,
+		"/c/ann/": 200, "/c/ann": 200, "/c/carol/": 404, "/c/ann/assets/a-1.js": 200, "/c/ann/assets/b.js": 404,
 		"/index.html": 404, "/c/ann/index.html": 404, "/healthz": 200,
 	} {
 		if code, _ := r.do(t, browser(), "GET", path, ""); code != want {
@@ -468,6 +470,37 @@ func TestPages(t *testing.T) {
 	res.Body.Close()
 	if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'none'") {
 		t.Errorf("CSP = %q", csp)
+	}
+}
+
+func TestFrontPages(t *testing.T) {
+	r := newRig(t)
+	r.pages = fstest.MapFS{
+		"front.html": {Data: []byte(`<link href="./assets/a.css"><!--listed-->`)},
+		"lost.html":  {Data: []byte(`<h1><!--why--></h1><!--back-->`)},
+	}
+	get := func(path string) (int, string) { return r.do(t, browser(), "GET", path, "") }
+
+	if _, body := get("/"); body != `<link href="/assets/a.css">` { // nobody asked to be on it
+		t.Errorf("nobody listed: %s", body)
+	}
+	r.cfg.Channels[0].ListAs = "Ann <3"
+	if _, body := get("/"); !strings.Contains(body, `href="/c/ann/">Open Ann &lt;3&#39;s panel<`) || strings.Contains(body, "bob") {
+		t.Errorf("one listed: %s", body)
+	}
+	for path, want := range map[string]string{
+		"/nope":                               "nothing at this address",
+		"/c/carol/":                           "for “carol”",
+		"/c/?channel=%3Cscript%3E":            "for “&lt;script&gt;”",
+		"/login?channel=":                     "no panel at this address",
+		"/c/" + strings.Repeat("x", 90) + "/": "for “" + strings.Repeat("x", 40) + "…”",
+	} {
+		if code, body := get(path); code != 404 || !strings.Contains(body, want) || !strings.Contains(body, `href="/"`) {
+			t.Errorf("%s: %d %s", path, code, body)
+		}
+	}
+	if code, body := get("/login/callback"); code != 400 || !strings.Contains(body, "ran out") {
+		t.Errorf("a sign-in out of nowhere: %d %s", code, body)
 	}
 }
 

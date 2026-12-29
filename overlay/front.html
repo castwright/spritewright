@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spritewright — avatars for your chat</title>
+    <meta name="description" content="Chat on stream and a little character with your name on it walks on. Open a channel's panel to pick your avatar and make it jump, dance or hug someone." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Spritewright — avatars for your chat" />
+    <meta property="og:description" content="Open a channel's panel to pick your avatar and make it jump, dance or hug someone." />
+    <link rel="icon" type="image/png" href="./src/icon.png" />
+    <link rel="stylesheet" href="./src/front.css" />
+  </head>
+  <body>
+    <div class="scene">
+      <header>
+        <div class="in">
+          <span class="mark"><img src="./src/icon.png" width="32" height="32" alt="" />spritewright</span>
+          <a href="https://github.com/castwright/spritewright">GitHub</a>
+        </div>
+      </header>
+      <div class="open">
+        <div class="in">
+          <h1>Chat, and your character walks on stream</h1>
+          <p class="lead">Open the channel's panel to pick who you are, then make them jump, dance, or hug someone.</p>
+          <div class="ways">
+            <!--listed-->
+            <form action="/c/" method="get">
+              <label for="channel">Whose stream?</label>
+              <div class="field">
+                <input id="channel" name="channel" required maxlength="60" placeholder="Channel name" autocomplete="off" autocapitalize="none" spellcheck="false" />
+                <button>Open</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <ul class="stage" aria-hidden="true">
+        <li class="at1"><q>!dance</q><b>Ginger</b><i class="sprite cat ginger"></i></li>
+        <li class="at2 walks"><b>Slime</b><i class="sprite ours slime"></i></li>
+        <li class="at3 wide"><b>Knight</b><i class="sprite knight"></i></li>
+        <li class="at4"><b>Mimic</b><i class="sprite mimic"></i></li>
+        <li class="at5 wide"><b>Berry</b><i class="sprite ours berry"></i></li>
+        <li class="at6 walks wide"><b>Husky</b><i class="sprite dog husky"></i></li>
+        <li class="at7 left"><b>Bot</b><i class="sprite ours bot"></i></li>
+      </ul>
+    </div>
+
+    <main>
+      <section>
+        <div class="in">
+          <h2>Two ways to sign in, so it knows which one is you</h2>
+          <div class="two">
+            <div>
+              <h3>Watching on Twitch</h3>
+              <p>Press <strong>Sign in with Twitch</strong> on the panel. It learns your name and nothing else, and it can't post anything.</p>
+            </div>
+            <div>
+              <h3>Watching on YouTube</h3>
+              <p>Press <strong>Sign in from chat</strong> and type the code it shows you in the stream's chat. That works on Twitch too.</p>
+              <code class="type">!panel 482163</code>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <div class="in">
+          <h2>Pick a character, then a colour for your name</h2>
+          <ul class="cast" aria-hidden="true">
+            <li><i class="sprite ours slime"></i></li>
+            <li class="wide"><i class="sprite ours frost"></i></li>
+            <li class="wide"><i class="sprite cat black"></i></li>
+            <li class="wide"><i class="sprite dog husky"></i></li>
+            <li><i class="sprite ours berry"></i></li>
+            <li><i class="sprite cat ginger"></i></li>
+            <li><i class="sprite ours bot"></i></li>
+          </ul>
+          <div class="two">
+            <div>
+              <p>Each streamer chooses which characters are on offer. Your pick is saved for next time.</p>
+              <ul class="swatches" aria-hidden="true"><li class="c1"></li><li class="c2"></li><li class="c3"></li><li class="c4"></li><li class="c5"></li><li class="c6"></li><li class="c7"></li><li class="c8"></li></ul>
+            </div>
+            <div>
+              <p>Prefer typing? The same things work in chat, unless the streamer has changed them: <code>!avatar</code> <code>!color</code> <code>!jump</code> <code>!dance</code> <code>!sit</code> <code>!hug</code> <code>!attack</code></p>
+              <p class="dim">What's saved about you is your pick, your colour, and when you were first and last around. It's on the streamer's own machine. You can delete it from the panel.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <div class="in">
+          <h2>Got a stream of your own?</h2>
+          <div class="two">
+            <div>
+              <p>Spritewright is free and open source. It runs on your streaming machine — Linux, macOS or Windows — and works with OBS and Castwright.</p>
+              <div class="more">
+                <a class="button" href="https://github.com/castwright/spritewright#quick-start">Set it up</a>
+                <a href="https://github.com/castwright/spritewright/blob/main/docs/viewer-panel.md">Run a panel like this one</a>
+              </div>
+            </div>
+            <div>
+              <p>Bring your own art, or use what's built in: cats, dogs, monsters, a knight, and a treasure chest with teeth.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="in">
+        <ul>
+          <li>Part of Castwright</li>
+          <li><a href="https://github.com/castwright/castwright">castwright</a></li>
+          <li><a href="https://github.com/castwright/questwright">questwright</a></li>
+          <li><a href="https://github.com/castwright/spritewright">spritewright</a></li>
+          <li><a href="https://github.com/castwright/chatwright">chatwright</a></li>
+          <li><a href="https://github.com/castwright/spritewright/blob/main/LICENSE">AGPL-3.0</a></li>
+        </ul>
+        <p>Slime, Berry, Frost and Bot are Spritewright's own. The cats, the dog, the knight and the mimic are by <a href="https://luizmelo.itch.io">LuizMelo</a>. All of it is free to use (CC0).</p>
+      </div>
+    </footer>
+  </body>
+</html>

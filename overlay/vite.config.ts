@@ -17,11 +17,14 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    assetsInlineLimit: 0, // the relay's rules for browsers have no data: in them
     rollupOptions: {
       input: {
         overlay: fileURLToPath(new URL("./index.html", import.meta.url)),
         emotes: fileURLToPath(new URL("./emotes.html", import.meta.url)),
         panel: fileURLToPath(new URL("./panel.html", import.meta.url)),
+        front: fileURLToPath(new URL("./front.html", import.meta.url)),
+        lost: fileURLToPath(new URL("./lost.html", import.meta.url)),
         settings: fileURLToPath(new URL("./settings.html", import.meta.url)),
       },
     },

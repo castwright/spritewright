@@ -32,6 +32,7 @@ You need a server with a public `https` address. The relay is the same program a
 |---|---|---|
 | `public_url` | — | The address viewers open. |
 | `channels` | — | Who can connect a Spritewright: an `id` for the address (`/c/<id>`) and where its key is. One relay can serve several streamers. |
+| `channels[].list_as` | — | What to call that channel on [the front page](#the-front-page), like `"Your Channel"`. Leave it out and the page doesn't mention them. |
 | `twitch` | — | The app viewers sign in through. |
 | `twitch.extension_secret_env`, `channels[].twitch_id` | — | Only for [the Twitch extension](#the-twitch-extension). |
 | `trust_forwarded` | `false` | Turn it on behind a proxy that adds the visitor's address to `X-Forwarded-For`, or everyone shares one sign-in limit. Leave it off with no proxy, or anyone can dodge the limit. |
@@ -56,6 +57,20 @@ docker run -d --name spritewright-relay --restart unless-stopped \
 ```
 
 Put your `https` proxy in front of it. It has to pass websockets through, leave quiet ones open for 30 seconds or more, and see visitors' real addresses — behind a tunnel or a CDN, that usually takes a setting of its own. Run one copy: Spritewright connects to one, and the others would say the stream's off.
+
+## The front page
+
+Open the relay's address on its own — `https://avatars.example.com` — and you get a page that says what the panel is, how to sign in, and a box to type a channel's name in. It's an address short enough to say out loud.
+
+Give a channel a `list_as` in `relay.json` and it gets a button there too:
+
+```json
+"channels": [{ "id": "yourchannel", "key_env": "CHANNEL_KEY", "list_as": "Your Channel" }]
+```
+
+Without it, the page lists nobody. Someone who types a name still finds out whether it has a panel here. Relays newer than 0.20.0 have the page; an older one won't start with `list_as` in its config.
+
+The characters on it are the [built-in ones](sprite-packs.md#the-built-in-packs), all free to use. Your own packs never show up there.
 
 ## Connect Spritewright
 
