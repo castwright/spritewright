@@ -194,12 +194,28 @@ function render() {
     }
   }
 
+  const last = el("div", { class: "out" });
+  if (you.saved) {
+    const forget = el("button", { type: "button" }, "Delete what's saved about me");
+    let sure = false;
+    forget.onclick = () => {
+      if (sure) return void run("forget", "", "Deleted. Chat or press something and you start fresh.");
+      sure = true;
+      forget.textContent = "Press again to delete";
+      say(""); // the status line sticks to the bottom, right over the button
+      const warning = el("p", { role: "alert" }, "This deletes your avatar, your colour and when you were here, and takes you off the screen.");
+      last.append(warning);
+      warning.scrollIntoView({ block: "nearest" });
+    };
+    last.append(forget);
+  }
   // On Twitch, taking it back is in Twitch's own menu.
   if (!state.viewers && !twitch) {
     const out = el("button", { type: "button" }, "Sign out");
     out.onclick = () => void signOut().catch(() => say("Couldn't sign you out. Try again.", "bad"));
-    kids.push(el("div", { class: "out" }, out));
+    last.append(out);
   }
+  if (last.hasChildNodes()) kids.push(last);
 
   // Redrawing under someone's keyboard would lose their place.
   const at = [...body.querySelectorAll<HTMLElement>("button, select, input")].indexOf(document.activeElement as HTMLElement);

@@ -71,7 +71,7 @@ It's on out of the box. Nothing to register, nothing to set up.
 
 - **A code works once and lasts five minutes.** Chat can see it, but only the page that showed it gets signed in. The first person to type it is who the page signs in as, so the page says who that was. If a joker got there first, sign out and get a new one.
 - **It's a chat command**, so you can rename it, limit it to subscribers or turn it off under *Chat commands* on the settings page. If your chat bot already answers `!panel`, rename one of them; `!panel` without a number after it is left alone here.
-- **Typing someone else's code signs their page in as you.** They could change your avatar and press its buttons until they sign out, a week at most. Tell chat to type only a code from their own screen.
+- **Typing someone else's code signs their page in as you.** They could change or delete your avatar and press its buttons until they sign out, a week at most. Tell chat to type only a code from their own screen.
 - **It's good for your panel only.** On a relay with several streamers, a Twitch sign-in works for all of them, and a chat one is per streamer.
 - **Restart Spritewright and waiting codes are forgotten.** People already signed in stay that way.
 
@@ -138,7 +138,9 @@ Ban someone while Spritewright's running and the panel won't bring them back unt
 | The relay | Nothing on disk. In memory: request counts by login, user id and address, and copies of avatar pictures | Until it restarts |
 | | For the Twitch extension: which login and display name go with a Twitch user id | Until it restarts, and checked again after an hour |
 | Your machine | In memory: codes waiting to be typed, and who typed them | 5 minutes |
-| | The avatar and colour they picked, with first and last seen times, by login — the same as `!avatar` and `!color` save | Until you delete it |
+| | The avatar and colour they picked, with first and last seen times, by login — the same as `!avatar` and `!color` save | Until they delete it, or you do |
+
+**Viewers can delete theirs.** At the bottom of the panel, *Delete what's saved about me* wipes the avatar, the colour and the times off your machine and takes them off the screen. It works for banned and ignored viewers too. If they chat again, Spritewright starts a new record. It can't reach a copy you made with `spritewright viewers export`. Both ends need a Spritewright newer than 0.19.2, or the button isn't there.
 
 Signing in asks Twitch for no permissions. The relay reads the login and display name, then drops the token without saving it.
 

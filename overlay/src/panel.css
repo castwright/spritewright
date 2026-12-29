@@ -69,5 +69,6 @@ select { padding: 9px 8px; width: 100%; min-width: 0; }
 .instead .row { justify-content: center; margin: 12px 0; }
 .instead .row > button { flex: 0 1 120px; }
 .code { font: 600 26px/1.4 ui-monospace, monospace; color: var(--text); overflow-wrap: anywhere; user-select: all; margin: 14px 0; }
-.out { margin-top: 20px; text-align: right; }
+.out { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.out p { flex: 1 0 100%; }
 .as { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }

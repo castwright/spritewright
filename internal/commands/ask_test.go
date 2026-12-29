@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -105,5 +107,40 @@ func TestAskIgnoredAndSubscribersOnly(t *testing.T) {
 		if why, cmds := click(t, e, id, Jump, t0); why != NoAvatar || cmds != "" {
 			t.Errorf("%s: %q, %s", id, why, cmds)
 		}
+	}
+}
+
+func TestAskForget(t *testing.T) {
+	e, h := setup()
+	saved := &fakeSaver{}
+	h.Saved = saved
+	send(e, chat("a", "hi", "subscriber"), t0)
+	if why, cmds := click(t, e, "a", Forget, t0); why != OK || cmds != "despawn/" {
+		t.Fatalf("%q, %s", why, cmds)
+	}
+	if len(h.Roles("twitch:a")) != 0 {
+		t.Error("their roles are still kept")
+	}
+	// Someone who isn't on screen doesn't walk on for it.
+	if why, cmds := click(t, e, "b", Forget, t0); why != OK || cmds != "" {
+		t.Fatalf("off screen: %q, %s", why, cmds)
+	}
+	// A ban keeps the avatar away, not the right to be forgotten, and asking
+	// doesn't end it.
+	e.Handle(source.Event{Kind: source.KindDeleteUser, Platform: "twitch", User: source.User{ID: "c"}}, t0)
+	if why, _ := click(t, e, "c", Forget, t0); why != OK {
+		t.Fatalf("banned: %q", why)
+	}
+	if why, _ := click(t, e, "c", Jump, t0); why != NoAvatar {
+		t.Fatalf("banned, after: %q", why)
+	}
+	if got := strings.Join(saved.forgot, " "); got != "twitch:a twitch:b twitch:c" {
+		t.Errorf("deleted %s", got)
+	}
+	// If it can't be deleted they hear so, and nothing changes.
+	saved.err = errors.New("disk full")
+	send(e, chat("a", "back"), t0)
+	if why, cmds := click(t, e, "a", Forget, t0); why != NotSaved || cmds != "" {
+		t.Fatalf("failing: %q, %s", why, cmds)
 	}
 }

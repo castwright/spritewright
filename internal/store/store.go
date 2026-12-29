@@ -143,6 +143,12 @@ func (s *Store) SetColor(id, color string, t time.Time) error {
 	return err
 }
 
+// Forget deletes everything kept about a viewer.
+func (s *Store) Forget(id string) error {
+	_, err := s.db.Exec(`DELETE FROM viewers WHERE id = ?`, id)
+	return err
+}
+
 // Count is how many viewers are remembered.
 func (s *Store) Count() (int, error) {
 	var n int

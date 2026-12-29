@@ -558,6 +558,17 @@ func (e *Engine) SetLook(viewer source.ViewerID, look Look) (wire.Command, bool)
 	return e.update(a), true
 }
 
+// Leave takes a viewer's avatar off the screen. They can come back like anyone.
+func (e *Engine) Leave(viewer source.ViewerID) (wire.Command, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	a := e.avatars[viewer]
+	if a == nil {
+		return wire.Command{}, false
+	}
+	return e.despawn(a), true
+}
+
 // Present is a viewer's live avatar, wearing what they picked even while their
 // hero's look covers it. ok is false when they aren't on screen.
 func (e *Engine) Present(viewer source.ViewerID) (now wire.Avatar, picked Look, ok bool) {

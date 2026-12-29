@@ -74,6 +74,17 @@ func TestDoShowsInState(t *testing.T) {
 	}
 }
 
+func TestStateSaysWhetherAnythingIsSaved(t *testing.T) {
+	s := running(t)
+	if s.State(ann).You.Saved {
+		t.Error("nothing is ever saved here")
+	}
+	s.Saved = func(id source.ViewerID) bool { return id == "twitch:ann" }
+	if !s.State(ann).You.Saved || s.State(Viewer{"twitch", "bob", "Bob"}).You.Saved {
+		t.Error("it's not theirs it looked at")
+	}
+}
+
 func TestStateLeavesOutWhatTheyCannotUse(t *testing.T) {
 	s := running(t)
 	cfg := commands.Defaults()
@@ -107,7 +118,7 @@ func TestDoGivesUp(t *testing.T) {
 
 func TestEveryReasonHasWords(t *testing.T) {
 	busy := Say(Busy)
-	for _, why := range []string{commands.Off, commands.NotAllowed, commands.UserCooling, commands.GlobalCooled, commands.BadChoice, commands.NoTarget, commands.NoAvatar} {
+	for _, why := range []string{commands.Off, commands.NotAllowed, commands.UserCooling, commands.GlobalCooled, commands.BadChoice, commands.NoTarget, commands.NoAvatar, commands.NotSaved} {
 		if got := Say(why); got == "" || got == busy {
 			t.Errorf("%s: %q", why, got)
 		}

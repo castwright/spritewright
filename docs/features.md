@@ -40,6 +40,8 @@ A page of buttons for what the chat commands do: pick an avatar and see it first
 
 To try it, open `http://127.0.0.1:3232/panel` on the machine Spritewright runs on, and pick who to try it as. Getting it in front of viewers takes a relay on a server they can reach: [viewer-panel.md](viewer-panel.md). Viewers sign in with Twitch, or from chat on any platform: the page shows a code like `!panel 482163`, and typing it says who they are. Twitch viewers can have it on the channel page too, as [an extension](viewer-panel.md#the-twitch-extension) you register yourself.
 
+A viewer can also delete what's saved about them, from the bottom of the panel. [viewer-panel.md](viewer-panel.md#what-it-knows-about-viewers) lists what that is.
+
 Roles come from chat, so a subscriber who hasn't said anything since Spritewright started counts as anyone else until they do.
 
 ## Stream events
