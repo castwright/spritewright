@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/castwright/spritewright/compare/v0.22.0...v0.23.0) (2026-12-30)
+
+
+### Features
+
+* **packs:** color palettes, the same avatar in other colors ([5d2f3d0](https://github.com/castwright/spritewright/commit/5d2f3d0087e77ec74327c5f7a2da130971b11d0f))
+
 ## [0.22.0](https://github.com/castwright/spritewright/compare/v0.21.0...v0.22.0) (2026-12-29)
 
 
