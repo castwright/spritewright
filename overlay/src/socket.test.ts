@@ -32,13 +32,15 @@ function setup() {
   FakeSocket.all = [];
   const timers: { fn: () => void; ms: number }[] = [];
   const got: Command[] = [];
+  let stale = 0;
   const conn = connect({
     url: "ws://127.0.0.1:3232/ws",
     onCommand: (c) => got.push(c),
+    onStale: () => stale++,
     WebSocket: FakeSocket as unknown as new (url: string) => WebSocket,
     setTimeout: (fn, ms) => timers.push({ fn, ms }),
   });
-  return { conn, timers, got, last: () => FakeSocket.all[FakeSocket.all.length - 1]! };
+  return { conn, timers, got, stale: () => stale, last: () => FakeSocket.all[FakeSocket.all.length - 1]! };
 }
 
 describe("socketURL", () => {
@@ -87,6 +89,23 @@ describe("connect", () => {
     last().open(); // it worked: back to 1 s next time
     last().drop();
     expect(timers.map((t) => t.ms)).toEqual([1000, 2000, 1000]);
+  });
+
+  it("says when the server has something newer than the page loaded", () => {
+    const { timers, last, stale } = setup();
+    const back = (snapshot: string) => {
+      last().drop();
+      timers[timers.length - 1]!.fn();
+      last().open();
+      last().send(snapshot);
+    };
+    last().open();
+    last().send('{"type":"snapshot","build":"a"}');
+    back('{"type":"snapshot","build":"a"}'); // a plain restart
+    back('{"type":"snapshot"}'); // an older spritewright, from before it said
+    expect(stale()).toBe(0);
+    back('{"type":"snapshot","build":"b"}');
+    expect(stale()).toBe(1);
   });
 
   it("stops for good on close", () => {

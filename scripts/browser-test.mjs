@@ -6,7 +6,7 @@
 // There's no frame-rate check: without a GPU the number means nothing.
 
 import { spawn } from "node:child_process";
-import { accessSync, constants, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { delimiter, extname, join, resolve } from "node:path";
@@ -18,7 +18,7 @@ const DEADLINE = 60_000; // for any one thing to happen; a slow runner is fine, 
 const VIEWPORT = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false };
 
 const cleanups = [];
-const serverLog = [];
+const serverLogs = [];
 const chromeLog = [];
 const pages = [];
 
@@ -78,18 +78,20 @@ function start(program, args, log, options) {
   return child;
 }
 
-async function startServer(binary, dir) {
+async function startServer(binary, dir, addr = "127.0.0.1:0") { // 0: any free port
   const packs = join(dir, "packs");
-  mkdirSync(packs);
+  mkdirSync(packs, { recursive: true });
   const env = { ...process.env };
   delete env.CASTWRIGHT_API; // -demo won't run as a plugin
   delete env.CASTWRIGHT_PLUGIN_TOKEN_FILE;
-  const args = ["-demo", String(CROWD), "-addr", "127.0.0.1:0"]; // 0: any free port
+  const args = ["-demo", String(CROWD), "-addr", addr];
   args.push("-config", join(dir, "config.json"), "-db", join(dir, "viewers.db"), "-packs", packs);
-  const server = start(binary, args, serverLog, { env, stdio: ["ignore", "pipe", "pipe"] });
+  const log = [];
+  const server = start(binary, args, log, { env, stdio: ["ignore", "pipe", "pipe"] });
+  serverLogs.push(log);
   const base = await waitFor("spritewright to start", () => {
     if (server.state) throw new Error(`spritewright ${server.state}`);
-    return /overlay at (http:\S+)\/\n/.exec(serverLog.join(""))?.[1];
+    return /overlay at (http:\S+)\/\n/.exec(log.join(""))?.[1];
   });
   return { server, base };
 }
@@ -167,6 +169,7 @@ class Chrome {
 class Page {
   problems = [];
   console = [];
+  snapshots = 0; // how many times it's connected to spritewright
   #chrome;
   #target;
   #session;
@@ -249,6 +252,9 @@ class Page {
       case "Network.loadingFailed":
         // The page cancels what it no longer needs, like an emote that's over.
         if (!p.canceled) this.problems.push(`request failed: ${p.errorText} ${short(this.#urls.get(p.requestId))}`);
+        break;
+      case "Network.webSocketFrameReceived":
+        if (p.response.payloadData.startsWith('{"type":"snapshot"')) this.snapshots++;
         break;
       case "Network.webSocketFrameError":
         this.problems.push(`socket failed: ${p.errorMessage} ${this.#urls.get(p.requestId)}`);
@@ -519,6 +525,33 @@ async function front(chrome, base) {
   return "one channel listed, and it fits a phone";
 }
 
+/** updates restarts spritewright under an open page: the page reloads for a new pack, and not for nothing. */
+async function updates(chrome, binary, dir) {
+  mkdirSync(dir);
+  let { server, base } = await startServer(binary, dir);
+  const page = await Page.open(chrome, base, "/overlay");
+  const connected = (n) => waitFor(`the overlay to connect ${n} times`, () => page.snapshots >= n, () => ` (${page.snapshots} so far)`);
+  const restart = async () => {
+    process.kill(-server.pid, "SIGKILL");
+    await waitFor("spritewright to stop", () => server.state);
+    ({ server } = await startServer(binary, dir, new URL(base).host));
+  };
+  const same = () => page.eval("window.sameLoad === true");
+  await connected(1);
+  await page.eval("window.sameLoad = true");
+  await restart();
+  await connected(2);
+  if (!(await same())) throw new Error("a plain restart reloaded the overlay");
+  cpSync(join(import.meta.dirname, "../internal/pack/artpacks/mimic"), join(dir, "packs", "added"), { recursive: true });
+  await restart();
+  await connected(4); // once to find out, once more after reloading
+  if (await same()) throw new Error("the overlay didn't reload for a new pack");
+  page.problems = []; // it said it couldn't connect while spritewright was down
+  await page.until("avatars", "window.spritewright?.view.count ?? 0", (n) => n > 0);
+  await page.done();
+  return "left alone by a restart, reloaded for a new pack";
+}
+
 async function main() {
   const binary = resolve(process.argv[2] ?? "spritewright");
   const program = findChrome();
@@ -532,6 +565,7 @@ async function main() {
     console.log(`ok    ${name}: ${await check(chrome, base)}`);
   }
   console.log(`ok    front: ${await front(chrome, await startRelay(binary, dir))}`);
+  console.log(`ok    updates: ${await updates(chrome, binary, join(dir, "updates"))}`);
   if (server.state) throw new Error(`spritewright ${server.state}`);
 }
 
@@ -545,7 +579,7 @@ function report(err) {
     for (const p of page.problems) console.error(`      ${page.path}: ${p}`);
   }
   for (const page of pages) console.error(`\n--- ${page.path} console\n${page.console.slice(-50).join("\n")}`);
-  console.error(`\n--- spritewright\n${serverLog.join("").split("\n").slice(-50).join("\n")}`);
+  console.error(`\n--- spritewright\n${serverLogs.flat().join("").split("\n").slice(-50).join("\n")}`);
   console.error(`\n--- Chrome\n${chromeLog.join("").split("\n").slice(-50).join("\n")}`);
 }
 

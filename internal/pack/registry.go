@@ -1,7 +1,10 @@
 package pack
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
 	"path"
@@ -79,6 +82,31 @@ func (r *Registry) IDs() []string {
 	}
 	slices.Sort(ids)
 	return ids
+}
+
+// WriteHashes writes a line for every file the packs are made of. The lines
+// change when an open overlay page would need to load a pack again. Other
+// files in a pack's folder don't count: nothing's served from them.
+func (r *Registry) WriteHashes(w io.Writer) error {
+	for _, id := range r.IDs() {
+		p := r.Get(id)
+		files := []string{ManifestName}
+		for _, a := range p.Manifest.Avatars {
+			if p.Base(a.ID) == a.ID { // a recoloured sheet is all in the manifest
+				files = append(files, a.Sheet)
+			}
+		}
+		for _, name := range files {
+			b, err := fs.ReadFile(p.Files, name)
+			if err != nil {
+				return err
+			}
+			if _, err := fmt.Fprintf(w, "%s %q %x\n", id, name, sha256.Sum256(b)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // ServeHTTP serves /packs/<id>/pack.json and /packs/<id>/<sheet> for the

@@ -46,7 +46,7 @@ export interface EmoteBurst {
 }
 
 export type Command =
-  | { type: "snapshot"; avatars?: Avatar[] } // absent when there are none
+  | { type: "snapshot"; avatars?: Avatar[]; build?: string } // avatars: absent when there are none
   | { type: "spawn"; avatar: Avatar }
   | { type: "despawn"; id: string }
   | { type: "move"; id: string; state: AvatarState; x?: number; speed?: number }

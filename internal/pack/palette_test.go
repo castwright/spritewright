@@ -152,3 +152,34 @@ func TestCheckPalettes(t *testing.T) {
 		}
 	}
 }
+
+// What an open overlay page watches: it changes with anything that's served,
+// a palette's colours included, and with nothing else.
+func TestHashes(t *testing.T) {
+	hashes := func(f fstest.MapFS) string {
+		t.Helper()
+		reg := pack.NewRegistry()
+		if rep := reg.Add("mine", f); !rep.OK() {
+			t.Fatal(rep.Problems)
+		}
+		var b strings.Builder
+		if err := reg.WriteHashes(&b); err != nil {
+			t.Fatal(err)
+		}
+		return b.String()
+	}
+	base := hashes(withPalettes(t, redToBlue))
+	extra := withPalettes(t, redToBlue)
+	extra["art.psd"] = &fstest.MapFile{Data: []byte("big")}
+	if hashes(extra) != base {
+		t.Error("a file nobody loads changed them")
+	}
+	if hashes(withPalettes(t, strings.Replace(redToBlue, "#0000ff", "#0000fe", 1))) == base {
+		t.Error("a palette's new colour didn't change them")
+	}
+	sheet := withPalettes(t, redToBlue)
+	sheet["a.png"] = &fstest.MapFile{Data: sheetPNG(t, 4, 4, 16, 16)}
+	if hashes(sheet) == base {
+		t.Error("a new sheet didn't change them")
+	}
+}

@@ -52,12 +52,13 @@ func waitClients(t *testing.T, h *Hub, n int) {
 func TestSocketSnapshotThenBroadcasts(t *testing.T) {
 	live := []wire.Avatar{{ID: "twitch:a", Name: "A", X: 100, Facing: 1, State: wire.StateIdle}}
 	hub := NewHub(func() []wire.Avatar { return live })
+	hub.Build = "b1"
 	srv := httptest.NewServer(New(fstest.MapFS{}, hub))
 	defer srv.Close()
 
 	c, ctx := dial(t, srv)
 	snap := read(ctx, t, c)
-	if snap.Type != wire.TypeSnapshot || len(snap.Avatars) != 1 || snap.Avatars[0].ID != "twitch:a" {
+	if snap.Type != wire.TypeSnapshot || snap.Build != "b1" || len(snap.Avatars) != 1 || snap.Avatars[0].ID != "twitch:a" {
 		t.Fatalf("first command = %+v, want the snapshot", snap)
 	}
 	waitClients(t, hub, 1)
