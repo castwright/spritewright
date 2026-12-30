@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.25.0](https://github.com/castwright/spritewright/compare/v0.24.1...v0.25.0) (2026-12-30)
+
+
+### Features
+
+* **packs:** eleven new characters for the default pack ([45aaeef](https://github.com/castwright/spritewright/commit/45aaeef34a80e7d771267513db98abbe1f6566c0))
+* **packs:** keep the bot's dark coloring ([83b958e](https://github.com/castwright/spritewright/commit/83b958ee40739b2d10d59a44372671d8b38d9068))
+
+
+### Bug Fixes
+
+* **packs:** draw the default pack the same on every processor ([ad396cc](https://github.com/castwright/spritewright/commit/ad396ccac1ffe19dbd085a11e0cd30e53458f245))
+
 ## [0.24.1](https://github.com/castwright/spritewright/compare/v0.24.0...v0.24.1) (2026-12-30)
 
 
