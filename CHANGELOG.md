@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/castwright/spritewright/compare/v0.23.0...v0.24.0) (2026-12-30)
+
+
+### Features
+
+* **packs:** color palettes for the cats, knight, mimic and monsters ([213a7a2](https://github.com/castwright/spritewright/commit/213a7a28eb754fe3a012cea8e763b3afe7196ae6))
+
 ## [0.23.0](https://github.com/castwright/spritewright/compare/v0.22.0...v0.23.0) (2026-12-30)
 
 
