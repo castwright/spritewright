@@ -26,7 +26,6 @@ func shades(light, mid, dark uint32) tone { return tone{rgb(light), rgb(mid), rg
 var (
 	line  = rgb(0x1c1826) // outlines, pupils and mouths
 	white = rgb(0xfdfaf2)
-	tooth = rgb(0xf4ecd8)
 	blush = rgb(0xff8f8f)
 )
 

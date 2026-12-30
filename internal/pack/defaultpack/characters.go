@@ -27,7 +27,7 @@ var characters = []character{
 		{"mint", "Mint", shades(0xeefff6, 0xa2efcb, 0x5cbf98)}, {"rose", "Rose", shades(0xfff0f4, 0xf9b8cb, 0xcf7f9c)},
 	}},
 	{"bot", "Bot", shades(0xf0f3f7, 0xb9c0cc, 0x7d8696), bot, []look{
-		{"gold", "Gold", shades(0xfff1b8, 0xe8bf4f, 0xa97e2c)}, {"red", "Red", shades(0xffb8a6, 0xe0553f, 0x9c2f33)},
+		{"gold", "Gold", shades(0xfff1b8, 0xe8bf4f, 0xa97e2c)}, {"dark", "Dark", shades(0x9aa3b8, 0x5c657a, 0x3b4152)},
 	}},
 	{"ghost", "Ghost", shades(0xffffff, 0xe9ebfa, 0xb4b8de), ghost, []look{
 		{"green", "Green", shades(0xf0ffe6, 0xb9f0a4, 0x7abf7d)}, {"pink", "Pink", shades(0xfff0fa, 0xf9bfe3, 0xc984b8)},
