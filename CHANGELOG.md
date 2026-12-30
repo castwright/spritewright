@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.26.0](https://github.com/castwright/spritewright/compare/v0.25.0...v0.26.0) (2026-12-30)
+
+
+### Features
+
+* **avatars:** hats, with a command and a picker in the panel ([3ea1b00](https://github.com/castwright/spritewright/commit/3ea1b00b0e0b29c65eef67a627a93281634e1a6f))
+* **packs:** hats, for any avatar with a head ([3ea1b00](https://github.com/castwright/spritewright/commit/3ea1b00b0e0b29c65eef67a627a93281634e1a6f))
+
 ## [0.25.0](https://github.com/castwright/spritewright/compare/v0.24.1...v0.25.0) (2026-12-30)
 
 
