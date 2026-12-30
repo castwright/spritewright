@@ -12,7 +12,7 @@ export interface Pack {
   name: string;
   frame: { width: number; height: number };
   idle: { row: number; frames: number; fps: number };
-  avatars: { id: string; name: string; sheet: string }[];
+  avatars: { id: string; name: string; sheet: string; hat?: boolean }[];
 }
 
 export interface State {
@@ -20,6 +20,7 @@ export interface State {
   commands: { id: string; cooldown: number }[];
   packs: Pack[];
   colors: { name: string; value: string }[];
+  hats?: { id: string; name: string }[]; // a Spritewright before 0.26 has none
   people: { id: string; name: string }[];
   viewers?: Viewer[]; // only on the streamer's own machine
   as?: Viewer;

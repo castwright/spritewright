@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/source"
@@ -41,6 +42,8 @@ func savedChooser(saved *store.Store, packs *viewerPacks, fallback avatars.Choos
 		}
 		if packs.has(avatars.Look{Pack: v.Pack, Sprite: v.Sprite}) {
 			look.Pack, look.Sprite = v.Pack, v.Sprite
+		} else if bare, _, hat := strings.Cut(v.Sprite, "+"); hat && packs.has(avatars.Look{Pack: v.Pack, Sprite: bare}) {
+			look.Pack, look.Sprite = v.Pack, bare // the avatar's still here, if the hat isn't
 		}
 		look.Color = v.Color
 		return look

@@ -7,7 +7,8 @@ import "math"
 type character struct {
 	id, name string
 	skin     tone
-	draw     func(c canvas, p pose, skin tone)
+	head     int                                              // about how wide the head is
+	draw     func(c canvas, p pose, skin tone) (x, y float64) // returns the top of the head
 	others   []look
 }
 
@@ -17,42 +18,42 @@ type look struct {
 }
 
 var characters = []character{
-	{"slime", "Slime", shades(0xc9f7a0, 0x74d65a, 0x3f9c48), slime, []look{
+	{"slime", "Slime", shades(0xc9f7a0, 0x74d65a, 0x3f9c48), 16, slime, []look{
 		{"orange", "Orange", shades(0xffe0a3, 0xf7a243, 0xc96a24)}, {"purple", "Purple", shades(0xe0c4ff, 0xa87cf0, 0x714ab8)},
 	}},
-	{"berry", "Berry", shades(0xffb3bd, 0xf0506e, 0xb52c56), berry, []look{
+	{"berry", "Berry", shades(0xffb3bd, 0xf0506e, 0xb52c56), 14, berry, []look{
 		{"blue", "Blue", shades(0xb3ccff, 0x5f83f2, 0x3b55b5)}, {"gold", "Gold", shades(0xfff0a8, 0xf7c93f, 0xc78f24)},
 	}},
-	{"frost", "Frost", shades(0xf2fcff, 0xa5e0f7, 0x64acd9), frost, []look{
+	{"frost", "Frost", shades(0xf2fcff, 0xa5e0f7, 0x64acd9), 16, frost, []look{
 		{"mint", "Mint", shades(0xeefff6, 0xa2efcb, 0x5cbf98)}, {"rose", "Rose", shades(0xfff0f4, 0xf9b8cb, 0xcf7f9c)},
 	}},
-	{"bot", "Bot", shades(0xf0f3f7, 0xb9c0cc, 0x7d8696), bot, []look{
+	{"bot", "Bot", shades(0xf0f3f7, 0xb9c0cc, 0x7d8696), 16, bot, []look{
 		{"gold", "Gold", shades(0xfff1b8, 0xe8bf4f, 0xa97e2c)}, {"dark", "Dark", shades(0x9aa3b8, 0x5c657a, 0x3b4152)},
 	}},
-	{"ghost", "Ghost", shades(0xffffff, 0xe9ebfa, 0xb4b8de), ghost, []look{
+	{"ghost", "Ghost", shades(0xffffff, 0xe9ebfa, 0xb4b8de), 14, ghost, []look{
 		{"green", "Green", shades(0xf0ffe6, 0xb9f0a4, 0x7abf7d)}, {"pink", "Pink", shades(0xfff0fa, 0xf9bfe3, 0xc984b8)},
 	}},
-	{"toadstool", "Toadstool", shades(0xff9d8a, 0xe23d3d, 0x9e2440), toadstool, []look{
+	{"toadstool", "Toadstool", shades(0xff9d8a, 0xe23d3d, 0x9e2440), 16, toadstool, []look{
 		{"blue", "Blue", shades(0xa3dcff, 0x3f8fe0, 0x2b57a3)}, {"purple", "Purple", shades(0xdcb0ff, 0x9a55d9, 0x643099)},
 	}},
-	{"duck", "Duck", shades(0xfff4ad, 0xffd23f, 0xdb9a28), duck, []look{
+	{"duck", "Duck", shades(0xfff4ad, 0xffd23f, 0xdb9a28), 12, duck, []look{
 		{"white", "White", shades(0xfffffe, 0xeeeef2, 0xb7bccb)}, {"brown", "Brown", shades(0xd9b38c, 0xa6764d, 0x6f4a35)},
 	}},
-	{"frog", "Frog", shades(0xc5f28c, 0x67b847, 0x3b7d3f), frog, []look{
+	{"frog", "Frog", shades(0xc5f28c, 0x67b847, 0x3b7d3f), 14, frog, []look{
 		{"blue", "Blue", shades(0xa8ecff, 0x3fa9d9, 0x2a6b9e)}, {"red", "Red", shades(0xffb494, 0xe05a3a, 0x9c3336)},
 	}},
-	{"cactus", "Cactus", shades(0xb5e68a, 0x5dab56, 0x35744a), cactus, []look{
+	{"cactus", "Cactus", shades(0xb5e68a, 0x5dab56, 0x35744a), 12, cactus, []look{
 		{"teal", "Teal", shades(0xa8f0dc, 0x3fae9c, 0x28716f)}, {"purple", "Purple", shades(0xd9b8f5, 0x9067c2, 0x5c3f8a)},
 	}},
-	{"pumpkin", "Pumpkin", shades(0xffc27a, 0xf2842c, 0xb8501f), pumpkin, []look{
+	{"pumpkin", "Pumpkin", shades(0xffc27a, 0xf2842c, 0xb8501f), 16, pumpkin, []look{
 		{"white", "White", shades(0xfffffb, 0xf0eadb, 0xbfb29c)}, {"green", "Green", shades(0xd3e88a, 0x86a83c, 0x56702d)},
 	}},
-	{"toast", "Toast", shades(0xf2c27e, 0xcf8a45, 0x935428), toast, []look{
+	{"toast", "Toast", shades(0xf2c27e, 0xcf8a45, 0x935428), 16, toast, []look{
 		{"burnt", "Burnt", shades(0x7d6257, 0x503b37, 0x2e2226)}, {"moldy", "Moldy", shades(0xb9cf9a, 0x7f9c6a, 0x4f6b52)},
 	}},
 }
 
-func slime(c canvas, p pose, skin tone) {
+func slime(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(14, 22)
 	h *= 1 - 0.3*p.sit
 	base := p.base()
@@ -72,9 +73,10 @@ func slime(c canvas, p pose, skin tone) {
 	c.dot(down(middle-w*0.45)+2, down(top+h*0.3)-1, white)
 	c.face(p, middle+3, top+h*0.42, 9)
 	c.slash(p, top+h*0.5)
+	return middle, top
 }
 
-func berry(c canvas, p pose, skin tone) {
+func berry(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(12, 23)
 	base := c.feet(p, 4, 4, skin.dark, rgb(0x5a3a2e))
 	top := base - h
@@ -96,9 +98,10 @@ func berry(c canvas, p pose, skin tone) {
 	c.limb(middle, top-1, middle+1+p.sway, top-5, leafDark)
 	c.face(p, middle+2, top+h*0.36, 9)
 	c.slash(p, top+h*0.5)
+	return middle, top
 }
 
-func frost(c canvas, p pose, skin tone) {
+func frost(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(12, 22)
 	base := c.feet(p, 5, 4, skin.dark, skin.dark)
 	top := base - h
@@ -122,9 +125,10 @@ func frost(c canvas, p pose, skin tone) {
 	}
 	c.face(p, middle+3, top+h*0.42, 10)
 	c.slash(p, top+h*0.5)
+	return middle, top - 3
 }
 
-func bot(c canvas, p pose, skin tone) {
+func bot(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(12, 18)
 	base := c.feet(p, 5, 6, rgb(0x565d6b), rgb(0x3a3f4b))
 	top := base - h
@@ -169,9 +173,10 @@ func bot(c canvas, p pose, skin tone) {
 	c.box(middle-2+tip, down(top)-7, 4, 3, rgb(0xff6a5c))
 	c.dot(middle-1+tip, down(top)-7, white)
 	c.slash(p, top+h*0.5)
+	return middle, top
 }
 
-func ghost(c canvas, p pose, skin tone) {
+func ghost(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(11.5, 28)
 	hover := (3 + p.sway) * (1 - p.sit)
 	base := p.base() - hover
@@ -193,9 +198,10 @@ func ghost(c canvas, p pose, skin tone) {
 	c.box(middle-4, down(top+h*0.3)+4, 2, 1, blush)
 	c.box(middle+10, down(top+h*0.3)+4, 2, 1, blush)
 	c.slash(p, top+h*0.4)
+	return middle, top
 }
 
-func toadstool(c canvas, p pose, skin tone) {
+func toadstool(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(8, 17)
 	stem := shades(0xfffaf0, 0xf5e3c8, 0xcfae8e)
 	base := c.feet(p, 4, 3, stem.dark, rgb(0x7a4a34))
@@ -212,9 +218,10 @@ func toadstool(c canvas, p pose, skin tone) {
 		c.disc(middle+s[0]*cw, brim-ch+s[1]*ch, s[2], s[3], white)
 	}
 	c.slash(p, top+h*0.3)
+	return middle + p.sway*0.5, brim - ch
 }
 
-func duck(c canvas, p pose, skin tone) {
+func duck(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(12, 15)
 	beak, beakDark := rgb(0xff9a3c), rgb(0xd9662b)
 	base := c.feet(p, 3, 4, beakDark, beak)
@@ -243,9 +250,10 @@ func duck(c canvas, p pose, skin tone) {
 	// The wing flaps up with the arms.
 	c.ball(middle-4, cy+0.5-4*p.arms, 6, 3.5+p.arms, tone{skin.mid, skin.dark, skin.dark})
 	c.slash(p, cy-2)
+	return hx, hy - 7.5
 }
 
-func frog(c canvas, p pose, skin tone) {
+func frog(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(13, 17)
 	base := c.feet(p, 7, 3*(1+math.Max(0, -p.squash)), skin.dark, skin.mid)
 	top := base - h
@@ -272,14 +280,15 @@ func frog(c canvas, p pose, skin tone) {
 			c.limb(middle+5, float64(m)+1, middle+7+reach, float64(m), blush)
 			c.disc(middle+8+reach, float64(m)+1, 2.5, 2.5, rgb(0xf06a7d))
 		}
-		return
+		return middle + 1.5, top - 4
 	}
 	c.box(middle-5, m+1, 14, 1, line)
 	c.dot(middle-6, m, line)
 	c.dot(middle+9, m, line)
+	return middle + 1.5, top - 4
 }
 
-func cactus(c canvas, p pose, skin tone) {
+func cactus(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(7.5, 19)
 	pot := shades(0xf2a27a, 0xc96a4a, 0x8f4238)
 	base := c.feet(p, 4, 3, pot.dark, rgb(0x5c2c2c))
@@ -317,9 +326,10 @@ func cactus(c canvas, p pose, skin tone) {
 	c.disc(fx, top-1, 1.5, 1.5, rgb(0xffe36e))
 	c.face(p, middle+1, top+8, 7)
 	c.slash(p, top+10)
+	return middle, top
 }
 
-func pumpkin(c canvas, p pose, skin tone) {
+func pumpkin(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(14, 20)
 	base := c.feet(p, 5, 4, rgb(0x4d6b32), rgb(0x3a4f2a))
 	top := base - h
@@ -362,9 +372,10 @@ func pumpkin(c canvas, p pose, skin tone) {
 	c.box(x+3, y+6, 2, 1, line)
 	c.box(x, y+5+deep, 2, 1, line)
 	c.slash(p, top+h*0.5)
+	return middle, top
 }
 
-func toast(c canvas, p pose, skin tone) {
+func toast(c canvas, p pose, skin tone) (float64, float64) {
 	w, h := p.stretch(12, 24)
 	base := c.feet(p, 5, 4, skin.dark, rgb(0x5a3a2e))
 	top := base - h
@@ -391,4 +402,5 @@ func toast(c canvas, p pose, skin tone) {
 	c.box(middle-5, down(butter)+1, 3, 1, white)
 	c.face(p, middle+1, top+h*0.48, 9)
 	c.slash(p, top+h*0.5)
+	return middle, top
 }

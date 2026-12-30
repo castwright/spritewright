@@ -140,6 +140,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		Cooldowns: commands.NewCooldowns(),
 		Engine:    engine,
 		Choices:   forViewers.choices,
+		CanWear:   forViewers.canWear,
 	}
 	if saved != nil {
 		cmds.Saved = saved

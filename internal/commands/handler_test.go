@@ -383,3 +383,45 @@ func TestPanelCodes(t *testing.T) {
 		t.Errorf("signed in: %v", got)
 	}
 }
+
+func TestHat(t *testing.T) {
+	e, h := setup()
+	saved := &fakeSaver{looks: map[string]string{}, colors: map[string]string{}}
+	h.Saved = saved
+	h.CanWear = func(_, sprite string) bool { return sprite == "slime" || sprite == "bot" }
+	h.Choices = func() []Choice {
+		return []Choice{{Pack: "default", Sprite: "slime", Name: "Slime"}, {Pack: "default", Sprite: "bot", Name: "Bot"}, {Pack: "zoo", Sprite: "snake", Name: "Snake"}}
+	}
+	now := t0
+	say := func(text string) string {
+		t.Helper()
+		now = now.Add(time.Minute) // past every cooldown
+		for _, c := range send(e, chat("a", text), now) {
+			if c.Type == wire.TypeSay {
+				return c.Parts[0].Text
+			}
+		}
+		return ""
+	}
+	for _, step := range []struct{ text, look, says string }{
+		{"!avatar slime", "default/slime", ""},
+		{"!hat Top Hat", "default/slime+top-hat", ""},
+		{"!hat", "default/slime+top-hat", "Hats: crown, "},
+		{"!hat fez", "default/slime+top-hat", "Hats: crown, "},
+		{"!avatar bot", "default/bot+top-hat", ""}, // the hat comes along
+		{"!hat crown", "default/bot+crown", ""},
+		{"!hat off", "default/bot", ""},
+		{"!hat crown", "default/bot+crown", ""},
+		{"!avatar snake", "zoo/snake", ""}, // it hasn't got a head for one
+		{"!hat crown", "zoo/snake", "no hat that fits"},
+		{"!hat off", "zoo/snake", ""},
+	} {
+		got := say(step.text)
+		if saved.looks["twitch:a"] != step.look || !strings.Contains(got, step.says) || (step.says == "" && got != "") {
+			t.Errorf("%s: saved %q, said %q; want %q, %q", step.text, saved.looks["twitch:a"], got, step.look, step.says)
+		}
+	}
+	if n := len(hatList(Defaults())); n > avatars.DefaultBubbleText {
+		t.Errorf("the list of hats is %d characters; a bubble fits %d", n, avatars.DefaultBubbleText)
+	}
+}

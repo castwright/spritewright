@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/castwright/spritewright/internal/pack"
+	"github.com/castwright/spritewright/internal/pack/hats"
 )
 
 // The schema and the Go types describe the same keys. Without a JSON
@@ -55,6 +56,7 @@ func TestSchemaMatchesManifest(t *testing.T) {
 	same("frame", s.Properties["frame"].Properties, pack.Size{})
 	same("anchor", s.Properties["anchor"].Properties, pack.Point{})
 	same("avatar", s.Properties["avatars"].Items.Properties, pack.Avatar{})
+	same("head", s.Defs["head"].Properties, hats.Head{})
 	same("palette", s.Defs["palette"].Properties, pack.Palette{})
 	same("animation", s.Defs["animation"].Properties, pack.Animation{})
 

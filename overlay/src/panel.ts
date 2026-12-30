@@ -5,6 +5,7 @@
 
 import slime from "./icon.png";
 import { type Pack, type State, cooling, drawn, fit, key, left, note } from "./panelModel";
+import { HAT_ROOM, hatSheet, wearing } from "./hats";
 import { type Twitch, onTwitch } from "./twitch";
 
 const app = document.getElementById("app")!;
@@ -75,11 +76,13 @@ function sheet(pack: string, file: string): Promise<ImageBitmap> {
 function picture(pack: Pack | undefined, sprite: string): HTMLCanvasElement {
   const canvas = el("canvas", { "aria-hidden": "true" });
   canvas.width = canvas.height = SIDE;
-  const file = pack?.avatars.find((a) => a.id === sprite)?.sheet;
-  if (!pack || !file) return canvas;
-  void sheet(pack.id, file)
+  const { id, hat } = wearing(sprite);
+  const plain = pack?.avatars.find((a) => a.id === id)?.sheet;
+  if (!pack || !plain) return canvas;
+  void sheet(pack.id, hatSheet(plain, hat))
     .then((img) => {
-      const { width, height } = pack.frame;
+      const width = pack.frame.width;
+      const height = pack.frame.height + (hat ? HAT_ROOM : 0);
       const frame = new OffscreenCanvas(width, height);
       const ink = frame.getContext("2d", { willReadFrequently: true })!;
       ink.drawImage(img, 0, pack.idle.row * height, width, height, 0, 0, width, height);
@@ -194,12 +197,24 @@ function render() {
     kids.push(heading("Name tag colour", "color"), row);
   }
 
+  const on = wearing(you.sprite);
+  const pack = packs.find((p) => p.id === you.pack);
+  if (can.has("hat") && state.hats?.length && pack?.avatars.find((a) => a.id === on.id)?.hat) {
+    const grid = el("div", { class: "avatars" });
+    for (const h of [{ id: "", name: "No hat" }, ...state.hats]) {
+      const b = button("hat", () => h.id || "off", picture(pack, h.id ? `${on.id}+${h.id}` : on.id), h.name);
+      b.setAttribute("aria-pressed", String(on.hat === h.id));
+      grid.append(b);
+    }
+    kids.push(heading("Hat", "hat"), grid);
+  }
+
   if (can.has("avatar")) {
     for (const p of packs) {
       const grid = el("div", { class: "avatars" });
       for (const a of p.avatars) {
         const b = button("avatar", () => `${p.id}/${a.id}`, picture(p, a.id), a.name);
-        b.setAttribute("aria-pressed", String(you.pack === p.id && you.sprite === a.id));
+        b.setAttribute("aria-pressed", String(you.pack === p.id && on.id === a.id));
         grid.append(b);
       }
       kids.push(heading(packs.length > 1 ? p.name : "Your avatar", "avatar"), grid);

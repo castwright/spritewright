@@ -14,7 +14,7 @@
 
 Open-source chat avatars overlay for streamers — a Linux-friendly Stream Avatars replacement for OBS and Castwright.
 
-![Avatars with name tags standing in a row, one with a chat bubble](docs/images/avatars.png)
+![A slime in a crown, a duck in a wizard hat, a toadstool with a chat bubble, a cat, a gold knight and four more, in a row with name tags](docs/images/avatars.png)
 
 Someone chats, and a little character with their name on it turns up on your stream, talks when they talk, and does what they tell it to. It's one program — no account, no database server, nothing to install alongside it — and it runs on Linux, macOS and Windows. That's a demo above, with made-up chatters.
 
@@ -29,7 +29,7 @@ Real chat comes from [Chatwright](https://github.com/castwright/chatwright) runn
 
 ## What it does
 
-- **Avatars** — they wander, hop, sit down for a bit, talk in bubbles, and leave after a while of quiet. Each viewer's `!avatar` and `!color` are saved for next stream.
+- **Avatars** — they wander, hop, sit down for a bit, talk in bubbles, and leave after a while of quiet. Each viewer's `!avatar`, `!hat` and `!color` are saved for next stream.
 - **[Chat commands](#chat-commands)** — nine of them, each one renamable, limitable to a role, or off.
 - **[Stream events](docs/features.md#stream-events)** — follows, subs, cheers, raids and channel points play out on the avatars.
 - **[Emote effects](docs/features.md#emote-effects)** — a second page that throws chat's emotes around the whole canvas: explode, fountain, rain, firework, spell.
@@ -45,6 +45,7 @@ Real chat comes from [Chatwright](https://github.com/castwright/chatwright) runn
 | Command | What it does | Cooldown |
 |---|---|---|
 | `!jump` | your avatar jumps | 5 s each |
+| `!hat <name>` | puts a hat on: crown, top hat, wizard, propeller and more; `!hat off` takes it off | 10 s each |
 | `!color <name or #hex>` | changes your name tag colour: red, orange, yellow, green, teal, blue, purple, pink, white, gray, gold, or `#rrggbb` | 10 s each |
 | `!avatar <name>` | picks a different avatar, or a coloring of one like `!avatar slime orange`; `!avatar pack/name` when two packs share a name | 10 s each |
 | `!avatars` | lists the avatars in your bubble, or a few from each pack when they don't all fit | 30 s for everyone |

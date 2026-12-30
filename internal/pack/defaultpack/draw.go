@@ -16,12 +16,16 @@ import (
 	"image"
 	"image/draw"
 	"image/png"
+	"regexp"
+	"strings"
 
 	"github.com/castwright/spritewright/internal/pack"
+	"github.com/castwright/spritewright/internal/pack/hats"
 )
 
-// sheet draws one character's whole sprite sheet.
-func sheet(ch character) *image.NRGBA {
+// sheet draws one character's whole sprite sheet, and says where its head is.
+func sheet(ch character) (*image.NRGBA, hats.Head) {
+	head := hats.Head{Width: ch.head, Tops: map[string][][2]int{}}
 	rows, cols := 0, 0
 	for _, a := range animations {
 		rows, cols = max(rows, a.Row+1), max(cols, a.Frames)
@@ -31,13 +35,18 @@ func sheet(ch character) *image.NRGBA {
 		for i := range a.Frames {
 			p := poseOf(name, i)
 			c := newCanvas()
-			ch.draw(c, p, ch.skin)
+			hx, hy := ch.draw(c, p, ch.skin)
+			top := round(hy) - 1 // the outline's on top of it
+			head.Tops[name] = append(head.Tops[name], [2]int{round(hx) + leanAt(p.lean, top), max(0, top)})
 			at := image.Rect(i*size, a.Row*size, (i+1)*size, (a.Row+1)*size)
 			draw.Draw(img, at, c.lean(p.lean).outlined(), image.Point{}, draw.Src)
 		}
 	}
-	return img
+	return img, head
 }
+
+// points is a list of a head's places, which reads better on one line.
+var points = regexp.MustCompile(`\[\s*\[[\s\d,\[\]]*\]\s*\]`)
 
 func hex(c ink) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }
 
@@ -55,7 +64,8 @@ func Manifest() pack.Manifest {
 		Animations: animations,
 	}
 	for _, ch := range characters {
-		a := pack.Avatar{ID: ch.id, Name: ch.name, Sheet: ch.id + ".png"}
+		_, head := sheet(ch)
+		a := pack.Avatar{ID: ch.id, Name: ch.name, Sheet: ch.id + ".png", Head: &head}
 		for _, o := range ch.others {
 			a.Palettes = append(a.Palettes, pack.Palette{ID: o.id, Name: o.name, Colors: map[string]string{
 				hex(ch.skin.light): hex(o.skin.light), hex(ch.skin.mid): hex(o.skin.mid), hex(ch.skin.dark): hex(o.skin.dark),
@@ -73,11 +83,14 @@ func Generate() (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	out[pack.ManifestName] = append(m, '\n')
+	out[pack.ManifestName] = append(points.ReplaceAllFunc(m, func(b []byte) []byte {
+		return []byte(strings.Join(strings.Fields(string(b)), " "))
+	}), '\n')
 	enc := png.Encoder{CompressionLevel: png.BestCompression}
 	for _, ch := range characters {
+		img, _ := sheet(ch)
 		var buf bytes.Buffer
-		if err := enc.Encode(&buf, sheet(ch)); err != nil {
+		if err := enc.Encode(&buf, img); err != nil {
 			return nil, err
 		}
 		out[ch.id+".png"] = buf.Bytes()
