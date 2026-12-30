@@ -6,19 +6,25 @@
   "license": "CC0-1.0",
   "homepage": "https://github.com/castwright/spritewright",
   "frame": {
-    "width": 32,
-    "height": 32
+    "width": 48,
+    "height": 48
   },
   "anchor": {
-    "x": 16,
-    "y": 31
+    "x": 24,
+    "y": 47
   },
   "animations": {
     "attack": {
       "row": 4,
-      "frames": 4,
+      "frames": 6,
       "fps": 12,
       "loop": false
+    },
+    "dance": {
+      "row": 7,
+      "frames": 6,
+      "fps": 7,
+      "loop": true
     },
     "fall": {
       "row": 3,
@@ -28,14 +34,26 @@
     },
     "idle": {
       "row": 0,
-      "frames": 4,
-      "fps": 4,
+      "frames": 6,
+      "fps": 5,
       "loop": true
     },
     "jump": {
       "row": 2,
       "frames": 4,
       "fps": 10,
+      "loop": false
+    },
+    "sit": {
+      "row": 5,
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "stand": {
+      "row": 6,
+      "frames": 4,
+      "fps": 12,
       "loop": false
     },
     "walk": {
@@ -55,20 +73,18 @@
           "id": "orange",
           "name": "Orange",
           "colors": {
-            "#1d3b1a": "#4a230a",
-            "#3f9b3a": "#bd6420",
-            "#6ad15a": "#f59a3c",
-            "#b5e8ad": "#facd9e"
+            "#3f9c48": "#c96a24",
+            "#74d65a": "#f7a243",
+            "#c9f7a0": "#ffe0a3"
           }
         },
         {
           "id": "purple",
           "name": "Purple",
           "colors": {
-            "#1d3b1a": "#2b1750",
-            "#3f9b3a": "#7349b8",
-            "#6ad15a": "#a77bf0",
-            "#b5e8ad": "#d3bdf8"
+            "#3f9c48": "#714ab8",
+            "#74d65a": "#a87cf0",
+            "#c9f7a0": "#e0c4ff"
           }
         }
       ]
@@ -82,20 +98,18 @@
           "id": "blue",
           "name": "Blue",
           "colors": {
-            "#4a1730": "#15204f",
-            "#b8437c": "#3b57b8",
-            "#f06aa8": "#5f83f2",
-            "#f8b5d4": "#afc1f9"
+            "#b52c56": "#3b55b5",
+            "#f0506e": "#5f83f2",
+            "#ffb3bd": "#b3ccff"
           }
         },
         {
           "id": "gold",
           "name": "Gold",
           "colors": {
-            "#4a1730": "#4d370c",
-            "#b8437c": "#c2952a",
-            "#f06aa8": "#f7cf4a",
-            "#f8b5d4": "#fbe7a5"
+            "#b52c56": "#c78f24",
+            "#f0506e": "#f7c93f",
+            "#ffb3bd": "#fff0a8"
           }
         }
       ]
@@ -109,20 +123,18 @@
           "id": "mint",
           "name": "Mint",
           "colors": {
-            "#173a52": "#174a38",
-            "#4a96c4": "#56b894",
-            "#7fd0f5": "#9af0cf",
-            "#bfe8fa": "#cdf8e7"
+            "#64acd9": "#5cbf98",
+            "#a5e0f7": "#a2efcb",
+            "#f2fcff": "#eefff6"
           }
         },
         {
           "id": "rose",
           "name": "Rose",
           "colors": {
-            "#173a52": "#542636",
-            "#4a96c4": "#c97a90",
-            "#7fd0f5": "#f9b3c4",
-            "#bfe8fa": "#fcd9e2"
+            "#64acd9": "#cf7f9c",
+            "#a5e0f7": "#f9b8cb",
+            "#f2fcff": "#fff0f4"
           }
         }
       ]
@@ -136,20 +148,193 @@
           "id": "gold",
           "name": "Gold",
           "colors": {
-            "#2b2e35": "#3d2c0c",
-            "#7c828f": "#ad8430",
-            "#b7bcc6": "#e8c35a",
-            "#dbdee3": "#f4e1ad"
+            "#7d8696": "#a97e2c",
+            "#b9c0cc": "#e8bf4f",
+            "#f0f3f7": "#fff1b8"
           }
         },
         {
-          "id": "dark",
-          "name": "Dark",
+          "id": "red",
+          "name": "Red",
           "colors": {
-            "#2b2e35": "#14161c",
-            "#7c828f": "#3c4150",
-            "#b7bcc6": "#5c6273",
-            "#dbdee3": "#aeb1b9"
+            "#7d8696": "#9c2f33",
+            "#b9c0cc": "#e0553f",
+            "#f0f3f7": "#ffb8a6"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ghost",
+      "name": "Ghost",
+      "sheet": "ghost.png",
+      "palettes": [
+        {
+          "id": "green",
+          "name": "Green",
+          "colors": {
+            "#b4b8de": "#7abf7d",
+            "#e9ebfa": "#b9f0a4",
+            "#ffffff": "#f0ffe6"
+          }
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "colors": {
+            "#b4b8de": "#c984b8",
+            "#e9ebfa": "#f9bfe3",
+            "#ffffff": "#fff0fa"
+          }
+        }
+      ]
+    },
+    {
+      "id": "toadstool",
+      "name": "Toadstool",
+      "sheet": "toadstool.png",
+      "palettes": [
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#9e2440": "#2b57a3",
+            "#e23d3d": "#3f8fe0",
+            "#ff9d8a": "#a3dcff"
+          }
+        },
+        {
+          "id": "purple",
+          "name": "Purple",
+          "colors": {
+            "#9e2440": "#643099",
+            "#e23d3d": "#9a55d9",
+            "#ff9d8a": "#dcb0ff"
+          }
+        }
+      ]
+    },
+    {
+      "id": "duck",
+      "name": "Duck",
+      "sheet": "duck.png",
+      "palettes": [
+        {
+          "id": "white",
+          "name": "White",
+          "colors": {
+            "#db9a28": "#b7bccb",
+            "#ffd23f": "#eeeef2",
+            "#fff4ad": "#fffffe"
+          }
+        },
+        {
+          "id": "brown",
+          "name": "Brown",
+          "colors": {
+            "#db9a28": "#6f4a35",
+            "#ffd23f": "#a6764d",
+            "#fff4ad": "#d9b38c"
+          }
+        }
+      ]
+    },
+    {
+      "id": "frog",
+      "name": "Frog",
+      "sheet": "frog.png",
+      "palettes": [
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#3b7d3f": "#2a6b9e",
+            "#67b847": "#3fa9d9",
+            "#c5f28c": "#a8ecff"
+          }
+        },
+        {
+          "id": "red",
+          "name": "Red",
+          "colors": {
+            "#3b7d3f": "#9c3336",
+            "#67b847": "#e05a3a",
+            "#c5f28c": "#ffb494"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cactus",
+      "name": "Cactus",
+      "sheet": "cactus.png",
+      "palettes": [
+        {
+          "id": "teal",
+          "name": "Teal",
+          "colors": {
+            "#35744a": "#28716f",
+            "#5dab56": "#3fae9c",
+            "#b5e68a": "#a8f0dc"
+          }
+        },
+        {
+          "id": "purple",
+          "name": "Purple",
+          "colors": {
+            "#35744a": "#5c3f8a",
+            "#5dab56": "#9067c2",
+            "#b5e68a": "#d9b8f5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pumpkin",
+      "name": "Pumpkin",
+      "sheet": "pumpkin.png",
+      "palettes": [
+        {
+          "id": "white",
+          "name": "White",
+          "colors": {
+            "#b8501f": "#bfb29c",
+            "#f2842c": "#f0eadb",
+            "#ffc27a": "#fffffb"
+          }
+        },
+        {
+          "id": "green",
+          "name": "Green",
+          "colors": {
+            "#b8501f": "#56702d",
+            "#f2842c": "#86a83c",
+            "#ffc27a": "#d3e88a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "toast",
+      "name": "Toast",
+      "sheet": "toast.png",
+      "palettes": [
+        {
+          "id": "burnt",
+          "name": "Burnt",
+          "colors": {
+            "#935428": "#2e2226",
+            "#cf8a45": "#503b37",
+            "#f2c27e": "#7d6257"
+          }
+        },
+        {
+          "id": "moldy",
+          "name": "Moldy",
+          "colors": {
+            "#935428": "#4f6b52",
+            "#cf8a45": "#7f9c6a",
+            "#f2c27e": "#b9cf9a"
           }
         }
       ]

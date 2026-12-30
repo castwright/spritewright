@@ -151,7 +151,7 @@ These come with spritewright. All but `dogs` have [palettes](#palettes) too: a b
 
 | Pack | Who's in it |
 |---|---|
-| `default` | The starter characters, each in two more colors |
+| `default` | Slime, berry, frost, bot, ghost, toadstool, duck, frog, cactus, pumpkin and toast, each in two more colors |
 | `cats` | Ginger, black, siamese, sphynx, fluffy, tabby |
 | `dogs` | Golden retriever, akita, Great Dane, schnauzer, Saint Bernard, Siberian husky |
 | `knight` | A knight |
@@ -162,6 +162,6 @@ Everything but `default` is by [LuizMelo](https://luizmelo.itch.io), who made it
 
 A folder in `packs/` with the same name replaces a built-in pack.
 
-`internal/pack/defaultpack` draws the built-in characters in code, so they're CC0 by construction and anyone can change them: edit `draw.go`, run `go generate ./internal/pack/defaultpack`, and commit the PNGs with it. A test fails if they drift apart. They're placeholders until someone who draws makes a better set — see [#14](https://github.com/castwright/spritewright/issues/14).
+`internal/pack/defaultpack` draws the `default` characters in code, so they're CC0 by construction and anyone can change them: edit `characters.go`, run `go generate ./internal/pack/defaultpack`, and commit the PNGs with it. A test fails if they drift apart. Adding one is a function and a line in the list. If you'd rather draw by hand, a pack of your own is welcome too.
 
 `questwright` has a hero look for each [Questwright](https://github.com/castwright/questwright) class: bard, cleric, fighter, ranger, rogue and wizard, plus an adventurer for anything else. `!avatar` doesn't offer them, because the look means you're playing that class. [Setting that up](setup.md#questwright-heroes) takes your world's address and a token. The art is Questwright's own CC0 placeholder set at double size.
