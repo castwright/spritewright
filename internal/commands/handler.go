@@ -221,14 +221,15 @@ func fold(choices []Choice) (bases []Choice, palettes [][]string) {
 }
 
 func (h *Handler) list(cfg Config) string {
-	choices, palettes := fold(h.choices())
+	everyone := h.choices()
+	choices, palettes := fold(everyone)
 	if len(choices) == 0 {
 		return "No avatars to pick from"
 	}
 	// first is the pack a name alone gets, as find reads it. Another pack's
 	// avatar with that name is listed the way it has to be typed: pack/name.
 	first := map[string]string{}
-	for _, ch := range choices {
+	for _, ch := range everyone {
 		for _, name := range []string{ch.Sprite, ch.Name} {
 			if name = strings.ToLower(name); first[name] == "" {
 				first[name] = ch.Pack
@@ -253,11 +254,11 @@ func (h *Handler) list(cfg Config) string {
 	}
 	intro := "Pick one with " + cfg.Prefix + cfg.Commands[Avatar].Word + ": "
 	all := intro + strings.Join(names, ", ")
-	if len(packs) == 1 || utf8.RuneCountInString(all) <= avatars.DefaultBubbleText {
+	if utf8.RuneCountInString(all) <= avatars.DefaultBubbleText {
 		return all
 	}
 	// Room for the avatars matters more than for their palettes.
-	if all = intro + strings.Join(slices.Concat(packs...), ", "); utf8.RuneCountInString(all) <= avatars.DefaultBubbleText {
+	if all = intro + strings.Join(slices.Concat(packs...), ", "); len(packs) == 1 || utf8.RuneCountInString(all) <= avatars.DefaultBubbleText {
 		return all
 	}
 	return intro + some(packs, avatars.DefaultBubbleText-utf8.RuneCountInString(intro))
