@@ -29,6 +29,13 @@ var (
 	blush = rgb(0xff8f8f)
 )
 
+// snap drops the last few digits. They differ between processors, and a shape
+// whose edge runs right along a pixel would come out different on each.
+func snap(f float64) float64 { return math.Round(f*1e6) / 1e6 }
+
+func round(f float64) int { return int(math.Round(snap(f))) }
+func down(f float64) int  { return int(snap(f)) }
+
 // canvas is one frame being drawn.
 type canvas struct{ *image.NRGBA }
 
@@ -61,7 +68,7 @@ func (c canvas) fill(shade func(x, y float64) (ink, bool)) {
 
 func inEllipse(x, y, cx, cy, rx, ry float64) bool {
 	a, b := (x-cx)/rx, (y-cy)/ry
-	return a*a+b*b <= 1
+	return snap(a*a+b*b) <= 1
 }
 
 func (c canvas) disc(cx, cy, rx, ry float64, k ink) {
@@ -74,7 +81,8 @@ func (c canvas) solid(cx, top, bottom float64, t tone, half func(v float64) floa
 	h := bottom - top
 	in := func(x, y float64) bool {
 		v := (y - top) / h
-		return v >= 0 && v <= 1 && math.Abs(x-cx) <= half(v)
+		v = snap(v)
+		return v >= 0 && v <= 1 && snap(math.Abs(x-cx)) <= snap(half(v))
 	}
 	wide := half(0.5)
 	c.fill(func(x, y float64) (ink, bool) {
@@ -98,15 +106,15 @@ func (c canvas) ball(cx, cy, rx, ry float64, t tone) {
 
 // limb is a stroke two pixels thick.
 func (c canvas) limb(x0, y0, x1, y1 float64, k ink) {
-	n := int(max(math.Abs(x1-x0), math.Abs(y1-y0))) + 1
+	n := down(max(math.Abs(x1-x0), math.Abs(y1-y0))) + 1
 	for i := range n + 1 {
 		t := float64(i) / float64(n)
-		c.box(int(math.Round(x0+(x1-x0)*t)), int(math.Round(y0+(y1-y0)*t)), 2, 2, k)
+		c.box(round(x0+(x1-x0)*t), round(y0+(y1-y0)*t), 2, 2, k)
 	}
 }
 
 // leanAt is how far lean moves row y.
-func leanAt(px float64, y int) int { return int(math.Round(px * float64(ground-y) / 30)) }
+func leanAt(px float64, y int) int { return round(px * float64(ground-y) / 30) }
 
 // lean pushes the top over by px pixels and leaves the feet where they are.
 func (c canvas) lean(px float64) canvas {

@@ -16,7 +16,6 @@ import (
 	"image"
 	"image/draw"
 	"image/png"
-	"math"
 	"regexp"
 	"strings"
 
@@ -37,8 +36,8 @@ func sheet(ch character) (*image.NRGBA, hats.Head) {
 			p := poseOf(name, i)
 			c := newCanvas()
 			hx, hy := ch.draw(c, p, ch.skin)
-			top := int(math.Round(hy)) - 1 // the outline's on top of it
-			head.Tops[name] = append(head.Tops[name], [2]int{int(math.Round(hx)) + leanAt(p.lean, top), max(0, top)})
+			top := round(hy) - 1 // the outline's on top of it
+			head.Tops[name] = append(head.Tops[name], [2]int{round(hx) + leanAt(p.lean, top), max(0, top)})
 			at := image.Rect(i*size, a.Row*size, (i+1)*size, (a.Row+1)*size)
 			draw.Draw(img, at, c.lean(p.lean).outlined(), image.Point{}, draw.Src)
 		}
