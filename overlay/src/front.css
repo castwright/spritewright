@@ -59,11 +59,13 @@ form button { border-radius: 0 6px 6px 0; }
 .stage .sprite { position: absolute; bottom: 0; left: calc(var(--ax) * var(--k) * -1px); transform-origin: calc(var(--ax) * var(--k) * 1px) 50%; }
 .left .sprite { scale: -1 1; }
 @keyframes frames { to { background-position-x: calc(var(--n) * var(--w) * var(--k) * -1px); } }
-.ours { --w: 32; --h: 32; --sw: 192; --sh: 160; --ax: 16; --n: 4; --fps: 4; }
-.slime { background-image: url("/art/default/slime.png"); }
-.berry { background-image: url("/art/default/berry.png"); }
-.frost { background-image: url("/art/default/frost.png"); }
-.bot { background-image: url("/art/default/bot.png"); }
+/* The 2 is so nobody gets yesterday's sheet, cut to a different size, from their cache. */
+.ours { --w: 48; --h: 48; --sw: 288; --sh: 384; --ax: 24; --n: 6; --fps: 5; }
+.slime { background-image: url("/art/default/slime.png?2"); }
+.duck { background-image: url("/art/default/duck.png?2"); }
+.frog { background-image: url("/art/default/frog.png?2"); }
+.toadstool { background-image: url("/art/default/toadstool.png?2"); }
+.bot { background-image: url("/art/default/bot.png?2"); }
 .cat { --w: 31; --h: 16; --sw: 403; --sh: 128; --ax: 15; --n: 10; --fps: 8; }
 .ginger { background-image: url("/art/cats/ginger-cat.png"); }
 .black { background-image: url("/art/cats/black-cat.png"); }
@@ -82,8 +84,8 @@ form button { border-radius: 0 6px 6px 0; }
 .walks .sprite { animation: frames calc(var(--n) / var(--fps) * 1s) steps(var(--n)) infinite, turn 26s step-end infinite; }
 @keyframes there { 0%, 100% { translate: 0; } 50% { translate: var(--far); } }
 @keyframes turn { 0%, 100% { scale: 1 1; } 50% { scale: -1 1; } }
-.at1 { --top: 15; left: 7%; } .at2 { --top: 22; left: 17%; --far: 13vw; } .at3 { --top: 52; left: 74%; } .at4 { --top: 33; left: 46%; }
-.at5 { --top: 25; left: 59%; } .at6 { --top: 24; left: 80%; --far: 8vw; animation-delay: -9s; } .at6 .sprite { animation-delay: 0s, -9s; } .at7 { --top: 28; left: 95%; }
+.at1 { --top: 15; left: 7%; } .at2 { --top: 24; left: 17%; --far: 13vw; } .at3 { --top: 52; left: 74%; } .at4 { --top: 33; left: 46%; }
+.at5 { --top: 37; left: 59%; } .at6 { --top: 24; left: 80%; --far: 8vw; animation-delay: -9s; } .at6 .sprite { animation-delay: 0s, -9s; } .at7 { --top: 36; left: 95%; }
 
 main section { padding-block: clamp(44px, 7vw, 84px); }
 main section:nth-child(even) { background: var(--panel); }

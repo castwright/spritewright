@@ -68,7 +68,7 @@ select { padding: 9px 8px; width: 100%; min-width: 0; }
 .instead .out { justify-content: flex-start; }
 .instead .status { position: static; min-height: 0; padding: 10px 0 0; margin: 0; background: none; }
 /* Someone's waiting for you. */
-.instead > .waiting { position: absolute; right: 24px; bottom: calc(var(--ground) - 4px); width: 96px; height: 96px; image-rendering: pixelated; }
+.instead > .waiting { position: absolute; right: 24px; bottom: calc(var(--ground) - 4px); width: 108px; height: 108px; image-rendering: pixelated; }
 .instead .button { display: inline-block; border: 0; margin: 16px 0 8px; padding: 11px 20px; border-radius: 6px; background: var(--accent); color: #241703; font-weight: 700; text-decoration: none; }
 .instead .button:hover { background: #ffc46d; }
 /* Twitch doesn't let its frame scroll, so the page inside does. */

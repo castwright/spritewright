@@ -82,7 +82,7 @@ Your own pack doesn't need a PR. It's a folder: [docs/sprite-packs.md](docs/spri
 
 The built-in `default` pack is drawn by code. Change `internal/pack/defaultpack/draw.go`, run `go generate ./internal/pack/defaultpack`, and commit the PNGs with it.
 
-**If you draw:** the `default` pack's characters are placeholders, and real pixel art for them is [#14](https://github.com/castwright/spritewright/issues/14). Say hello there before you start.
+**If you draw:** more characters are welcome, in the `default` pack or one of your own. What ships with the binary has to be CC0. Open an issue and say hello before you start.
 
 ## License
 
