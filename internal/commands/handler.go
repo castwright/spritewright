@@ -229,7 +229,8 @@ func hatList(cfg Config) string {
 	for _, h := range hats.All {
 		ids = append(ids, h.ID)
 	}
-	return "Hats: " + strings.Join(ids, ", ") + ". " + cfg.Prefix + cfg.Commands[Hat].Word + " off takes it off"
+	intro, off := "Hats: ", ". "+cfg.Prefix+cfg.Commands[Hat].Word+" off takes it off"
+	return intro + some([][]string{ids}, avatars.DefaultBubbleText-utf8.RuneCountInString(intro+off)) + off
 }
 
 func (h *Handler) choices() []Choice {
@@ -311,15 +312,16 @@ func (h *Handler) list(cfg Config) string {
 		return all
 	}
 	// Room for the avatars matters more than for their palettes.
-	if all = intro + strings.Join(slices.Concat(packs...), ", "); len(packs) == 1 || utf8.RuneCountInString(all) <= avatars.DefaultBubbleText {
-		return all
-	}
 	return intro + some(packs, avatars.DefaultBubbleText-utf8.RuneCountInString(intro))
 }
 
 // some is as many names as fit in size characters, taking one from each pack
-// in turn so every pack gets a look in, and how many it left out.
+// in turn so every pack gets a look in, and how many it left out. If they all
+// fit, they stay in order.
 func some(packs [][]string, size int) string {
+	if all := strings.Join(slices.Concat(packs...), ", "); len(all) <= size { // pack, avatar and hat ids are ASCII
+		return all
+	}
 	var names []string
 	for i := 0; ; i++ {
 		before := len(names)
@@ -335,7 +337,7 @@ func some(packs [][]string, size int) string {
 	out := names[0] + fmt.Sprintf(" and %d more", len(names)-1)
 	for n := 2; n < len(names); n++ {
 		next := strings.Join(names[:n], ", ") + fmt.Sprintf(" and %d more", len(names)-n)
-		if len(next) > size { // pack and avatar ids are ASCII
+		if len(next) > size {
 			break
 		}
 		out = next

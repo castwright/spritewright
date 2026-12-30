@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/castwright/spritewright/internal/avatars"
+	"github.com/castwright/spritewright/internal/pack/hats"
 	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/internal/wire"
 )
@@ -356,9 +357,9 @@ func TestLongListFitsABubble(t *testing.T) {
 		t.Errorf("%d names, then %q", n, more)
 	}
 
-	// One pack reads the way it did before there could be several.
+	// One pack's no different.
 	choices = choices[:60]
-	if got := h.list(Defaults()); !strings.HasSuffix(got, ", d58, d59") {
+	if got := h.list(Defaults()); len(got) > avatars.DefaultBubbleText || !strings.Contains(got, ": d0, d1, d2, ") || !strings.HasSuffix(got, " more") {
 		t.Errorf("one pack = %q", got)
 	}
 }
@@ -421,7 +422,12 @@ func TestHat(t *testing.T) {
 			t.Errorf("%s: saved %q, said %q; want %q, %q", step.text, saved.looks["twitch:a"], got, step.look, step.says)
 		}
 	}
-	if n := len(hatList(Defaults())); n > avatars.DefaultBubbleText {
+	list := hatList(Defaults())
+	if n := len(list); n > avatars.DefaultBubbleText {
 		t.Errorf("the list of hats is %d characters; a bubble fits %d", n, avatars.DefaultBubbleText)
+	}
+	names, more, _ := strings.Cut(strings.TrimPrefix(list, "Hats: "), " and ")
+	if left := len(hats.All) - len(strings.Split(names, ", ")); more != fmt.Sprintf("%d more. !hat off takes it off", left) {
+		t.Errorf("the list of hats is %q", list)
 	}
 }
