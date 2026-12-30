@@ -52,6 +52,9 @@ type Command struct {
 
 	// snapshot; absent when there are none
 	Avatars []Avatar `json:"avatars,omitempty"`
+	// snapshot: what the page loads from here, by hash. A page that sees it
+	// change is out of date and reloads itself.
+	Build string `json:"build,omitempty"`
 	// spawn, update (update keeps the overlay's position and state)
 	Avatar *Avatar `json:"avatar,omitempty"`
 

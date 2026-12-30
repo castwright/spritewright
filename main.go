@@ -173,6 +173,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		show.Own = &emotes.Own{Lookup: show.Lookup, Log: logf}
 		show.Own.Set(ownFeed(conf))
 	}
+	build, err := server.Build(overlay.Pages(), packs.WriteHashes)
+	if err != nil {
+		logf("open overlay pages won't notice an update: %v", err)
+	}
+	hub.Build, emoteHub.Build = build, build
 	mux := http.NewServeMux()
 	show.SetChat(conf.EmoteChatConfig())
 	show.SetLand(conf.Emotes.Land)

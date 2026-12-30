@@ -18,6 +18,8 @@ const clientQueue = 256
 
 // Hub pushes commands to every connected overlay page over /ws.
 type Hub struct {
+	Build string // set before serving; see wire.Command
+
 	snapshot func() []wire.Avatar
 
 	mu      sync.Mutex
@@ -80,7 +82,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Register and take the snapshot under one lock, so no broadcast lands
 	// between them: the page sees the snapshot, then every change after it.
 	h.mu.Lock()
-	snap, _ := json.Marshal(wire.Command{Type: wire.TypeSnapshot, Avatars: h.snapshot()})
+	snap, _ := json.Marshal(wire.Command{Type: wire.TypeSnapshot, Avatars: h.snapshot(), Build: h.Build})
 	c.out <- snap
 	h.clients[c] = struct{}{}
 	h.mu.Unlock()

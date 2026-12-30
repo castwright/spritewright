@@ -13,6 +13,8 @@ export function backoff(attempt: number): number {
 export interface SocketOptions {
   url: string;
   onCommand: (cmd: Command) => void;
+  /** The server has newer pages or packs than this page loaded. */
+  onStale?: () => void;
   onOpen?: () => void;
   onClose?: () => void;
   // Seams for tests.
@@ -33,6 +35,7 @@ export function connect(opts: SocketOptions): { close(): void } {
   let attempt = 0;
   let closed = false;
   let ws: WebSocket | null = null;
+  let build: string | undefined; // what this page was loaded from
 
   const open = () => {
     if (closed) return;
@@ -43,7 +46,12 @@ export function connect(opts: SocketOptions): { close(): void } {
     };
     ws.onmessage = (ev: MessageEvent) => {
       const cmd = parseCommand(ev.data);
-      if (cmd) opts.onCommand(cmd);
+      if (!cmd) return;
+      if (cmd.type === "snapshot" && cmd.build) {
+        build ??= cmd.build;
+        if (cmd.build !== build) opts.onStale?.();
+      }
+      opts.onCommand(cmd);
     };
     ws.onclose = () => {
       ws = null;
