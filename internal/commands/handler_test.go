@@ -311,6 +311,15 @@ func TestPalettes(t *testing.T) {
 	if got, want := h.list(Defaults()), "Pick one with !avatar: slime (orange, blue), bot"; got != want {
 		t.Errorf("list = %q, want %q", got, want)
 	}
+
+	// When several packs don't fit, the palettes go before any avatar does.
+	for i := range 12 {
+		choices = append(choices, Choice{Pack: "zoo", Sprite: fmt.Sprintf("cat%d", i), Name: "Cat"},
+			Choice{Pack: "zoo", Sprite: fmt.Sprintf("cat%d-orange", i), Name: "Cat (Orange)", Palette: "orange"})
+	}
+	if got := h.list(Defaults()); !strings.HasPrefix(got, "Pick one with !avatar: slime, bot, cat0, ") || !strings.HasSuffix(got, ", cat11") {
+		t.Errorf("long list = %q", got)
+	}
 }
 
 func TestLongListFitsABubble(t *testing.T) {

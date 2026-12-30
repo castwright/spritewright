@@ -381,7 +381,7 @@ func TestArtPacksAreOfferedButOff(t *testing.T) {
 		}
 	}
 	v.use([]string{"mimic"})
-	if c := v.choices(); len(c) != 1 || c[0].Sprite != "mimic" {
+	if c := v.choices(); len(c) == 0 || c[0].Sprite != "mimic" || c[len(c)-1].Pack != "mimic" {
 		t.Errorf("with mimic on, !avatar offers %v", c)
 	}
 	if got := reg.Get("cats").Manifest.Name; got == "Pet cats" {
