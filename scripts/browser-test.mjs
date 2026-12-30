@@ -495,8 +495,24 @@ async function extension(chrome, base) {
   if (await page.eval(`app.scrollWidth > app.clientWidth`)) throw new Error("it's wider than Twitch's panel");
   await page.eval(`document.querySelector('[data-command="jump"]').click()`);
   await page.until("the jump to take", `document.querySelector(".status").textContent`, (got) => got === "Done.");
+  await page.until("the jump to count down", `document.querySelector('[data-command="jump"]').textContent`, (got) => /\(\d\)/.test(got));
+  // A name like the first streamer's, who saw his break in half.
+  await page.eval(`document.querySelector(".you h1").lastChild.textContent = "IamMrCupp"`);
+  const lines = (node) => `(() => {
+    const range = document.createRange();
+    range.selectNodeContents(${node});
+    return new Set([...range.getClientRects()].map((box) => Math.round(box.bottom))).size;
+  })()`;
+  const buttons = ["jump", "dance", "sit"].map((c) => `document.querySelector('[data-command="${c}"]')`);
+  for (const node of [`document.querySelector(".you h1").lastChild`, ...buttons]) {
+    const n = await page.eval(lines(node));
+    if (n !== 1) throw new Error(`${node} takes ${n} lines in Twitch's panel`);
+  }
   await page.done();
-  return "shared a name and jumped";
+  const setup = await Page.open(chrome, await twitch(base), "/config.html");
+  await setup.until("the setup page", `document.querySelector("h1")?.textContent ?? ""`, (got) => got !== "");
+  await setup.done();
+  return "shared a name and jumped, on one line each";
 }
 
 /** startRelay runs a relay with one channel listed on its front page. */

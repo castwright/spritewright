@@ -50,8 +50,8 @@ var points = regexp.MustCompile(`\[\s*\[[\s\d,\[\]]*\]\s*\]`)
 
 func hex(c ink) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }
 
-// Manifest is the default pack's pack.json.
-func Manifest() pack.Manifest {
+// manifest is the default pack's pack.json. heads is where each character's is.
+func manifest(heads map[string]hats.Head) pack.Manifest {
 	m := pack.Manifest{
 		Schema:     "../../../../schemas/pack.schema.json",
 		Format:     pack.Format,
@@ -64,7 +64,7 @@ func Manifest() pack.Manifest {
 		Animations: animations,
 	}
 	for _, ch := range characters {
-		_, head := sheet(ch)
+		head := heads[ch.id]
 		a := pack.Avatar{ID: ch.id, Name: ch.name, Sheet: ch.id + ".png", Head: &head}
 		for _, o := range ch.others {
 			a.Palettes = append(a.Palettes, pack.Palette{ID: o.id, Name: o.name, Colors: map[string]string{
@@ -79,21 +79,23 @@ func Manifest() pack.Manifest {
 // Generate returns every file of the default pack by name.
 func Generate() (map[string][]byte, error) {
 	out := map[string][]byte{}
-	m, err := json.MarshalIndent(Manifest(), "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	out[pack.ManifestName] = append(points.ReplaceAllFunc(m, func(b []byte) []byte {
-		return []byte(strings.Join(strings.Fields(string(b)), " "))
-	}), '\n')
+	heads := map[string]hats.Head{}
 	enc := png.Encoder{CompressionLevel: png.BestCompression}
 	for _, ch := range characters {
-		img, _ := sheet(ch)
+		img, head := sheet(ch)
+		heads[ch.id] = head
 		var buf bytes.Buffer
 		if err := enc.Encode(&buf, img); err != nil {
 			return nil, err
 		}
 		out[ch.id+".png"] = buf.Bytes()
 	}
+	m, err := json.MarshalIndent(manifest(heads), "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	out[pack.ManifestName] = append(points.ReplaceAllFunc(m, func(b []byte) []byte {
+		return []byte(strings.Join(strings.Fields(string(b)), " "))
+	}), '\n')
 	return out, nil
 }
