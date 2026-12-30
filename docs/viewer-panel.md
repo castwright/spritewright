@@ -100,7 +100,7 @@ You register the extension yourself, so it talks to your relay and nobody else's
 
 The relay has to be 0.19 or later. An older one won't start with the extension's lines in `relay.json`.
 
-**This part hasn't run on Twitch yet.** It's tested against a stand-in that follows Twitch's documentation. If something's off on the real thing, [open an issue](https://github.com/castwright/spritewright/issues).
+It's been run on Twitch as a panel, by a channel's owner. On the video, in the mobile app and with other viewers it's only been tested against a stand-in, so if something's off there, [open an issue](https://github.com/castwright/spritewright/issues).
 
 **1. Make the zip**, with your relay's address in it:
 
@@ -114,13 +114,15 @@ spritewright extension -relay https://avatars.example.com
 |---|---|
 | Type of extension | Panel, Mobile and Video – Component, or the ones you want |
 | Viewer path, for each | `extension.html` |
+| Config path | `config.html`, which is what's there already |
 | Panel height | `500` |
+| Video component size | Target height `80`, aspect ratio `3` : `5`, autoscale on, scale pixels `340`. Twitch's own numbers make a wide box with tiny text. |
 | Request Identity Link | Yes. Without it nobody can press anything. |
 | Allowlist for URL Fetching Domains | Your relay's address, like `https://avatars.example.com` |
 | Privacy policy | Twitch wants an address for one, because the panel asks who viewers are. [What it knows about viewers](#what-it-knows-about-viewers) says what to put there. |
 | Files | Upload the zip |
 
-**3. Tell the relay.** The extension has a secret of its own, separate from the app's. Put it in an environment variable, as Twitch shows it, and add two lines to `relay.json`:
+**3. Tell the relay.** The extension has a secret of its own, separate from the app's: it's under **Extension Settings**, as the extension secret, not the Twitch API client secret. Put it in an environment variable, as Twitch shows it, and add two lines to `relay.json`:
 
 ```json
 {
@@ -135,7 +137,9 @@ spritewright extension -relay https://avatars.example.com
 
 `twitch_id` is your account's number, not its name. If you don't know it, put `"0"` for now: the relay logs the right one the first time you open the extension on your channel.
 
-**4. Try it.** Move the version to **Hosted Test**, install it on your channel and activate it. Only you and the accounts you list as testers see it.
+**4. Try it.** Move the version to **Hosted Test**, install it on your channel and activate it. Only you and the accounts you list as testers see it. "Add as a new panel" leaves the panels you already have alone.
+
+Twitch tells the relay who you are on your own channel, so you won't see **Share my Twitch name**. Everyone else does.
 
 With the relay down, the extension says it can't load, and chat commands carry on.
 

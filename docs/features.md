@@ -30,7 +30,7 @@ The list is in the [README](../README.md#chat-commands). The rules around it:
 - **They sit down by themselves too,** now and then, for 8 to 20 seconds. `!sit` is for staying down.
 - **`!sit` survives other people.** Get attacked or hugged and you sit back down after. Any command of your own stands you up.
 - **`!avatar` with a name it doesn't know** answers with the list, like `!avatars`.
-- **`!hat` on its own** lists the hats. A hat stays on when you change avatar, as long as the new one [has a head for it](sprite-packs.md#hats).
+- **`!hat` on its own** names as many hats as fit in the bubble, and says how many more there are. A hat stays on when you change avatar, as long as the new one [has a head for it](sprite-packs.md#hats).
 - **Each command can be turned off, renamed or limited** to subscribers, VIPs, mods or the broadcaster on the settings page.
 
 If an upgrade adds a command whose word you already gave to another one, yours keeps it and the new one starts turned off.

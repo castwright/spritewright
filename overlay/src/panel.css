@@ -78,6 +78,14 @@ select { padding: 9px 8px; width: 100%; min-width: 0; }
   button, select { min-height: 44px; }
   .colors button, .colors input { width: 44px; height: 44px; }
 }
+/* Twitch's panel, 318px: room for a name on one line, and a button counting down. */
+@media (max-width: 360px) {
+  main { padding: 12px; }
+  .you { gap: 12px; min-height: 160px; padding: 12px 12px calc(var(--ground) - 4px); }
+  .you canvas { width: 92px; }
+  .you h1 { font-size: 18px; }
+  .row > button { padding: 9px 4px; font-size: 14px; white-space: nowrap; }
+}
 .instead .small { font-size: 13px; }
 .instead h2 { margin-top: 28px; }
 .instead .row { margin: 12px 0; }

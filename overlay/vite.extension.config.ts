@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
-// The Twitch extension's page, on its own so `spritewright extension` can zip
-// it. Twitch reviews what's in there and wants to be able to read it, so
+// The Twitch extension's pages, on their own so `spritewright extension` can zip
+// them. Twitch reviews what's in there and wants to be able to read it, so
 // nothing's minified.
 export default defineConfig({
   base: "./",
@@ -12,6 +12,8 @@ export default defineConfig({
     minify: false,
     cssMinify: false,
     modulePreload: { polyfill: false },
-    rollupOptions: { input: fileURLToPath(new URL("./extension.html", import.meta.url)) },
+    rollupOptions: {
+      input: ["./extension.html", "./config.html"].map((page) => fileURLToPath(new URL(page, import.meta.url))),
+    },
   },
 });
