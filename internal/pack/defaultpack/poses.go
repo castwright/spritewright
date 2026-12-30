@@ -88,21 +88,21 @@ func (c canvas) feet(p pose, gap, legs float64, leg, foot ink) float64 {
 			fy -= p.raised
 		}
 		if p.sit > 0.5 {
-			c.box(int(x+3), int(base)-2, 5, 2, foot)
-			c.box(int(x+6), int(base)-3, 2, 1, foot)
+			c.box(down(x+3), down(base)-2, 5, 2, foot)
+			c.box(down(x+6), down(base)-3, 2, 1, foot)
 			continue
 		}
 		if legs > 1 {
 			c.limb(x, base-legs-2, fx, fy, leg)
 		}
-		c.box(int(math.Round(fx))-1, int(fy), 5, 2, foot)
+		c.box(round(fx)-1, down(fy), 5, 2, foot)
 	}
 	return base - 1 - legs
 }
 
 // face draws eyes and a mouth, looking right. y is the eyes' top.
 func (c canvas) face(p pose, x, y, gap float64) {
-	l, r, t := int(math.Round(x-gap/2))-1, int(math.Round(x+gap/2))-1, int(math.Round(y))
+	l, r, t := round(x-gap/2)-1, round(x+gap/2)-1, round(y)
 	for _, e := range []int{l, r} {
 		if p.blink {
 			c.box(e, t+2, 3, 1, line)
@@ -158,7 +158,7 @@ func (c canvas) slash(p pose, y float64) {
 	for a := from; a <= to; a += 0.03 {
 		thick := 2.5 * math.Cos(a)
 		for d := 0.0; d < thick; d += 0.5 {
-			x, y := int(33+(r-d)*math.Cos(a)), int(y+(r-d)*1.2*math.Sin(a))
+			x, y := down(33+(r-d)*math.Cos(a)), down(y+(r-d)*1.2*math.Sin(a))
 			if x < size && y >= 0 && y < size && c.NRGBAAt(x, y).A == 0 {
 				c.dot(x, y, k)
 			}

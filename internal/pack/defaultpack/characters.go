@@ -68,8 +68,8 @@ func slime(c canvas, p pose, skin tone) {
 		}
 		return dome
 	})
-	c.box(int(middle-w*0.45), int(top+h*0.3), 2, 3, white)
-	c.dot(int(middle-w*0.45)+2, int(top+h*0.3)-1, white)
+	c.box(down(middle-w*0.45), down(top+h*0.3), 2, 3, white)
+	c.dot(down(middle-w*0.45)+2, down(top+h*0.3)-1, white)
 	c.face(p, middle+3, top+h*0.42, 9)
 	c.slash(p, top+h*0.5)
 }
@@ -86,13 +86,13 @@ func berry(c canvas, p pose, skin tone) {
 		return w * math.Sqrt(max(0, 1-math.Pow((v-0.36)/0.65, 2.1)))
 	})
 	for _, s := range [][2]float64{{-0.62, 0.42}, {-0.35, 0.62}, {-0.1, 0.8}, {-0.72, 0.25}, {0.2, 0.86}, {0.72, 0.62}, {-0.3, 0.3}} {
-		c.box(int(middle+s[0]*w), int(top+s[1]*h), 1, 2, rgb(0xffe9a8))
+		c.box(down(middle+s[0]*w), down(top+s[1]*h), 1, 2, rgb(0xffe9a8))
 	}
 	leaf, leafDark := rgb(0x6cc24a), rgb(0x3f8a3d)
 	for i, x := range []float64{-7, -3, 1, 5} {
 		c.limb(middle, top, middle+x+1, top+3+float64(i%2), leaf)
 	}
-	c.box(middle-5, int(top)-1, 11, 2, leaf)
+	c.box(middle-5, down(top)-1, 11, 2, leaf)
 	c.limb(middle, top-1, middle+1+p.sway, top-5, leafDark)
 	c.face(p, middle+2, top+h*0.36, 9)
 	c.slash(p, top+h*0.5)
@@ -110,15 +110,15 @@ func frost(c canvas, p pose, skin tone) {
 		return w
 	})
 	// A lit top face and a corner, so it's a block and not a square.
-	c.box(int(middle-w)+1, int(top), int(2*w)-2, 4, skin.light)
-	c.box(int(middle-w)+3, int(top)+8, 2, 5, white)
-	c.box(int(middle-w)+3, int(top)+15, 2, 2, white)
+	c.box(down(middle-w)+1, down(top), down(2*w)-2, 4, skin.light)
+	c.box(down(middle-w)+3, down(top)+8, 2, 5, white)
+	c.box(down(middle-w)+3, down(top)+15, 2, 2, white)
 	// Snow on top, dripping.
 	snow := rgb(0xfffffd)
-	c.box(int(middle-w), int(top)-2, int(2*w), 3, snow)
-	c.box(int(middle-w)+2, int(top)-3, int(2*w)-5, 1, snow)
+	c.box(down(middle-w), down(top)-2, down(2*w), 3, snow)
+	c.box(down(middle-w)+2, down(top)-3, down(2*w)-5, 1, snow)
 	for i, d := range []int{3, 1, 4, 2} {
-		c.box(int(middle-w)+2+i*6, int(top), 3, d, snow)
+		c.box(down(middle-w)+2+i*6, down(top), 3, d, snow)
 	}
 	c.face(p, middle+3, top+h*0.42, 10)
 	c.slash(p, top+h*0.5)
@@ -139,7 +139,7 @@ func bot(c canvas, p pose, skin tone) {
 		return w
 	})
 	screen, glow := rgb(0x232838), rgb(0x5cf0ff)
-	x, y := middle-7, int(top)+4
+	x, y := middle-7, down(top)+4
 	c.box(x, y, 17, 10, screen)
 	c.box(x+1, y-1, 15, 12, screen)
 	switch {
@@ -163,11 +163,11 @@ func bot(c canvas, p pose, skin tone) {
 		c.dot(x+6, y+7, glow)
 		c.dot(x+11, y+7, glow)
 	}
-	c.box(middle-10, int(top)+7, 1, 4, skin.dark)
-	tip := int(math.Round(p.sway * 1.5))
+	c.box(middle-10, down(top)+7, 1, 4, skin.dark)
+	tip := round(p.sway * 1.5)
 	c.limb(middle-1, top-1, middle-1+float64(tip), top-4, rgb(0x565d6b))
-	c.box(middle-2+tip, int(top)-7, 4, 3, rgb(0xff6a5c))
-	c.dot(middle-1+tip, int(top)-7, white)
+	c.box(middle-2+tip, down(top)-7, 4, 3, rgb(0xff6a5c))
+	c.dot(middle-1+tip, down(top)-7, white)
 	c.slash(p, top+h*0.5)
 }
 
@@ -185,12 +185,13 @@ func ghost(c canvas, p pose, skin tone) {
 		x := middle - w + (float64(i)+0.5)*w/2
 		cut := 3 + 1.2*math.Sin(p.sway*1.6+float64(i)*1.7)
 		c.fill(func(px, py float64) (ink, bool) {
-			return ink{}, py > base-cut && math.Abs(px-x) < (py-(base-cut))*1.1
+			below := snap(py - (base - cut))
+			return ink{}, below > 0 && snap(math.Abs(px-x)) < snap(below*1.1)
 		})
 	}
 	c.face(p, middle+3, top+h*0.3, 9)
-	c.box(middle-4, int(top+h*0.3)+4, 2, 1, blush)
-	c.box(middle+10, int(top+h*0.3)+4, 2, 1, blush)
+	c.box(middle-4, down(top+h*0.3)+4, 2, 1, blush)
+	c.box(middle+10, down(top+h*0.3)+4, 2, 1, blush)
 	c.slash(p, top+h*0.4)
 }
 
@@ -223,20 +224,20 @@ func duck(c canvas, p pose, skin tone) {
 	c.limb(middle-w+2, cy-1, middle-w-1, cy-4-p.sway*1.5, skin.dark)
 	c.ball(middle-1, cy, w, h/2+0.5, skin)
 	hx, hy := middle+5.0, cy-h/2-5+p.squash
-	c.box(int(hx)-5, int(hy)+4, 10, 5, skin.mid)
+	c.box(down(hx)-5, down(hy)+4, 10, 5, skin.mid)
 	c.ball(hx, hy, 8, 7.5, skin)
-	c.box(int(hx)+6, int(hy), 6, 2, beak)
+	c.box(down(hx)+6, down(hy), 6, 2, beak)
 	if p.shout {
-		c.box(int(hx)+6, int(hy)+2, 4, 2, line)
-		c.box(int(hx)+6, int(hy)+4, 5, 1, beakDark)
+		c.box(down(hx)+6, down(hy)+2, 4, 2, line)
+		c.box(down(hx)+6, down(hy)+4, 5, 1, beakDark)
 	} else {
-		c.box(int(hx)+6, int(hy)+2, 5, 1, beakDark)
+		c.box(down(hx)+6, down(hy)+2, 5, 1, beakDark)
 	}
 	if p.blink {
-		c.box(int(hx)+1, int(hy)-1, 3, 1, line)
+		c.box(down(hx)+1, down(hy)-1, 3, 1, line)
 	} else {
-		c.box(int(hx)+2, int(hy)-3, 2, 4, line)
-		c.dot(int(hx)+2, int(hy)-3, white)
+		c.box(down(hx)+2, down(hy)-3, 2, 4, line)
+		c.dot(down(hx)+2, down(hy)-3, white)
 	}
 	c.limb(hx-2, hy-8, hx-4-p.sway, hy-10, skin.mid)
 	// The wing flaps up with the arms.
@@ -256,13 +257,13 @@ func frog(c canvas, p pose, skin tone) {
 	for _, x := range []float64{-5, 8} {
 		c.ball(middle+x, top, 4.5, 4.5, skin)
 		if p.blink {
-			c.box(int(middle+x)-2, int(top), 5, 1, line)
+			c.box(down(middle+x)-2, down(top), 5, 1, line)
 			continue
 		}
 		c.disc(middle+x+0.5, top-0.5, 3, 3, white)
-		c.box(int(middle+x), int(top)-2, 2, 4, line)
+		c.box(down(middle+x), down(top)-2, 2, 4, line)
 	}
-	m := int(top + h*0.44)
+	m := down(top + h*0.44)
 	if p.shout {
 		c.box(middle-4, m, 12, 4, line)
 		c.box(middle-1, m+2, 7, 2, blush)
@@ -305,8 +306,8 @@ func cactus(c canvas, p pose, skin tone) {
 		return w * math.Sqrt(max(0, 1-math.Pow(max(0, 1-v*4), 2)))
 	})
 	for _, s := range [][2]float64{{-4, 6}, {-5, 13}, {-3, 17}, {4, 16}, {6, 4}} {
-		c.dot(int(middle+s[0]), int(top+s[1]), white)
-		c.dot(int(middle+s[0])-1, int(top+s[1])+1, white)
+		c.dot(down(middle+s[0]), down(top+s[1]), white)
+		c.dot(down(middle+s[0])-1, down(top+s[1])+1, white)
 	}
 	petal := rgb(0xff7fb0)
 	fx := middle + p.sway*0.7
@@ -327,7 +328,7 @@ func pumpkin(c canvas, p pose, skin tone) {
 	for _, r := range []float64{0.32, 0.72} { // ribs
 		for a := -1.3; a <= 1.3; a += 0.04 {
 			for _, side := range []float64{-1, 1} {
-				c.dot(int(middle+side*r*w*math.Cos(a)), int(top+h/2+math.Sin(a)*(h/2-1)), skin.dark)
+				c.dot(down(middle+side*r*w*math.Cos(a)), down(top+h/2+math.Sin(a)*(h/2-1)), skin.dark)
 			}
 		}
 	}
@@ -335,7 +336,7 @@ func pumpkin(c canvas, p pose, skin tone) {
 	c.limb(middle, top, middle+1+p.sway, top-5, rgb(0x4d6b32))
 	c.limb(middle+1, top-1, middle+6, top-3+p.sway, rgb(0x7fb04a))
 	glow, hot := rgb(0xffe25c), rgb(0xffb52e)
-	x, y := middle+2, int(top+h*0.32)
+	x, y := middle+2, down(top+h*0.32)
 	deep := 2
 	if p.shout {
 		deep = 5
@@ -382,12 +383,12 @@ func toast(c canvas, p pose, skin tone) {
 	c.solid(middle, top, base, skin, slice(0))
 	crumb := shades(0xfff6dc, 0xf7dfae, 0xe8c48a)
 	c.solid(middle, top+2, base-2, crumb, slice(2))
-	c.box(int(middle-w)+2, int(top)+4, 1, 3, skin.light)
+	c.box(down(middle-w)+2, down(top)+4, 1, 3, skin.light)
 	butter := top + 3 + math.Max(0, p.squash)
-	c.box(middle-6, int(butter), 8, 5, rgb(0xffe36e))
-	c.box(middle-6, int(butter)+4, 8, 2, rgb(0xf2bf3f))
-	c.box(middle-5, int(butter)+6, 2, 2, rgb(0xffe36e))
-	c.box(middle-5, int(butter)+1, 3, 1, white)
+	c.box(middle-6, down(butter), 8, 5, rgb(0xffe36e))
+	c.box(middle-6, down(butter)+4, 8, 2, rgb(0xf2bf3f))
+	c.box(middle-5, down(butter)+6, 2, 2, rgb(0xffe36e))
+	c.box(middle-5, down(butter)+1, 3, 1, white)
 	c.face(p, middle+1, top+h*0.48, 9)
 	c.slash(p, top+h*0.5)
 }
