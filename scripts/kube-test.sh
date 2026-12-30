@@ -41,8 +41,16 @@ forward() {
 }
 unforward() { kill "$forward"; wait "$forward" 2>/dev/null || true; forward=; }
 
-# Through the Service, by its port name.
-through_service() { kubectl get --raw "/api/v1/namespaces/$1/services/$1:http/proxy/healthz" >/dev/null || fail "the $1 Service doesn't reach its pod"; }
+# Through the Service, by its port name. A pod can be ready a moment before its
+# Service knows about it.
+through_service() {
+  for _ in $(seq 30); do
+    kubectl get --raw "/api/v1/namespaces/$1/services/$1:http/proxy/healthz" >/dev/null 2>"$tmp/service.log" && return
+    sleep 0.5
+  done
+  cat "$tmp/service.log" >&2
+  fail "the $1 Service doesn't reach its pod"
+}
 
 kind create cluster --name "$cluster" --wait 120s
 [[ "$(kubectl config current-context)" == "kind-$cluster" ]] || fail "not on the throwaway cluster"

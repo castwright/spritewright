@@ -49,22 +49,110 @@
     {
       "id": "slime",
       "name": "Slime",
-      "sheet": "slime.png"
+      "sheet": "slime.png",
+      "palettes": [
+        {
+          "id": "orange",
+          "name": "Orange",
+          "colors": {
+            "#1d3b1a": "#4a230a",
+            "#3f9b3a": "#bd6420",
+            "#6ad15a": "#f59a3c",
+            "#b5e8ad": "#facd9e"
+          }
+        },
+        {
+          "id": "purple",
+          "name": "Purple",
+          "colors": {
+            "#1d3b1a": "#2b1750",
+            "#3f9b3a": "#7349b8",
+            "#6ad15a": "#a77bf0",
+            "#b5e8ad": "#d3bdf8"
+          }
+        }
+      ]
     },
     {
       "id": "berry",
       "name": "Berry",
-      "sheet": "berry.png"
+      "sheet": "berry.png",
+      "palettes": [
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#4a1730": "#15204f",
+            "#b8437c": "#3b57b8",
+            "#f06aa8": "#5f83f2",
+            "#f8b5d4": "#afc1f9"
+          }
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "colors": {
+            "#4a1730": "#4d370c",
+            "#b8437c": "#c2952a",
+            "#f06aa8": "#f7cf4a",
+            "#f8b5d4": "#fbe7a5"
+          }
+        }
+      ]
     },
     {
       "id": "frost",
       "name": "Frost",
-      "sheet": "frost.png"
+      "sheet": "frost.png",
+      "palettes": [
+        {
+          "id": "mint",
+          "name": "Mint",
+          "colors": {
+            "#173a52": "#174a38",
+            "#4a96c4": "#56b894",
+            "#7fd0f5": "#9af0cf",
+            "#bfe8fa": "#cdf8e7"
+          }
+        },
+        {
+          "id": "rose",
+          "name": "Rose",
+          "colors": {
+            "#173a52": "#542636",
+            "#4a96c4": "#c97a90",
+            "#7fd0f5": "#f9b3c4",
+            "#bfe8fa": "#fcd9e2"
+          }
+        }
+      ]
     },
     {
       "id": "bot",
       "name": "Bot",
-      "sheet": "bot.png"
+      "sheet": "bot.png",
+      "palettes": [
+        {
+          "id": "gold",
+          "name": "Gold",
+          "colors": {
+            "#2b2e35": "#3d2c0c",
+            "#7c828f": "#ad8430",
+            "#b7bcc6": "#e8c35a",
+            "#dbdee3": "#f4e1ad"
+          }
+        },
+        {
+          "id": "dark",
+          "name": "Dark",
+          "colors": {
+            "#2b2e35": "#14161c",
+            "#7c828f": "#3c4150",
+            "#b7bcc6": "#5c6273",
+            "#dbdee3": "#aeb1b9"
+          }
+        }
+      ]
     }
   ]
 }

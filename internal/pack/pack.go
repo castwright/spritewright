@@ -69,6 +69,9 @@ type Avatar struct {
 	// How big it's drawn and how fast it walks, times everyone else's; nil is 1.
 	Scale *float64 `json:"scale,omitempty"`
 	Speed *float64 `json:"speed,omitempty"`
+	// The same sheet in other colours. A loaded Pack has none: each is an
+	// avatar of its own by then.
+	Palettes []Palette `json:"palettes,omitempty"`
 }
 
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
@@ -97,6 +100,16 @@ type Pack struct {
 	ID       string // the folder's name
 	Manifest Manifest
 	Files    fs.FS // the folder
+
+	bases map[string]string // the avatar each recoloured one is made from
+}
+
+// Base is the avatar that id is a recolouring of, or id itself.
+func (p *Pack) Base(id string) string {
+	if b, ok := p.bases[id]; ok {
+		return b
+	}
+	return id
 }
 
 // Avatar returns the avatar with id, or the pack's first.

@@ -20,7 +20,7 @@ func setup() (*avatars.Engine, *Handler) {
 	h := &Handler{
 		Config: Defaults(), Cooldowns: NewCooldowns(), Engine: e,
 		Choices: func() []Choice {
-			return []Choice{{"default", "slime", "Slime"}, {"default", "bot", "Bot"}}
+			return []Choice{{Pack: "default", Sprite: "slime", Name: "Slime"}, {Pack: "default", Sprite: "bot", Name: "Bot"}}
 		},
 	}
 	e.Commands = h.Hook
@@ -258,9 +258,9 @@ func TestAvatarWaitsForAHero(t *testing.T) {
 
 func TestAvatarNamesAcrossPacks(t *testing.T) {
 	choices := []Choice{
-		{"default", "slime", "Slime"}, {"default", "bot", "Bot"},
-		{"arcade", "bot", "Old Bot"}, {"arcade", "acdc", "AC/DC"},
-		{"zoo", "bot", "Bot"}, {"zoo", "cat", "Big Cat"},
+		{Pack: "default", Sprite: "slime", Name: "Slime"}, {Pack: "default", Sprite: "bot", Name: "Bot"},
+		{Pack: "arcade", Sprite: "bot", Name: "Old Bot"}, {Pack: "arcade", Sprite: "acdc", Name: "AC/DC"},
+		{Pack: "zoo", Sprite: "bot", Name: "Bot"}, {Pack: "zoo", Sprite: "cat", Name: "Big Cat"},
 	}
 	for want, look := range map[string]string{
 		"bot": "default/bot", "BOT": "default/bot", // the first pack's
@@ -291,12 +291,34 @@ func TestAvatarNamesAcrossPacks(t *testing.T) {
 	}
 }
 
+func TestPalettes(t *testing.T) {
+	choices := []Choice{
+		{Pack: "default", Sprite: "slime", Name: "Slime"},
+		{Pack: "default", Sprite: "slime-orange", Name: "Slime (Orange)", Palette: "orange"},
+		{Pack: "default", Sprite: "slime-blue", Name: "Slime (Blue)", Palette: "blue"},
+		{Pack: "default", Sprite: "bot", Name: "Bot"},
+	}
+	for want, sprite := range map[string]string{
+		"slime": "slime", "slime orange": "slime-orange", "Slime-Blue": "slime-blue",
+		"slime (blue)": "slime-blue", "default/slime orange": "slime-orange",
+		"slime green": "", "orange": "", "bot orange": "",
+	} {
+		if ch, _ := find(choices, want); ch.Sprite != sprite {
+			t.Errorf("!avatar %s = %q, want %q", want, ch.Sprite, sprite)
+		}
+	}
+	h := &Handler{Choices: func() []Choice { return choices }}
+	if got, want := h.list(Defaults()), "Pick one with !avatar: slime (orange, blue), bot"; got != want {
+		t.Errorf("list = %q, want %q", got, want)
+	}
+}
+
 func TestLongListFitsABubble(t *testing.T) {
 	var choices []Choice
 	for _, pack := range []string{"default", "arcade", "zoo"} {
 		for i := range 60 {
 			id := fmt.Sprintf("%s%d", pack[:1], i)
-			choices = append(choices, Choice{pack, id, id})
+			choices = append(choices, Choice{Pack: pack, Sprite: id, Name: id})
 		}
 	}
 	h := &Handler{Choices: func() []Choice { return choices }}
