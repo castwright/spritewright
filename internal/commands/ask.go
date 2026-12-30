@@ -107,6 +107,13 @@ func (h *Handler) answer(cfg Config, call Call, viewer source.ViewerID, roles []
 		if _, ok := find(h.choices(), arg); !ok {
 			return nil, BadChoice
 		}
+	case Hat:
+		hat, ok := findHat(arg)
+		_, was, _ := h.Engine.Present(viewer)
+		bare, _, _ := strings.Cut(was.Sprite, "+")
+		if !ok || (hat.ID != "" && !h.canWear(was.Pack, bare)) {
+			return nil, BadChoice
+		}
 	case Color:
 		if _, ok := ParseColor(arg); !ok {
 			return nil, BadChoice

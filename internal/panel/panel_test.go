@@ -102,7 +102,7 @@ func TestStateLeavesOutWhatTheyCannotUse(t *testing.T) {
 	for _, c := range s.State(ann).Commands {
 		ids = append(ids, c.ID)
 	}
-	if got := strings.Join(ids, " "); got != "avatar color sit hug attack" {
+	if got := strings.Join(ids, " "); got != "avatar hat color sit hug attack" {
 		t.Errorf("commands = %s", got)
 	}
 }

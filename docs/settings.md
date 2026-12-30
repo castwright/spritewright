@@ -89,6 +89,7 @@ Moderators and the broadcaster skip cooldowns.
 | `jump` | `jump` | `true` | `everyone` | `5` | `0` |
 | `panel` | `panel` | `true` | `everyone` | `3` | `0` |
 | `sit` | `sit` | `true` | `everyone` | `2` | `0` |
+| `hat` | `hat` | `true` | `everyone` | `10` | `0` |
 
 The id never changes; the word is yours. So `!jump` as `!hop`, for subscribers, is:
 

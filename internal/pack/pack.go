@@ -9,6 +9,9 @@ import (
 	"fmt"
 	"io/fs"
 	"regexp"
+	"strings"
+
+	"github.com/castwright/spritewright/internal/pack/hats"
 )
 
 // Format is the pack format this build reads.
@@ -72,6 +75,8 @@ type Avatar struct {
 	// The same sheet in other colours. A loaded Pack has none: each is an
 	// avatar of its own by then.
 	Palettes []Palette `json:"palettes,omitempty"`
+	// Where a hat goes. Nil can't wear one.
+	Head *hats.Head `json:"head,omitempty"`
 }
 
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
@@ -112,12 +117,18 @@ func (p *Pack) Base(id string) string {
 	return id
 }
 
-// Avatar returns the avatar with id, or the pack's first.
+// Avatar returns the avatar with id, or the pack's first. One in a hat is
+// <avatar>+<hat>: it isn't in the manifest, which would get long.
 func (p *Pack) Avatar(id string) Avatar {
+	bare, hat, _ := strings.Cut(id, "+")
 	for _, a := range p.Manifest.Avatars {
-		if a.ID == id {
-			return a
+		if a.ID != bare {
+			continue
 		}
+		if h, ok := hats.Find(hat); ok && h.ID == hat && a.Head != nil {
+			a.ID, a.Sheet = id, inHat(a.Sheet, hat)
+		}
+		return a
 	}
 	return p.Manifest.Avatars[0]
 }

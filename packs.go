@@ -256,6 +256,17 @@ func (v *viewerPacks) has(look avatars.Look) bool {
 	return false
 }
 
+// canWear reports whether an avatar has somewhere for a hat.
+func (v *viewerPacks) canWear(id, sprite string) bool {
+	for _, p := range v.packs() {
+		if p.ID == id {
+			a := p.Avatar(sprite)
+			return a.ID == sprite && a.Head != nil
+		}
+	}
+	return false
+}
+
 // choose gives each new viewer an avatar from the packs that are on, picked
 // from their id so they get the same one every time.
 func (v *viewerPacks) choose(viewer source.ViewerID) avatars.Look {

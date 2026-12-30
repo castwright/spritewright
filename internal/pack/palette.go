@@ -54,7 +54,7 @@ func (p Palette) swaps() map[rgb]rgb {
 // of real ones; Check catches the pack that has it anyway.
 func (a Avatar) recolored(p Palette) Avatar {
 	id := a.ID + "-" + p.ID
-	return Avatar{ID: id, Name: a.Name + " (" + p.Name + ")", Sheet: a.ID + "~" + p.ID + ".png", Scale: a.Scale, Speed: a.Speed}
+	return Avatar{ID: id, Name: a.Name + " (" + p.Name + ")", Sheet: a.ID + "~" + p.ID + ".png", Scale: a.Scale, Speed: a.Speed, Head: a.Head}
 }
 
 // checkPalettes checks a's palettes against its sheet, which is nil when it
@@ -176,6 +176,7 @@ func newPack(id string, m Manifest, files fs.FS) *Pack {
 	if len(sheets) > 0 {
 		p.Files = recoloredFS{FS: files, sheets: sheets}
 	}
+	p.Files = &hatFS{FS: p.Files, pack: p, made: map[string][]byte{}}
 	return p
 }
 

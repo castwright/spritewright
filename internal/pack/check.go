@@ -131,6 +131,7 @@ func Check(dir fs.FS) Report {
 		checkFactor(&r, label, "speed", a.Speed)
 		sheet := checkSheet(&r, dir, label, a.Sheet, m, rows, cols)
 		checkPalettes(&r, label, a, sheet)
+		checkHead(&r, label, a, m)
 	}
 	// After every avatar's own id, so the palette gets the blame.
 	for _, a := range m.Avatars {

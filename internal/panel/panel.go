@@ -15,6 +15,7 @@ import (
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/pack"
+	"github.com/castwright/spritewright/internal/pack/hats"
 	"github.com/castwright/spritewright/internal/source"
 )
 
@@ -45,6 +46,7 @@ type State struct {
 	Commands []Command             `json:"commands"` // only the ones they may use
 	Packs    []Pack                `json:"packs"`
 	Colors   []commands.NamedColor `json:"colors"`
+	Hats     []Hat                 `json:"hats"`
 	People   []Person              `json:"people"` // who they can hug or attack
 }
 
@@ -79,6 +81,13 @@ type Avatar struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Sheet string `json:"sheet"` // under packs/<pack>/
+	Hat   bool   `json:"hat"`   // whether it can wear one
+}
+
+// Hat is one they can put on an avatar that has somewhere for it.
+type Hat struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 // Person is someone else on screen.
@@ -105,7 +114,7 @@ func (s *Service) State(v Viewer) State {
 
 	cfg := s.Config()
 	// In a fixed order: a map's would shuffle the buttons on every load.
-	for _, c := range []string{commands.Avatar, commands.Color, commands.Jump, commands.Dance, commands.Sit, commands.Hug, commands.Attack} {
+	for _, c := range []string{commands.Avatar, commands.Hat, commands.Color, commands.Jump, commands.Dance, commands.Sit, commands.Hug, commands.Attack} {
 		if spec := cfg.Commands[c]; spec.Enabled && commands.Allowed(spec.Level, roles) {
 			cool := int(spec.UserCooldown / time.Second)
 			if commands.Allowed(commands.Moderator, roles) {
@@ -117,9 +126,12 @@ func (s *Service) State(v Viewer) State {
 	for _, p := range s.Packs() {
 		out := Pack{ID: p.ID, Name: p.Manifest.Name, Frame: p.Manifest.Frame, Idle: p.Manifest.Animations["idle"]}
 		for _, a := range p.Manifest.Avatars {
-			out.Avatars = append(out.Avatars, Avatar{ID: a.ID, Name: a.Name, Sheet: a.Sheet})
+			out.Avatars = append(out.Avatars, Avatar{ID: a.ID, Name: a.Name, Sheet: a.Sheet, Hat: a.Head != nil})
 		}
 		st.Packs = append(st.Packs, out)
+	}
+	for _, h := range hats.All {
+		st.Hats = append(st.Hats, Hat{ID: h.ID, Name: h.Name})
 	}
 	for _, p := range s.OnScreen() {
 		if p.Platform == v.Platform && p.ID != v.ID {

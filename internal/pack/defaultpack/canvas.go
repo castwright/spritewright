@@ -105,6 +105,9 @@ func (c canvas) limb(x0, y0, x1, y1 float64, k ink) {
 	}
 }
 
+// leanAt is how far lean moves row y.
+func leanAt(px float64, y int) int { return int(math.Round(px * float64(ground-y) / 30)) }
+
 // lean pushes the top over by px pixels and leaves the feet where they are.
 func (c canvas) lean(px float64) canvas {
 	if px == 0 {
@@ -112,7 +115,7 @@ func (c canvas) lean(px float64) canvas {
 	}
 	out := newCanvas()
 	for y := range size {
-		by := int(math.Round(px * float64(ground-y) / 30))
+		by := leanAt(px, y)
 		for x := range size {
 			if k := c.NRGBAAt(x, y); k.A > 0 {
 				out.dot(x+by, y, k)

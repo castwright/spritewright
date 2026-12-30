@@ -88,12 +88,30 @@
             "description": "The same sheet in other colors. Viewers get each one as <avatar>-<palette>.",
             "type": "array",
             "items": { "$ref": "#/$defs/palette" }
-          }
+          },
+          "head": { "$ref": "#/$defs/head" }
         }
       }
     }
   },
   "$defs": {
+    "head": {
+      "description": "Where a hat goes. Leave it out and the avatar can't wear one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "tops"],
+      "properties": {
+        "width": { "description": "About how wide the head is, in pixels. Up to 9 gets the small hats.", "type": "integer", "minimum": 1, "maximum": 512 },
+        "tops": {
+          "description": "For each animation, the middle of the top of the head in every frame: [x, y] from the frame's top left.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 512 } }
+          }
+        }
+      }
+    },
     "palette": {
       "type": "object",
       "additionalProperties": false,

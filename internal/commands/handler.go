@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/castwright/spritewright/internal/avatars"
+	"github.com/castwright/spritewright/internal/pack/hats"
 	"github.com/castwright/spritewright/internal/source"
 	"github.com/castwright/spritewright/internal/wire"
 )
@@ -27,8 +28,9 @@ type Handler struct {
 	Config    Config // set before use; change it later with SetConfig
 	Cooldowns *Cooldowns
 	Engine    *avatars.Engine
-	Choices   func() []Choice // what !avatar and !avatars offer
-	Saved     Saver           // remembers choices between streams; may be nil
+	Choices   func() []Choice                // what !avatar and !avatars offer
+	CanWear   func(pack, sprite string) bool // whether an avatar has somewhere for a hat; nil for never
+	Saved     Saver                          // remembers choices between streams; may be nil
 	Log       func(format string, args ...any)
 	SignIn    func(platform string, who source.User, code string) // !panel; nil for no such thing
 
@@ -147,18 +149,31 @@ func (h *Handler) run(cfg Config, call Call, viewer source.ViewerID, now time.Ti
 	case Avatar:
 		want := strings.Join(call.Args, " ")
 		if ch, ok := find(h.choices(), want); ok {
-			cmd, ok := e.SetLook(viewer, avatars.Look{Pack: ch.Pack, Sprite: ch.Sprite})
-			if ok && h.Saved != nil {
-				h.save("avatar", h.Saved.SetLook(string(viewer), ch.Pack, ch.Sprite, now))
+			sprite := ch.Sprite
+			_, was, _ := e.Present(viewer)
+			if _, hat, on := strings.Cut(was.Sprite, "+"); on && h.canWear(ch.Pack, ch.Sprite) {
+				sprite += "+" + hat // it's their hat, not the avatar's
 			}
-			if e.Playing(viewer) {
-				return one(e.Say(viewer, "Got it: "+ch.Name+", once your hero's offline", now))
-			}
-			return one(cmd, ok)
+			return h.wear(viewer, ch.Pack, sprite, ch.Name, now)
 		}
 		return one(e.Say(viewer, h.list(cfg), now))
 	case Avatars:
 		return one(e.Say(viewer, h.list(cfg), now))
+	case Hat:
+		want := strings.Join(call.Args, " ")
+		hat, ok := findHat(want)
+		if !ok {
+			return one(e.Say(viewer, hatList(cfg), now))
+		}
+		_, was, _ := e.Present(viewer)
+		bare, _, _ := strings.Cut(was.Sprite, "+")
+		if hat.ID == "" {
+			return h.wear(viewer, was.Pack, bare, "no hat", now)
+		}
+		if !h.canWear(was.Pack, bare) {
+			return one(e.Say(viewer, "There's no hat that fits this one. Try another avatar", now))
+		}
+		return h.wear(viewer, was.Pack, bare+"+"+hat.ID, hat.Name, now)
 	case Attack:
 		if len(call.Args) == 0 {
 			return nil
@@ -177,6 +192,44 @@ func (h *Handler) run(cfg Config, call Call, viewer source.ViewerID, now time.Ti
 		return one(e.Sit(viewer, now))
 	}
 	return nil
+}
+
+// wear puts a look on a viewer's avatar and saves it.
+func (h *Handler) wear(viewer source.ViewerID, pack, sprite, name string, now time.Time) []wire.Command {
+	cmd, ok := h.Engine.SetLook(viewer, avatars.Look{Pack: pack, Sprite: sprite})
+	if !ok {
+		return nil
+	}
+	if h.Saved != nil {
+		h.save("avatar", h.Saved.SetLook(string(viewer), pack, sprite, now))
+	}
+	if h.Engine.Playing(viewer) {
+		if cmd, ok = h.Engine.Say(viewer, "Got it: "+name+", once your hero's offline", now); !ok {
+			return nil
+		}
+	}
+	return []wire.Command{cmd}
+}
+
+func (h *Handler) canWear(pack, sprite string) bool {
+	return h.CanWear != nil && h.CanWear(pack, sprite)
+}
+
+// findHat is the hat someone means, or an empty one to take theirs off.
+func findHat(want string) (hats.Hat, bool) {
+	switch strings.ToLower(want) {
+	case "off", "none", "no":
+		return hats.Hat{}, true
+	}
+	return hats.Find(want)
+}
+
+func hatList(cfg Config) string {
+	var ids []string
+	for _, h := range hats.All {
+		ids = append(ids, h.ID)
+	}
+	return "Hats: " + strings.Join(ids, ", ") + ". " + cfg.Prefix + cfg.Commands[Hat].Word + " off takes it off"
 }
 
 func (h *Handler) choices() []Choice {

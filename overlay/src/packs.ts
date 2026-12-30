@@ -2,6 +2,7 @@
 // and slices sheets into animation frames.
 
 import { Assets, Rectangle, Texture } from "pixi.js";
+import { HAT_ROOM, hatSheet, wearing } from "./hats";
 
 export interface AnimationSpec {
   row: number;
@@ -23,6 +24,11 @@ export interface Rect {
   y: number;
   width: number;
   height: number;
+}
+
+/** withHatRoom is a pack whose frames have room for a hat. */
+export function withHatRoom(m: Manifest): Manifest {
+  return { ...m, frame: { ...m.frame, height: m.frame.height + HAT_ROOM }, anchor: { ...m.anchor, y: m.anchor.y + HAT_ROOM } };
 }
 
 /** frameRects lists each animation's frames as rectangles on a sheet. */
@@ -130,10 +136,17 @@ export class Packs {
       m = await this.manifest(packID);
       if (!m) return null;
     }
-    const avatar = m.avatars.find((a) => a.id === sprite) ?? m.avatars[0];
+    const { id, hat } = wearing(sprite);
+    const found = m.avatars.find((a) => a.id === id);
+    const avatar = found ?? m.avatars[0];
     if (!avatar) return null;
+    let file = avatar.sheet;
+    if (found && hat) {
+      file = hatSheet(file, hat);
+      m = withHatRoom(m);
+    }
     try {
-      const tex = await Assets.load<Texture>(`${this.base}/${encodeURIComponent(packID)}/${avatar.sheet}`);
+      const tex = await Assets.load<Texture>(`${this.base}/${encodeURIComponent(packID)}/${file}`);
       tex.source.scaleMode = "nearest";
       const frames: Record<string, Texture[]> = {};
       const rects = frameRects(m);

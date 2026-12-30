@@ -95,20 +95,26 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	if file == ManifestName { // as loaded, with the palettes made into avatars
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(p.Manifest)
+		m := p.Manifest
+		m.Avatars = slices.Clone(m.Avatars)
+		for i := range m.Avatars {
+			m.Avatars[i].Head = nil // the hats are drawn here, not on the page
+		}
+		_ = json.NewEncoder(w).Encode(m)
 		return
 	}
 	http.ServeFileFS(w, req, p.Files, file)
+}
+
+// HasSheet reports whether file is one of the avatars' sheets, in a hat or not.
+func (p *Pack) HasSheet(file string) bool {
+	_, ok := p.sheetOf(file)
+	return ok && path.Clean(file) == file
 }
 
 func (p *Pack) serves(file string) bool {
 	if file == ManifestName {
 		return true
 	}
-	for _, a := range p.Manifest.Avatars {
-		if a.Sheet == file && path.Clean(file) == file {
-			return true
-		}
-	}
-	return false
+	return p.HasSheet(file)
 }

@@ -405,17 +405,15 @@ func (s *Service) sheet(id, file string) ([]byte, bool) {
 		if p.ID != id {
 			continue
 		}
-		for _, a := range p.Manifest.Avatars {
-			if a.Sheet != file {
-				continue
-			}
-			info, err := fs.Stat(p.Files, file)
-			if err != nil || info.Size() > MaxSheet {
-				return nil, false
-			}
-			b, err := fs.ReadFile(p.Files, file)
-			return b, err == nil
+		if !p.HasSheet(file) {
+			return nil, false
 		}
+		info, err := fs.Stat(p.Files, file)
+		if err != nil || info.Size() > MaxSheet {
+			return nil, false
+		}
+		b, err := fs.ReadFile(p.Files, file)
+		return b, err == nil
 	}
 	return nil, false
 }
