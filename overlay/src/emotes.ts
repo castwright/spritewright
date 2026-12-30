@@ -32,6 +32,7 @@ app.ticker.add(() => {
 
 connect({
   url: socketURL(location, "/ws/emotes"),
+  onStale: () => location.reload(),
   onCommand: (cmd) => {
     if (cmd.type === "emotes") void view.play({ ...cmd.burst, size: cmd.burst.size * opts.scale });
     if (cmd.type === "emotes_drop") view.drop(cmd.urls);

@@ -312,7 +312,23 @@ func TestPalettes(t *testing.T) {
 		t.Errorf("list = %q, want %q", got, want)
 	}
 
-	// When several packs don't fit, the palettes go before any avatar does.
+	// find gives slime-orange to the first pack, whoever's own avatar it is.
+	both := append(choices[:len(choices):len(choices)], Choice{Pack: "zoo", Sprite: "slime-orange", Name: "Orange"})
+	h.Choices = func() []Choice { return both }
+	if got := h.list(Defaults()); !strings.HasSuffix(got, "bot, zoo/slime-orange") {
+		t.Errorf("list = %q; !avatar slime-orange is the other one", got)
+	}
+	h.Choices = func() []Choice { return choices }
+
+	// When they don't fit, the palettes go before any avatar does.
+	var one []Choice
+	for i := range 12 {
+		id := fmt.Sprintf("cat%d", i)
+		one = append(one, Choice{Pack: "zoo", Sprite: id, Name: id}, Choice{Pack: "zoo", Sprite: id + "-orange", Name: id, Palette: "orange"})
+	}
+	if got := (&Handler{Choices: func() []Choice { return one }}).list(Defaults()); strings.Contains(got, "orange") || !strings.HasSuffix(got, ", cat11") {
+		t.Errorf("one pack = %q", got)
+	}
 	for i := range 12 {
 		choices = append(choices, Choice{Pack: "zoo", Sprite: fmt.Sprintf("cat%d", i), Name: "Cat"},
 			Choice{Pack: "zoo", Sprite: fmt.Sprintf("cat%d-orange", i), Name: "Cat (Orange)", Palette: "orange"})

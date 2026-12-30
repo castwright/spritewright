@@ -47,7 +47,7 @@ var migrations = []string{
 // Open opens (or creates) the database at path and brings its schema up
 // to date. ":memory:" is a database that lives as long as the Store.
 func Open(path string) (*Store, error) {
-	dsn := "file:" + path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)"
+	dsn := "file:" + path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=secure_delete(1)"
 	if path == ":memory:" {
 		dsn = "file::memory:?_pragma=foreign_keys(1)"
 	}
@@ -61,7 +61,43 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
+	if path != ":memory:" {
+		if err := s.scrub(); err != nil {
+			db.Close()
+			return nil, err
+		}
+	}
 	return s, nil
+}
+
+// scrubbed marks a file as having nothing left in it from before deleting
+// wiped what it deleted. It's application_id and not a schema version, so an
+// older spritewright still opens the file.
+const scrubbed = 0x53507731
+
+// scrub gets rid of deleted viewers an older spritewright left in the file.
+// Later deletes clean up after themselves, so it's once per file.
+func (s *Store) scrub() error {
+	var id int
+	if err := s.db.QueryRow(`PRAGMA application_id`).Scan(&id); err != nil {
+		return err
+	}
+	if id != scrubbed {
+		if _, err := s.db.Exec(`VACUUM`); err != nil {
+			return nil // something else has it open; there's always the next start
+		}
+		if _, err := s.db.Exec(fmt.Sprintf(`PRAGMA application_id = %d`, scrubbed)); err != nil {
+			return err
+		}
+	}
+	return s.flush()
+}
+
+// flush empties the write-ahead log into the file. Until then the log still
+// has rows as they were before they changed.
+func (s *Store) flush() error {
+	var busy, log, done int
+	return s.db.QueryRow(`PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&busy, &log, &done)
 }
 
 // Close closes the database.
@@ -143,10 +179,13 @@ func (s *Store) SetColor(id, color string, t time.Time) error {
 	return err
 }
 
-// Forget deletes everything kept about a viewer.
+// Forget deletes everything kept about a viewer, and leaves nothing of it in
+// the file: secure_delete overwrites the row, and flush drops the log's copies.
 func (s *Store) Forget(id string) error {
-	_, err := s.db.Exec(`DELETE FROM viewers WHERE id = ?`, id)
-	return err
+	if _, err := s.db.Exec(`DELETE FROM viewers WHERE id = ?`, id); err != nil {
+		return err
+	}
+	return s.flush()
 }
 
 // Count is how many viewers are remembered.

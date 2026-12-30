@@ -25,7 +25,7 @@ If it stopped with `listen tcp 127.0.0.1:3232: bind: address already in use` (wo
 
 **Works in a browser, not in OBS?** Check the browser source's URL and that it's in the scene you're looking at. Then `ground` — it's measured up from the bottom of the source, so `ground=400` in a 300 px source puts everyone above the top.
 
-The overlay reconnects on its own after a restart, within about 10 seconds. You don't have to refresh it.
+The overlay reconnects on its own after a restart, within about 10 seconds. If the restart brought an update or a changed sprite pack, the page reloads itself too. You don't have to refresh it — except once, going from 0.24.0 or older.
 
 ## No chat
 

@@ -2,6 +2,7 @@ package store
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -155,4 +156,63 @@ func must(t *testing.T, err error) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// Deleted means deleted: not in the database file and not in its log, while
+// it's open or after.
+func TestForgetLeavesNothingInTheFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "v.db")
+	left := func(when string) {
+		t.Helper()
+		files, err := os.ReadDir(dir)
+		must(t, err)
+		for _, f := range files {
+			b, err := os.ReadFile(filepath.Join(dir, f.Name()))
+			must(t, err)
+			for _, secret := range []string{"zzsecretviewer", "#a1b2c3"} {
+				if bytes.Contains(b, []byte(secret)) {
+					t.Errorf("%s: %s still has %s", when, f.Name(), secret)
+				}
+			}
+		}
+	}
+	now := time.Now()
+	fill := func(s *Store) {
+		t.Helper()
+		for _, id := range []string{"twitch:a", "twitch:zzsecretviewer", "twitch:b"} {
+			must(t, s.SetLook(id, "default", "bot", now))
+		}
+		must(t, s.SetColor("twitch:zzsecretviewer", "#a1b2c3", now))
+	}
+
+	s, err := Open(path)
+	must(t, err)
+	fill(s)
+	must(t, s.Forget("twitch:zzsecretviewer"))
+	left("still open")
+	if n, err := s.Count(); err != nil || n != 2 {
+		t.Errorf("%d viewers left, %v", n, err)
+	}
+
+	// The way 0.24 and older deleted: the row's gone and its bytes aren't.
+	fill(s)
+	_, err = s.db.Exec(`PRAGMA secure_delete = 0`)
+	must(t, err)
+	_, err = s.db.Exec(`DELETE FROM viewers WHERE id = 'twitch:zzsecretviewer'`)
+	must(t, err)
+	_, err = s.db.Exec(`PRAGMA application_id = 0`)
+	must(t, err)
+	must(t, s.Close())
+	if b, err := os.ReadFile(path); err != nil || !bytes.Contains(b, []byte("zzsecretviewer")) {
+		t.Fatalf("this doesn't set up what it's testing: %v", err)
+	}
+	s, err = Open(path)
+	must(t, err)
+	left("cleaned up at start")
+	if n, err := s.Count(); err != nil || n != 2 {
+		t.Errorf("%d viewers left, %v", n, err)
+	}
+	must(t, s.Close())
+	left("closed")
 }

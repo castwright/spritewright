@@ -28,7 +28,7 @@ app.ticker.add((t) => {
   if (redraw.due(view.sync(scene), view.count > 0, performance.now())) app.render();
 });
 
-connect({ url: socketURL(location), onCommand: (cmd) => apply(scene, cmd) });
+connect({ url: socketURL(location), onCommand: (cmd) => apply(scene, cmd), onStale: () => location.reload() });
 
 // For CI, the bench and checking a scene by hand: window.spritewright.
 // view.count is how many avatars are drawn; stats is null without ?stats=1.

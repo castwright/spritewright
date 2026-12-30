@@ -31,6 +31,8 @@ A moderator's delete, ban or clear takes the same path, so it takes effect just 
 
 Every connection to `/ws` starts with a snapshot of who's on screen and where. So a page that was refreshed, dropped or restarted is right again as soon as it's back. A page that falls 256 commands behind is disconnected on purpose — it reconnects and gets a snapshot, which beats drawing a backlog.
 
+The snapshot also carries a hash of the pages and packs. When it isn't the one the page started with, what's open is out of date, so it reloads itself. A plain restart leaves the hash alone.
+
 The avatar and emote pages never send anything back. They only listen. The settings page and the viewer panel do send requests, over plain HTTP.
 
 ## Why the logic's in Go
