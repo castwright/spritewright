@@ -274,6 +274,17 @@ func checkSheet(r *Report, dir fs.FS, label, sheet string, m Manifest, rows, col
 
 // blank reports whether every pixel in rect is fully transparent.
 func blank(img image.Image, rect image.Rectangle) bool {
+	if n, ok := img.(*image.NRGBA); ok { // most sheets, and a lot quicker
+		for y := rect.Min.Y; y < rect.Max.Y; y++ {
+			row := n.Pix[n.PixOffset(rect.Min.X, y):n.PixOffset(rect.Max.X, y)]
+			for i := 3; i < len(row); i += 4 {
+				if row[i] != 0 {
+					return false
+				}
+			}
+		}
+		return true
+	}
 	for y := rect.Min.Y; y < rect.Max.Y; y++ {
 		for x := rect.Min.X; x < rect.Max.X; x++ {
 			if _, _, _, a := img.At(x, y).RGBA(); a != 0 {

@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -25,12 +26,26 @@ import (
 	"github.com/castwright/spritewright/internal/source"
 )
 
-func copyDefaultPack(t *testing.T, to string) {
+// defaultFiles is the default pack as it ships. Drawing it again takes seconds.
+func defaultFiles(t *testing.T) map[string][]byte {
 	t.Helper()
-	files, err := defaultpack.Generate()
+	out := map[string][]byte{}
+	dir := defaultpack.Files()
+	names, err := fs.ReadDir(dir, ".")
 	if err != nil {
 		t.Fatal(err)
 	}
+	for _, n := range names {
+		if out[n.Name()], err = fs.ReadFile(dir, n.Name()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return out
+}
+
+func copyDefaultPack(t *testing.T, to string) {
+	t.Helper()
+	files := defaultFiles(t)
 	if err := os.MkdirAll(to, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -169,10 +184,7 @@ func TestHeroLooksAreBuiltInButNotOffered(t *testing.T) {
 // addPack adds a pack to reg that's the default one's art under other ids.
 func addPack(t *testing.T, reg *pack.Registry, id string, sprites ...string) {
 	t.Helper()
-	files, err := defaultpack.Generate()
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := defaultFiles(t)
 	var m pack.Manifest
 	if err := json.Unmarshal(files[pack.ManifestName], &m); err != nil {
 		t.Fatal(err)
@@ -353,10 +365,7 @@ func TestPackImportCommand(t *testing.T) {
 // folder of the same name replaces one.
 func TestArtPacksAreOfferedButOff(t *testing.T) {
 	dir := t.TempDir()
-	files, err := defaultpack.Generate()
-	if err != nil {
-		t.Fatal(err)
-	}
+	files := defaultFiles(t)
 	if err := os.Mkdir(filepath.Join(dir, "cats"), 0o755); err != nil {
 		t.Fatal(err)
 	}

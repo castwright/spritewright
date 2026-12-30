@@ -113,6 +113,18 @@ func checkPalettes(r *Report, label string, a Avatar, sheet image.Image) {
 // colorsOf is every colour on img that isn't fully transparent.
 func colorsOf(img image.Image) map[rgb]bool {
 	out := map[rgb]bool{}
+	if n, ok := img.(*image.NRGBA); ok { // most sheets, and a lot quicker
+		var last rgb
+		for i := 0; i+3 < len(n.Pix); i += 4 {
+			if n.Pix[i+3] == 0 {
+				continue
+			}
+			if c := (rgb{n.Pix[i], n.Pix[i+1], n.Pix[i+2]}); c != last || len(out) == 0 {
+				out[c], last = true, c
+			}
+		}
+		return out
+	}
 	b := img.Bounds()
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {

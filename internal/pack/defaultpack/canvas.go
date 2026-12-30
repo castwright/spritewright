@@ -72,30 +72,47 @@ func inEllipse(x, y, cx, cy, rx, ry float64) bool {
 }
 
 func (c canvas) disc(cx, cy, rx, ry float64, k ink) {
-	c.fill(func(x, y float64) (ink, bool) { return k, inEllipse(x, y, cx, cy, rx, ry) })
+	for j := int(cy - ry - 1); j <= int(cy+ry+1); j++ {
+		for i := int(cx - rx - 1); i <= int(cx+rx+1); i++ {
+			if inEllipse(float64(i)+0.5, float64(j)+0.5, cx, cy, rx, ry) {
+				c.dot(i, j, k)
+			}
+		}
+	}
 }
 
 // solid is a rounded thing lit from the upper left. half is how far it goes
 // either side of cx at each height, from 0 at the top to 1 at the bottom.
 func (c canvas) solid(cx, top, bottom float64, t tone, half func(v float64) float64) {
 	h := bottom - top
-	in := func(x, y float64) bool {
-		v := (y - top) / h
-		v = snap(v)
-		return v >= 0 && v <= 1 && snap(math.Abs(x-cx)) <= snap(half(v))
-	}
 	wide := half(0.5)
-	c.fill(func(x, y float64) (ink, bool) {
-		switch {
-		case !in(x, y):
-			return ink{}, false
-		case !in(x+2, y+2.5):
-			return t.dark, true
-		case inEllipse(x, y, cx-wide*0.45, top+h*0.27, wide*0.3, h*0.13):
-			return t.light, true
+	// How far it goes at height y, less than nothing above and below it.
+	reach := func(y float64) float64 {
+		v := snap((y - top) / h)
+		if v < 0 || v > 1 {
+			return -1
 		}
-		return t.mid, true
-	})
+		return snap(half(v))
+	}
+	for j := range size {
+		y := float64(j) + 0.5
+		here, below := reach(y), reach(y+2.5)
+		if here < 0 {
+			continue
+		}
+		for i := range size {
+			x := float64(i) + 0.5
+			switch {
+			case snap(math.Abs(x-cx)) > here:
+			case snap(math.Abs(x+2-cx)) > below:
+				c.dot(i, j, t.dark)
+			case inEllipse(x, y, cx-wide*0.45, top+h*0.27, wide*0.3, h*0.13):
+				c.dot(i, j, t.light)
+			default:
+				c.dot(i, j, t.mid)
+			}
+		}
+	}
 }
 
 func (c canvas) ball(cx, cy, rx, ry float64, t tone) {
