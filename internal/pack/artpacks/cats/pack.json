@@ -59,32 +59,190 @@
     {
       "id": "ginger-cat",
       "name": "Ginger cat",
-      "sheet": "ginger-cat.png"
+      "sheet": "ginger-cat.png",
+      "palettes": [
+        {
+          "id": "cream",
+          "name": "Cream",
+          "colors": {
+            "#9b7521": "#d4b88e",
+            "#88671d": "#cfaf7f",
+            "#88671c": "#ceaf7f",
+            "#b59858": "#e7d7c0",
+            "#6b5012": "#c59f67",
+            "#785b18": "#caa772",
+            "#95701f": "#d2b589",
+            "#8f6c1f": "#d1b285",
+            "#d6c295": "#f9f6f0"
+          }
+        },
+        {
+          "id": "chocolate",
+          "name": "Chocolate",
+          "colors": {
+            "#9b7521": "#613b2b",
+            "#88671d": "#543426",
+            "#88671c": "#533326",
+            "#b59858": "#8d5740",
+            "#6b5012": "#3e261c",
+            "#785b18": "#482d21",
+            "#95701f": "#5c3929",
+            "#8f6c1f": "#593728",
+            "#d6c295": "#b87b60"
+          }
+        }
+      ]
     },
     {
       "id": "black-cat",
       "name": "Black cat",
-      "sheet": "black-cat.png"
+      "sheet": "black-cat.png",
+      "palettes": [
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#1d2020": "#304863",
+            "#2d3131": "#44668d",
+            "#171919": "#283b52",
+            "#131616": "#233549",
+            "#101212": "#1f2e40"
+          }
+        },
+        {
+          "id": "purple",
+          "name": "Purple",
+          "colors": {
+            "#1d2020": "#4e3063",
+            "#2d3131": "#6f448d",
+            "#171919": "#402852",
+            "#131616": "#392349",
+            "#101212": "#321f40"
+          }
+        }
+      ]
     },
     {
       "id": "siamese-cat",
       "name": "Siamese cat",
-      "sheet": "siamese-cat.png"
+      "sheet": "siamese-cat.png",
+      "palettes": [
+        {
+          "id": "flame",
+          "name": "Flame",
+          "colors": {
+            "#625956": "#cb6f33",
+            "#554c48": "#b3622d",
+            "#5d5b5b": "#cb6f33",
+            "#836d67": "#d78e5e",
+            "#66605d": "#ce763b",
+            "#716f6f": "#d48855"
+          }
+        },
+        {
+          "id": "lilac",
+          "name": "Lilac",
+          "colors": {
+            "#625956": "#997ba3",
+            "#554c48": "#8d6b98",
+            "#5d5b5b": "#997ba3",
+            "#836d67": "#b098b8",
+            "#66605d": "#9e81a8",
+            "#716f6f": "#ab92b4"
+          }
+        }
+      ]
     },
     {
       "id": "sphynx-cat",
       "name": "Sphynx cat",
-      "sheet": "sphynx-cat.png"
+      "sheet": "sphynx-cat.png",
+      "palettes": [
+        {
+          "id": "ginger",
+          "name": "Ginger",
+          "colors": {
+            "#6c6c6c": "#a76431",
+            "#5c5b5b": "#8e5529"
+          }
+        },
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#6c6c6c": "#4f6f93",
+            "#5c5b5b": "#435e7d"
+          }
+        }
+      ]
     },
     {
       "id": "fluffy-cat",
       "name": "Fluffy cat",
-      "sheet": "fluffy-cat.png"
+      "sheet": "fluffy-cat.png",
+      "palettes": [
+        {
+          "id": "cream",
+          "name": "Cream",
+          "colors": {
+            "#d1d1d1": "#e6cda8",
+            "#adadad": "#d6ae72",
+            "#e6e6e6": "#efdfc6",
+            "#c3bab2": "#dcba86",
+            "#8d8d8d": "#c99343",
+            "#7d746c": "#ac7b32",
+            "#7e7e7e": "#ba8536",
+            "#595959": "#835e26"
+          }
+        },
+        {
+          "id": "smoke",
+          "name": "Smoke",
+          "colors": {
+            "#d1d1d1": "#616a7b",
+            "#adadad": "#4e5563",
+            "#e6e6e6": "#6c7689",
+            "#c3bab2": "#555d6c",
+            "#8d8d8d": "#3d434e",
+            "#7d746c": "#30343d",
+            "#7e7e7e": "#353a44",
+            "#595959": "#22252b"
+          }
+        }
+      ]
     },
     {
       "id": "tabby-cat",
       "name": "Tabby cat",
-      "sheet": "tabby-cat.png"
+      "sheet": "tabby-cat.png",
+      "palettes": [
+        {
+          "id": "brown",
+          "name": "Brown",
+          "colors": {
+            "#a8a9a9": "#b38f6b",
+            "#4f4f4f": "#55402c",
+            "#848484": "#936f4c",
+            "#a0a0a0": "#ae8862",
+            "#c0c0c0": "#c1a487",
+            "#646464": "#6d5338",
+            "#d6d6d6": "#ceb7a0"
+          }
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "colors": {
+            "#a8a9a9": "#e4a05c",
+            "#4f4f4f": "#814b15",
+            "#848484": "#d87d23",
+            "#a0a0a0": "#e2984e",
+            "#c0c0c0": "#ebb682",
+            "#646464": "#a35f1b",
+            "#d6d6d6": "#f1cba6"
+          }
+        }
+      ]
     }
   ],
   "format": 0,

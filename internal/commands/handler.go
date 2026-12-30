@@ -3,6 +3,7 @@ package commands
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -235,24 +236,28 @@ func (h *Handler) list(cfg Config) string {
 		}
 	}
 	var packs [][]string // each pack's names, in order
-	var names []string
+	var names []string   // with their palettes
 	for i, ch := range choices {
 		name := ch.Sprite
 		if first[strings.ToLower(name)] != ch.Pack {
 			name = ch.Pack + "/" + name
 		}
-		if len(palettes[i]) > 0 {
-			name += " (" + strings.Join(palettes[i], ", ") + ")"
-		}
 		if i == 0 || choices[i-1].Pack != ch.Pack {
 			packs = append(packs, nil)
 		}
 		packs[len(packs)-1] = append(packs[len(packs)-1], name)
+		if len(palettes[i]) > 0 {
+			name += " (" + strings.Join(palettes[i], ", ") + ")"
+		}
 		names = append(names, name)
 	}
 	intro := "Pick one with " + cfg.Prefix + cfg.Commands[Avatar].Word + ": "
 	all := intro + strings.Join(names, ", ")
 	if len(packs) == 1 || utf8.RuneCountInString(all) <= avatars.DefaultBubbleText {
+		return all
+	}
+	// Room for the avatars matters more than for their palettes.
+	if all = intro + strings.Join(slices.Concat(packs...), ", "); utf8.RuneCountInString(all) <= avatars.DefaultBubbleText {
 		return all
 	}
 	return intro + some(packs, avatars.DefaultBubbleText-utf8.RuneCountInString(intro))

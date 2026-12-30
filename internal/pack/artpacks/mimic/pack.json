@@ -47,7 +47,36 @@
     {
       "id": "mimic",
       "name": "Mimic",
-      "sheet": "mimic.png"
+      "sheet": "mimic.png",
+      "palettes": [
+        {
+          "id": "green",
+          "name": "Green",
+          "colors": {
+            "#694f62": "#437639",
+            "#966c6c": "#5ea550",
+            "#45293f": "#284722"
+          }
+        },
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#694f62": "#355c83",
+            "#966c6c": "#4c81b6",
+            "#45293f": "#20374e"
+          }
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "colors": {
+            "#694f62": "#8c6c23",
+            "#966c6c": "#c49831",
+            "#45293f": "#544115"
+          }
+        }
+      ]
     }
   ],
   "format": 0,

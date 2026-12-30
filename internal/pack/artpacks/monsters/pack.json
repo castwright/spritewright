@@ -29,37 +29,197 @@
     {
       "id": "skeleton",
       "name": "Skeleton",
-      "sheet": "skeleton.png"
+      "sheet": "skeleton.png",
+      "palettes": [
+        {
+          "id": "red",
+          "name": "Red",
+          "colors": {
+            "#633b13": "#731b21",
+            "#41280f": "#4e1216",
+            "#583b1e": "#731b21",
+            "#4f3112": "#5e161b",
+            "#36230f": "#431013"
+          }
+        },
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#633b13": "#1d4276",
+            "#41280f": "#142d50",
+            "#583b1e": "#1d4276",
+            "#4f3112": "#183761",
+            "#36230f": "#112745"
+          }
+        }
+      ]
     },
     {
       "id": "mushroom",
       "name": "Mushroom",
-      "sheet": "mushroom.png"
+      "sheet": "mushroom.png",
+      "palettes": [
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#612128": "#204982",
+            "#341014": "#112644",
+            "#2b0d10": "#0e1f38"
+          }
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "colors": {
+            "#612128": "#b07c13",
+            "#341014": "#5c410a",
+            "#2b0d10": "#4c3508"
+          }
+        }
+      ]
     },
     {
       "id": "goblin",
       "name": "Goblin",
-      "sheet": "goblin.png"
+      "sheet": "goblin.png",
+      "palettes": [
+        {
+          "id": "red",
+          "name": "Red",
+          "colors": {
+            "#2b3b18": "#471815",
+            "#53732c": "#882e27",
+            "#1d290e": "#2f100e"
+          }
+        },
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#2b3b18": "#173144",
+            "#53732c": "#2c5f83",
+            "#1d290e": "#0f212d"
+          }
+        }
+      ]
     },
     {
       "id": "flying-eye",
       "name": "Flying eye",
-      "sheet": "flying-eye.png"
+      "sheet": "flying-eye.png",
+      "palettes": [
+        {
+          "id": "purple",
+          "name": "Purple",
+          "colors": {
+            "#46301e": "#3a224c",
+            "#734f31": "#60387c",
+            "#20150c": "#1a0f21",
+            "#120d08": "#0f0914",
+            "#2f2217": "#291835"
+          }
+        },
+        {
+          "id": "green",
+          "name": "Green",
+          "colors": {
+            "#46301e": "#204426",
+            "#734f31": "#356f3f",
+            "#20150c": "#0e1e11",
+            "#120d08": "#08120a",
+            "#2f2217": "#172f1b"
+          }
+        }
+      ]
     },
     {
       "id": "rat",
       "name": "Rat",
-      "sheet": "rat.png"
+      "sheet": "rat.png",
+      "palettes": [
+        {
+          "id": "white",
+          "name": "White",
+          "colors": {
+            "#32353a": "#b4b9c4",
+            "#334054": "#cbced6",
+            "#2f233d": "#aab0bc",
+            "#1f1728": "#8e96a6"
+          }
+        },
+        {
+          "id": "brown",
+          "name": "Brown",
+          "colors": {
+            "#32353a": "#604027",
+            "#334054": "#785031",
+            "#2f233d": "#553923",
+            "#1f1728": "#382517"
+          }
+        }
+      ]
     },
     {
       "id": "green-slime",
       "name": "Green slime",
-      "sheet": "green-slime.png"
+      "sheet": "green-slime.png",
+      "palettes": [
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#2b890c": "#145c90",
+            "#024e51": "#3e0755",
+            "#3cab17": "#2177b4",
+            "#74de19": "#32badd",
+            "#01292b": "#21032d",
+            "#1c5723": "#222f5c",
+            "#001213": "#0f0114",
+            "#011e20": "#190321"
+          }
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "colors": {
+            "#2b890c": "#9a196b",
+            "#024e51": "#3b1249",
+            "#3cab17": "#c8218b",
+            "#74de19": "#e147a9",
+            "#01292b": "#1f0a27",
+            "#1c5723": "#521965",
+            "#001213": "#0e0411",
+            "#011e20": "#18071d"
+          }
+        }
+      ]
     },
     {
       "id": "bat",
       "name": "Bat",
-      "sheet": "bat.png"
+      "sheet": "bat.png",
+      "palettes": [
+        {
+          "id": "blue",
+          "name": "Blue",
+          "colors": {
+            "#1f0e14": "#0f192e",
+            "#501b2e": "#243c6c",
+            "#2a1b2e": "#19294a"
+          }
+        },
+        {
+          "id": "green",
+          "name": "Green",
+          "colors": {
+            "#1f0e14": "#0e2616",
+            "#501b2e": "#225934",
+            "#2a1b2e": "#173d24"
+          }
+        }
+      ]
     }
   ],
   "format": 0,

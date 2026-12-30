@@ -95,7 +95,7 @@ One sheet, more than one coloring. List the colors to swap on the avatar, and ea
 }
 ```
 
-That's `!avatar knight red` in chat, or a picture of its own in the viewer panel. `!avatars` lists it as `knight (red, gold)`.
+That's `!avatar knight red` in chat, or a picture of its own in the viewer panel. `!avatars` lists it as `knight (red, gold)`, or only `knight` when the list is too long for a bubble.
 
 - **Colors match exactly**, `#rrggbb` on the sheet to `#rrggbb` on stream. Shading is separate colors, so list each shade. Art with soft edges or gradients has too many to list; it needs a second sheet instead.
 - **See-through stays see-through.** A half-transparent pixel gets the new color at the same strength.
@@ -147,7 +147,7 @@ The row layout is from [Stream Avatars' own docs](https://docs.streamavatars.com
 
 ## The built-in packs
 
-These come with spritewright. Only `default` is on to start with: tick the others under *Sprite packs* on the settings page.
+These come with spritewright. All but `dogs` have [palettes](#palettes) too: a blue black cat, a gold knight, a red goblin. Only `default` is on to start with: tick the others under *Sprite packs* on the settings page.
 
 | Pack | Who's in it |
 |---|---|
@@ -158,7 +158,7 @@ These come with spritewright. Only `default` is on to start with: tick the other
 | `mimic` | A treasure chest with teeth |
 | `monsters` | Skeleton, mushroom, goblin, flying eye, rat, green slime, bat |
 
-Everything but `default` is by [LuizMelo](https://luizmelo.itch.io), who made it public domain (CC0): [cats](https://luizmelo.itch.io/pet-cat-pack), [dogs](https://luizmelo.itch.io/pet-dogs-pack), [knight](https://luizmelo.itch.io/hero-knight), and the monsters from [one](https://luizmelo.itch.io/monsters-creatures-fantasy) and [two](https://luizmelo.itch.io/monsters-creatures-fantasy-2), which is where the mimic's from. If you like them, buy LuizMelo a coffee there. We only rearranged the sheets.
+Everything but `default` is by [LuizMelo](https://luizmelo.itch.io), who made it public domain (CC0): [cats](https://luizmelo.itch.io/pet-cat-pack), [dogs](https://luizmelo.itch.io/pet-dogs-pack), [knight](https://luizmelo.itch.io/hero-knight), and the monsters from [one](https://luizmelo.itch.io/monsters-creatures-fantasy) and [two](https://luizmelo.itch.io/monsters-creatures-fantasy-2), which is where the mimic's from. If you like them, buy LuizMelo a coffee there. We rearranged the sheets and added the extra colorings.
 
 A folder in `packs/` with the same name replaces a built-in pack.
 
