@@ -34,7 +34,7 @@ func TestHatIsPartOfTheAvatar(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if want := 8 * (p.Manifest.Frame.Height + hats.Room); img.Bounds().Dy() != want {
+		if want := len(p.Manifest.Animations) * (p.Manifest.Frame.Height + hats.Room); img.Bounds().Dy() != want {
 			t.Errorf("%s is %d tall, want %d", a.Sheet, img.Bounds().Dy(), want)
 		}
 	}
