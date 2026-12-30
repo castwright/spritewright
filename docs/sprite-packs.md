@@ -108,7 +108,7 @@ That's `!avatar knight red` in chat, or a picture of its own in the viewer panel
 
 ## Hats
 
-Twelve hats come with spritewright: crown, top hat, party, wizard, cowboy, beanie, santa, halo, propeller, hard hat, chef and viking. Viewers put one on with `!hat crown`, or from the panel, and it's saved with their avatar. Pick another avatar and the hat comes along.
+Twenty hats come with spritewright: crown, top hat, party, wizard, cowboy, beanie, santa, halo, propeller, hard hat, chef, viking, pirate, graduation, bunny, flowers, headphones, cone, jester and rubber duck. Viewers put one on with `!hat crown`, or from the panel, and it's saved with their avatar. Pick another avatar and the hat comes along. `!hat` on its own names as many as fit in a bubble and says how many more there are; the panel shows them all.
 
 Every built-in avatar can wear them. Yours can too, once the pack says where its head is:
 
@@ -178,7 +178,7 @@ These come with spritewright. All but `dogs` have [palettes](#palettes) too: a b
 
 | Pack | Who's in it |
 |---|---|
-| `default` | Slime, berry, frost, bot, ghost, toadstool, duck, frog, cactus, pumpkin and toast, each in two more colors |
+| `default` | Slime, berry, frost, bot, ghost, toadstool, duck, frog, cactus, pumpkin, toast, penguin, snail, octopus, coffee, crab, bee, cupcake, fishbowl, UFO and speaker, each in two more colors |
 | `cats` | Ginger, black, siamese, sphynx, fluffy, tabby |
 | `dogs` | Golden retriever, akita, Great Dane, schnauzer, Saint Bernard, Siberian husky |
 | `knight` | A knight |

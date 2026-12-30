@@ -59,13 +59,13 @@ form button { border-radius: 0 6px 6px 0; }
 .stage .sprite { position: absolute; bottom: 0; left: calc(var(--ax) * var(--k) * -1px); transform-origin: calc(var(--ax) * var(--k) * 1px) 50%; }
 .left .sprite { scale: -1 1; }
 @keyframes frames { to { background-position-x: calc(var(--n) * var(--w) * var(--k) * -1px); } }
-/* The 2 is so nobody gets yesterday's sheet, cut to a different size, from their cache. */
-.ours { --w: 48; --h: 48; --sw: 288; --sh: 384; --ax: 24; --n: 6; --fps: 5; }
-.slime { background-image: url("/art/default/slime.png?2"); }
-.duck { background-image: url("/art/default/duck.png?2"); }
-.frog { background-image: url("/art/default/frog.png?2"); }
-.toadstool { background-image: url("/art/default/toadstool.png?2"); }
-.bot { background-image: url("/art/default/bot.png?2"); }
+/* The 3 is so nobody gets yesterday's sheet, cut to a different size, from their cache. */
+.ours { --w: 48; --h: 48; --sw: 288; --sh: 432; --ax: 24; --n: 6; --fps: 5; }
+.slime { background-image: url("/art/default/slime.png?3"); }
+.duck { background-image: url("/art/default/duck.png?3"); }
+.frog { background-image: url("/art/default/frog.png?3"); }
+.toadstool { background-image: url("/art/default/toadstool.png?3"); }
+.bot { background-image: url("/art/default/bot.png?3"); }
 .cat { --w: 31; --h: 16; --sw: 403; --sh: 128; --ax: 15; --n: 10; --fps: 8; }
 .ginger { background-image: url("/art/cats/ginger-cat.png"); }
 .black { background-image: url("/art/cats/black-cat.png"); }

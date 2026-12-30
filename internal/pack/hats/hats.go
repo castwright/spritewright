@@ -38,6 +38,7 @@ var paint = map[byte]color.NRGBA{
 	'v': {0x8a, 0x5c, 0xd6, 0xff}, 'V': {0x5a, 0x38, 0x9c, 0xff}, // purple
 	'k': {0x3d, 0x3a, 0x4c, 0xff}, 'K': {0x6b, 0x68, 0x80, 0xff}, // black and its shine
 	'n': {0xb8, 0x7a, 0x45, 0xff}, 'N': {0x7d, 0x4b, 0x2e, 0xff}, // brown
+	'c': {0xff, 0x7a, 0x2e, 0xff}, 'C': {0xc4, 0x4f, 0x24, 0xff}, // orange
 	'm': {0xb9, 0xc0, 0xcc, 0xff}, 'M': {0x7d, 0x86, 0x96, 0xff}, // metal
 }
 
@@ -247,6 +248,151 @@ ww#mm#ws
  #mmmM#
  #yoyo#
   #### `},
+	{"pirate", "Pirate hat", 3, `
+      ####
+    ##kkkk##
+   #kkkkkkkk#
+ ##Kkkwwwwkkk##
+#Kkkkk#ww#kkkkk#
+#kkkkkwwwwkkkkk#
+#kkkkkkwwkkkkkk#
+ #yyyyyyyyyyyy#
+  ############ `, `
+   ###
+ ##kkk##
+#Kkw#wkk#
+#kkkwkkk#
+ #yyyyy#
+  ##### `},
+	{"graduation", "Graduation cap", 3, `
+       ###
+    ###kkk###
+ ###kkkkkkkkk###
+#kkkkkkkyykkkkkk#
+ ###KkkkkkyyK###
+   ####KKK##y#
+   #kk###kk#y#
+   #kkkkkkk#y#
+   #KKKKKKK#yy#
+    ####### ## `, `
+   ###
+ ##kkk##
+#kkkyykk#
+ ##KKK#y#
+ #kkkk#y#
+  #### # `},
+	{"bunny", "Bunny ears", 2, `
+  ##
+ #ww#   ####
+#wpps# #wwww#
+#wpps# #wppww#
+#wpps# #wps#ws#
+#wpps# #wps#ss#
+#wpps# #wps###
+#wpps# #wps#
+ #wps###wps#
+ #ppppppppP#
+  ######### `, `
+ #   ##
+#w# #ww#
+#p# #p#w#
+#p# #p##
+#p###p#
+#ppppP#
+ ##### `},
+	{"flowers", "Flower crown", 3, `
+  ##   ##   ##
+ #pp# #ww# #bb#
+#pyyp#wyyw#byyb#
+#pyyp#wyyw#byyb#
+#gppggGwwGggbbg#
+#GggGGggGGggGgG#
+ ############## `, `
+ ## ##
+#pp#ww#
+#yp#yw#
+#pp#ww#
+#gGgGg#
+ ##### `},
+	{"headphones", "Headphones", 8, `
+      ########
+    ##KKkkkkkk##
+   #Kkkkkkkkkkkk#
+  #kkk########kkk#
+ #kk##        ##kk#
+####            ####
+#rr#            #rr#
+#rrR#          #rrR#
+#rrR#          #rrR#
+#rrR#          #rrR#
+#rR#            #rR#
+ ##              ## `, `
+  #####
+ #Kkkkk#
+#kk###kk#
+#r#   #r#
+#R#   #R#
+ #     # `},
+	{"cone", "Traffic cone", 2, `
+      ##
+     #cc#
+     #cc#
+    #cccC#
+    #wwws#
+    #wwws#
+   #ccccCC#
+   #ccccCC#
+  #wwwwwwss#
+  #wwwwwwss#
+  #ccccccCC#
+###ccccccCC###
+#ccccccccccCC#
+ ############ `, `
+   ##
+  #cC#
+  #ws#
+ #cccC#
+ #wwws#
+##cccC##
+#cccccC#
+ ###### `},
+	{"jester", "Jester hat", 3, `
+       ###
+      #yyy#
+  ###  #g#  ###
+ #rrr##ggG##vvv#
+#rrrrr#ggG#vvvvv#
+#rr#rrrggGvvv#vv#
+#rr##rrggGvv##vv#
+#yy##rrggGvv##yy#
+#yy##ooooooo##yy#
+ ##  #######  ## `, `
+    ##
+ ###yy###
+#rr#gg#vv#
+#r#rggv#v#
+#y#rggv#y#
+ # #oo# #
+    ## `},
+	{"rubber-duck", "Rubber duck", 1, `
+      ####
+     #wyyy#
+     #yy#yy##
+     #yyyyccc#
+ #   #yyyy##
+#y###yyyyy#
+#yyyyyyyyyy#
+#yyoooyyyyy#
+#yyyoooyyyo#
+ #oyyyyyoo#
+  ######## `, `
+   ###
+  #yyy#
+  #y#ycc
+#  yyy#
+#yyyyyy#
+#yooyyo#
+ ###### `},
 }
 
 // Find is the hat with an id or a name like that.
@@ -307,7 +453,11 @@ func (h Hat) Wear(sheet image.Image, frame image.Point, head Head, rows map[stri
 	size := hat.Bounds().Size()
 	sink := h.sink
 	if head.Width <= smallHead {
-		sink = min(sink, 1) // there's not much face to spare
+		if sink > 5 { // it goes round the head, not over it
+			sink /= 2
+		} else {
+			sink = min(sink, 1) // there's not much face to spare
+		}
 	}
 	done := map[image.Point]bool{} // two animations can share a row
 	for name, a := range rows {

@@ -15,6 +15,7 @@ var animations = map[string]pack.Animation{
 	"sit":    {Row: 5, Frames: 4, FPS: 10},
 	"stand":  {Row: 6, Frames: 4, FPS: 12},
 	"dance":  {Row: 7, Frames: 6, FPS: 7, Loop: true},
+	"hug":    {Row: 8, Frames: 6, FPS: 5, Loop: true},
 }
 
 // pose is what a character's doing in one frame.
@@ -29,7 +30,8 @@ type pose struct {
 	sway   float64 // -1 to 1, for whatever dangles
 	blink  bool
 	shout  bool
-	swipe  int // the attack's arc: 1 to 3, and 0 for none
+	hug    float64 // how far the arms go round someone in front, 0 to 1
+	swipe  int     // the attack's arc: 1 to 3, and 0 for none
 }
 
 func poseOf(anim string, i int) pose {
@@ -63,6 +65,11 @@ func poseOf(anim string, i int) pose {
 		return pose{
 			lean: []float64{-4, 0, 4, 4, 0, -4}[i], lift: []float64{0, 3, 0, 0, 3, 0}[i], squash: []float64{0.4, -0.4, 0.4, 0.4, -0.4, 0.4}[i],
 			step: []float64{0.6, 0, -0.6, -0.6, 0, 0.6}[i], arms: []float64{1, 0.5, 0, 0, 0.5, 1}[i], sway: []float64{1, 0, -1, -1, 0, 1}[i],
+		}
+	case "hug": // two squeezes and a rock
+		return pose{
+			lean: []float64{2, 3, 4, 4, 4, 3}[i], squash: []float64{0, 0.15, 0.35, 0.15, 0.35, 0.15}[i],
+			hug: []float64{0.7, 0.9, 1, 0.9, 1, 0.9}[i], sway: turn,
 		}
 	}
 	return pose{}
@@ -100,10 +107,15 @@ func (c canvas) feet(p pose, gap, legs float64, leg, foot ink) float64 {
 	return base - 1 - legs
 }
 
-// face draws eyes and a mouth, looking right. y is the eyes' top.
-func (c canvas) face(p pose, x, y, gap float64) {
+// eyes draws a pair looking right, y at their top, and says where the mouth
+// under them goes.
+func (c canvas) eyes(p pose, x, y, gap float64) (int, int) {
 	l, r, t := round(x-gap/2)-1, round(x+gap/2)-1, round(y)
 	for _, e := range []int{l, r} {
+		if p.hug > 0 {
+			c.happy(e, t, line)
+			continue
+		}
 		if p.blink {
 			c.box(e, t+2, 3, 1, line)
 			continue
@@ -111,27 +123,44 @@ func (c canvas) face(p pose, x, y, gap float64) {
 		c.box(e, t, 2, 4, line)
 		c.dot(e, t, white)
 	}
-	m := (l + r) / 2
+	if p.shout && (p.swipe > 0 || p.lean < 0) { // cross about it
+		c.dot(l-1, t-2, line)
+		c.dot(l, t-2, line)
+		c.dot(l+1, t-1, line)
+		c.dot(r+2, t-2, line)
+		c.dot(r+1, t-2, line)
+		c.dot(r, t-1, line)
+	}
+	return (l + r) / 2, t + 4
+}
+
+// happy is an eye shut in a smile.
+func (c canvas) happy(x, y int, k ink) {
+	c.box(x-1, y+1, 1, 2, k)
+	c.box(x, y, 2, 1, k)
+	c.box(x+2, y+1, 1, 2, k)
+}
+
+// face draws eyes and a mouth, looking right. y is the eyes' top.
+func (c canvas) face(p pose, x, y, gap float64) {
+	m, t := c.eyes(p, x, y, gap)
 	if p.shout {
-		c.box(m, t+5, 3, 3, line)
-		c.box(m, t+7, 3, 1, blush)
-		if p.swipe > 0 || p.lean < 0 { // cross about it
-			c.dot(l-1, t-2, line)
-			c.dot(l, t-2, line)
-			c.dot(l+1, t-1, line)
-			c.dot(r+2, t-2, line)
-			c.dot(r+1, t-2, line)
-			c.dot(r, t-1, line)
-		}
+		c.box(m, t+1, 3, 3, line)
+		c.box(m, t+3, 3, 1, blush)
 		return
 	}
-	c.dot(m-1, t+4, line)
-	c.box(m, t+5, 3, 1, line)
-	c.dot(m+3, t+4, line)
+	c.dot(m-1, t, line)
+	c.box(m, t+1, 3, 1, line)
+	c.dot(m+3, t, line)
 }
 
 // hands draws a pair of arms from the shoulders, w either side at height y.
 func (c canvas) hands(p pose, w, y float64, k ink) {
+	if p.hug > 0 { // both of them round whoever's in front
+		c.limb(middle+w-3, y-1, middle+w+5*p.hug, y-3, k)
+		c.limb(middle+w-3, y+3, middle+w+4*p.hug, y+3, k)
+		return
+	}
 	for _, side := range []float64{-1, 1} {
 		x := middle + side*w - 1
 		up := p.arms
