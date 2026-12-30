@@ -305,6 +305,10 @@ func (h Hat) Wear(sheet image.Image, frame image.Point, head Head, rows map[stri
 	}
 	hat := h.picture(head.Width)
 	size := hat.Bounds().Size()
+	sink := h.sink
+	if head.Width <= smallHead {
+		sink = min(sink, 1) // there's not much face to spare
+	}
 	done := map[image.Point]bool{} // two animations can share a row
 	for name, a := range rows {
 		for i, top := range head.Tops[name] {
@@ -314,7 +318,7 @@ func (h Hat) Wear(sheet image.Image, frame image.Point, head Head, rows map[stri
 			}
 			done[cell] = true
 			box := image.Rect(i*frame.X, a.Row*(frame.Y+Room), (i+1)*frame.X, (a.Row+1)*(frame.Y+Room))
-			at := image.Pt(box.Min.X+top[0]-size.X/2, box.Min.Y+Room+top[1]+h.sink-size.Y)
+			at := image.Pt(box.Min.X+top[0]-size.X/2, box.Min.Y+Room+top[1]+sink-size.Y)
 			put := image.Rectangle{Min: at, Max: at.Add(size)}
 			clip := put.Intersect(box) // never into the frame next door
 			draw.Draw(out, clip, hat, clip.Min.Sub(at), draw.Over)

@@ -45,6 +45,7 @@ Real chat comes from [Chatwright](https://github.com/castwright/chatwright) runn
 | Command | What it does | Cooldown |
 |---|---|---|
 | `!jump` | your avatar jumps | 5 s each |
+| `!hat <name>` | puts a hat on: crown, top hat, wizard, propeller and more; `!hat off` takes it off | 10 s each |
 | `!color <name or #hex>` | changes your name tag colour: red, orange, yellow, green, teal, blue, purple, pink, white, gray, gold, or `#rrggbb` | 10 s each |
 | `!avatar <name>` | picks a different avatar, or a coloring of one like `!avatar slime orange`; `!avatar pack/name` when two packs share a name | 10 s each |
 | `!avatars` | lists the avatars in your bubble, or a few from each pack when they don't all fit | 30 s for everyone |

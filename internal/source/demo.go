@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/castwright/spritewright/internal/pack/hats"
 )
 
 // MaxDemo is the most chatters a Demo makes up.
@@ -214,6 +216,8 @@ func (s *demoShow) typed(n int) string {
 		id, arg = "hug", s.other(n)
 	case r < 44:
 		id = "sit"
+	case r < 50:
+		id, arg = "hat", hats.All[s.rng.IntN(len(hats.All))].ID
 	default:
 		return ""
 	}

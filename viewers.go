@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 	"path/filepath"
+	"strings"
 
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/source"

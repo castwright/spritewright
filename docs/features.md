@@ -30,13 +30,14 @@ The list is in the [README](../README.md#chat-commands). The rules around it:
 - **They sit down by themselves too,** now and then, for 8 to 20 seconds. `!sit` is for staying down.
 - **`!sit` survives other people.** Get attacked or hugged and you sit back down after. Any command of your own stands you up.
 - **`!avatar` with a name it doesn't know** answers with the list, like `!avatars`.
+- **`!hat` on its own** lists the hats. A hat stays on when you change avatar, as long as the new one [has a head for it](sprite-packs.md#hats).
 - **Each command can be turned off, renamed or limited** to subscribers, VIPs, mods or the broadcaster on the settings page.
 
 If an upgrade adds a command whose word you already gave to another one, yours keeps it and the new one starts turned off.
 
 ## Viewer panel
 
-A page of buttons for what the chat commands do: pick an avatar and see it first, set a name tag colour, jump, dance, sit, or hug or attack someone on screen. It has the same rules as chat — your roles, cooldowns, switched-off commands and ignore list all count, and a cooldown started in one counts in the other. Someone who isn't on screen walks on when they press something. Someone you've banned since Spritewright started doesn't, until they've chatted again; [older bans](viewer-panel.md#banned-viewers) need the ignore list.
+A page of buttons for what the chat commands do: pick an avatar and see it first, put a hat on it, set a name tag colour, jump, dance, sit, or hug or attack someone on screen. It has the same rules as chat — your roles, cooldowns, switched-off commands and ignore list all count, and a cooldown started in one counts in the other. Someone who isn't on screen walks on when they press something. Someone you've banned since Spritewright started doesn't, until they've chatted again; [older bans](viewer-panel.md#banned-viewers) need the ignore list.
 
 To try it, open `http://127.0.0.1:3232/panel` on the machine Spritewright runs on, and pick who to try it as. Getting it in front of viewers takes a relay on a server they can reach: [viewer-panel.md](viewer-panel.md). Viewers sign in with Twitch, or from chat on any platform: the page shows a code like `!panel 482163`, and typing it says who they are. Twitch viewers can have it on the channel page too, as [an extension](viewer-panel.md#the-twitch-extension) you register yourself.
 

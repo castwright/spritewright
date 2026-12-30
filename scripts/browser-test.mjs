@@ -414,14 +414,21 @@ async function panel(chrome, base) {
     if (typeof got === "string") throw new Error(`/panel says: ${got}`);
     return got > 0;
   });
-  const picked = `document.querySelector('.avatars [aria-pressed="true"]')?.textContent ?? ""`;
+  const pressed = (command) => `document.querySelector('[data-command="${command}"][aria-pressed="true"]')?.textContent ?? ""`;
+  const picked = pressed("avatar");
   const was = await page.eval(picked);
-  await page.eval(`document.querySelector('.avatars [aria-pressed="false"]').click()`);
+  await page.eval(`document.querySelector('[data-command="avatar"][aria-pressed="false"]').click()`);
   const now = await page.until("the pick to take", picked, (got) => got !== "" && got !== was);
   // Someone off screen walks on with their pick.
   await page.until("them to be on screen", `document.querySelector(".you p").textContent`, (got) => got === "You're on screen.");
+  await page.eval(`[...document.querySelectorAll('[data-command="hat"]')].at(-1).click()`);
+  const hat = await page.until("the hat to go on", pressed("hat"), (got) => got !== "" && got !== "No hat");
   await page.done();
-  return `${was} became ${now}`;
+  // The hat's drawn on the server, on the overlay's own picture.
+  const overlay = await Page.open(chrome, base, "/");
+  await overlay.until("the overlay to draw it", `[...(window.spritewright?.view.packs.sheets.entries() ?? [])].some(([k, v]) => k.endsWith("+viking") && v)`, Boolean);
+  await overlay.done();
+  return `${was} became ${now}, in a ${hat}`;
 }
 
 /**

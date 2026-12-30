@@ -106,6 +106,33 @@ That's `!avatar knight red` in chat, or a picture of its own in the viewer panel
 
 `pack check` warns about a color that isn't on the sheet, which is usually a typo or a shade the art program rounded.
 
+## Hats
+
+Twelve hats come with spritewright: crown, top hat, party, wizard, cowboy, beanie, santa, halo, propeller, hard hat, chef and viking. Viewers put one on with `!hat crown`, or from the panel, and it's saved with their avatar. Pick another avatar and the hat comes along.
+
+Every built-in avatar can wear them. Yours can too, once the pack says where its head is:
+
+```json
+{
+  "id": "knight", "name": "Knight", "sheet": "knight.png",
+  "head": {
+    "width": 14,
+    "tops": {
+      "idle": [[16, 4], [16, 4], [16, 5], [16, 5]],
+      "walk": [[17, 4], [17, 5], [17, 4], [17, 4], [17, 5], [17, 4]]
+    }
+  }
+}
+```
+
+- **`tops` has a point for every frame** of every animation in the pack: `[x, y]` from the frame's top left, in the middle of the top of the head. The hat sits there, a little over the brow.
+- **`width` is roughly how wide the head is.** Up to 9 pixels gets the small hats, made for cats.
+- **Tall hats don't get cut off.** Spritewright adds room above the frame.
+- **Palettes share the head.** A gold knight wears the same hats.
+- **No `head`, no hats.** That's fine: `!hat` says so, and the panel doesn't offer any.
+
+The hats are text in [`internal/pack/hats/hats.go`](https://github.com/castwright/spritewright/blob/main/internal/pack/hats/hats.go), a character to a pixel. Adding one means drawing it twice, big and small, and a line in the list.
+
 ## Coming from Stream Avatars
 
 `pack import` turns your Stream Avatars sprite sheets into a pack. It reads files you already have — nothing's downloaded, and the source folder is never written to.
@@ -139,7 +166,7 @@ The pack folder can't exist yet, unless it's empty. If something goes wrong, you
 - **Feet go on the bottom edge of the frame**, which is where Stream Avatars sheets usually have them. Move `anchor` if yours float.
 - **Scale and move speed don't come along,** because they're in that settings file too. Set `scale` and `speed` per avatar in `pack.json`. Both are times 1; Stream Avatars' normal move speed is 10, so its 5 is about `0.5` here.
 - **Color palettes don't come along,** because their format isn't public either. Type them in as [palettes](#palettes).
-- **Gear and collision boxes don't come along.** Neither does a `.zip` export — import the PNGs.
+- **Gear and collision boxes don't come along.** For hats, [say where the head is](#hats) and use the ones here. Neither does a `.zip` export — import the PNGs.
 
 `author` and `license` come out as `FILL ME IN` and `LicenseRef-FILL-ME-IN`. The pack loads like that, but fill them in before it goes anywhere: plenty of avatars aren't yours to share.
 
