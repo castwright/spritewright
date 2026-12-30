@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.27.0](https://github.com/castwright/spritewright/compare/v0.26.0...v0.27.0) (2026-12-30)
+
+
+### Features
+
+* **hats:** pirate, graduation, bunny, flowers, headphones, cone, jester and rubber duck ([b7e375b](https://github.com/castwright/spritewright/commit/b7e375b3d94c295c3fc0140317e5eca11110a109))
+* **pack:** ten more characters and a hug for everyone in the default pack ([12f0345](https://github.com/castwright/spritewright/commit/12f03459dd9d78548351fa220ea87a6869107b4d))
+* ten more characters, a hug and eight more hats ([46c38de](https://github.com/castwright/spritewright/commit/46c38def41cbb461d2a73d7296f36430bbee9f6a))
+
+
+### Bug Fixes
+
+* **extension:** fit Twitch's narrow panel, and give it a setup page ([de08dff](https://github.com/castwright/spritewright/commit/de08dffc9987ca4aaa04162f5f17a8ad68bdccb9))
+
 ## [0.26.0](https://github.com/castwright/spritewright/compare/v0.25.0...v0.26.0) (2026-12-30)
 
 
