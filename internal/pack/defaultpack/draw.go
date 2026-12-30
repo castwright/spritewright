@@ -11,6 +11,7 @@ package defaultpack
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -42,17 +43,34 @@ type character struct {
 	id, name string
 	shape    string // slime or bot
 	pal      palette
+	others   []recolor // the palettes it also comes in
+}
+
+// recolor is the body in another colour; the eyes and extras stay.
+type recolor struct {
+	id, name             string
+	body, shade, outline uint32
 }
 
 func rgb(hex uint32) color.NRGBA {
 	return color.NRGBA{uint8(hex >> 16), uint8(hex >> 8), uint8(hex), 0xff}
 }
 
+func hex(c color.NRGBA) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }
+
 var characters = []character{
-	{"slime", "Slime", "slime", palette{rgb(0x6ad15a), rgb(0x3f9b3a), rgb(0x1d3b1a), rgb(0x10140f), rgb(0xd8f7c8)}},
-	{"berry", "Berry", "slime", palette{rgb(0xf06aa8), rgb(0xb8437c), rgb(0x4a1730), rgb(0x1a0c12), rgb(0x5ac24a)}},
-	{"frost", "Frost", "slime", palette{rgb(0x7fd0f5), rgb(0x4a96c4), rgb(0x173a52), rgb(0x0d1a24), rgb(0xffffff)}},
-	{"bot", "Bot", "bot", palette{rgb(0xb7bcc6), rgb(0x7c828f), rgb(0x2b2e35), rgb(0x40e0ff), rgb(0xff5a4a)}},
+	{"slime", "Slime", "slime", palette{rgb(0x6ad15a), rgb(0x3f9b3a), rgb(0x1d3b1a), rgb(0x10140f), rgb(0xd8f7c8)}, []recolor{
+		{"orange", "Orange", 0xf59a3c, 0xbd6420, 0x4a230a}, {"purple", "Purple", 0xa77bf0, 0x7349b8, 0x2b1750},
+	}},
+	{"berry", "Berry", "slime", palette{rgb(0xf06aa8), rgb(0xb8437c), rgb(0x4a1730), rgb(0x1a0c12), rgb(0x5ac24a)}, []recolor{
+		{"blue", "Blue", 0x5f83f2, 0x3b57b8, 0x15204f}, {"gold", "Gold", 0xf7cf4a, 0xc2952a, 0x4d370c},
+	}},
+	{"frost", "Frost", "slime", palette{rgb(0x7fd0f5), rgb(0x4a96c4), rgb(0x173a52), rgb(0x0d1a24), rgb(0xffffff)}, []recolor{
+		{"mint", "Mint", 0x9af0cf, 0x56b894, 0x174a38}, {"rose", "Rose", 0xf9b3c4, 0xc97a90, 0x542636},
+	}},
+	{"bot", "Bot", "bot", palette{rgb(0xb7bcc6), rgb(0x7c828f), rgb(0x2b2e35), rgb(0x40e0ff), rgb(0xff5a4a)}, []recolor{
+		{"gold", "Gold", 0xe8c35a, 0xad8430, 0x3d2c0c}, {"dark", "Dark", 0x5c6273, 0x3c4150, 0x14161c},
+	}},
 }
 
 // pose is one frame's shape: how tall and wide the body is, how high it
@@ -232,7 +250,14 @@ func Manifest() pack.Manifest {
 		Animations: animations,
 	}
 	for _, c := range characters {
-		m.Avatars = append(m.Avatars, pack.Avatar{ID: c.id, Name: c.name, Sheet: c.id + ".png"})
+		a := pack.Avatar{ID: c.id, Name: c.name, Sheet: c.id + ".png"}
+		for _, o := range c.others {
+			a.Palettes = append(a.Palettes, pack.Palette{ID: o.id, Name: o.name, Colors: map[string]string{
+				hex(c.pal.body): hex(rgb(o.body)), hex(c.pal.shade): hex(rgb(o.shade)), hex(c.pal.outline): hex(rgb(o.outline)),
+				hex(lighten(c.pal.body)): hex(lighten(rgb(o.body))),
+			}})
+		}
+		m.Avatars = append(m.Avatars, a)
 	}
 	return m
 }

@@ -104,11 +104,16 @@ func Check(dir fs.FS) Report {
 	if len(m.Avatars) == 0 {
 		r.errorf("no avatars")
 	}
-	if len(m.Avatars) > MaxAvatars {
-		r.errorf("%d avatars; at most %d", len(m.Avatars), MaxAvatars)
+	count := len(m.Avatars)
+	for _, a := range m.Avatars {
+		count += len(a.Palettes)
 	}
-	seen := map[string]bool{}
+	if count > MaxAvatars {
+		r.errorf("%d avatars, counting palettes; at most %d", count, MaxAvatars)
+	}
+	seen, sheets := map[string]bool{}, map[string]bool{}
 	for i, a := range m.Avatars {
+		sheets[a.Sheet] = true
 		label := fmt.Sprintf("avatar %d", i)
 		if a.ID != "" {
 			label = "avatar " + a.ID
@@ -124,7 +129,20 @@ func Check(dir fs.FS) Report {
 		}
 		checkFactor(&r, label, "scale", a.Scale)
 		checkFactor(&r, label, "speed", a.Speed)
-		checkSheet(&r, dir, label, a.Sheet, m, rows, cols)
+		sheet := checkSheet(&r, dir, label, a.Sheet, m, rows, cols)
+		checkPalettes(&r, label, a, sheet)
+	}
+	// After every avatar's own id, so the palette gets the blame.
+	for _, a := range m.Avatars {
+		for _, p := range a.Palettes {
+			made := a.recolored(p)
+			for _, name := range []string{made.ID, made.Sheet} {
+				if seen[name] || sheets[name] {
+					r.errorf("avatar %s: palette %s makes %q, which is taken", a.ID, p.ID, name)
+				}
+			}
+			seen[made.ID] = true
+		}
 	}
 	return r
 }
@@ -186,40 +204,40 @@ func fallbackFor(name string) string {
 	return "idle"
 }
 
-// checkSheet checks one avatar's sprite sheet.
-func checkSheet(r *Report, dir fs.FS, label, sheet string, m Manifest, rows, cols int) {
+// checkSheet checks one avatar's sprite sheet, and returns it if it's a PNG.
+func checkSheet(r *Report, dir fs.FS, label, sheet string, m Manifest, rows, cols int) image.Image {
 	if sheet == "" {
 		r.errorf("%s: no sheet", label)
-		return
+		return nil
 	}
 	clean := path.Clean(sheet)
 	if clean != sheet || strings.HasPrefix(clean, "../") || path.IsAbs(clean) || !fs.ValidPath(clean) {
 		r.errorf("%s: sheet %q must be a plain path inside the pack", label, sheet)
-		return
+		return nil
 	}
 	if !strings.EqualFold(path.Ext(clean), ".png") {
 		r.errorf("%s: sheet %q isn't a .png", label, sheet)
-		return
+		return nil
 	}
 	st, err := fs.Stat(dir, clean)
 	if err != nil {
 		r.errorf("%s: sheet %q: %v", label, sheet, err)
-		return
+		return nil
 	}
 	if st.Size() > MaxSheetBytes {
 		r.errorf("%s: sheet %q is %d bytes; at most %d", label, sheet, st.Size(), MaxSheetBytes)
-		return
+		return nil
 	}
 	f, err := dir.Open(clean)
 	if err != nil {
 		r.errorf("%s: sheet %q: %v", label, sheet, err)
-		return
+		return nil
 	}
 	defer f.Close()
 	img, err := png.Decode(f)
 	if err != nil {
 		r.errorf("%s: sheet %q isn't a PNG: %v", label, sheet, err)
-		return
+		return nil
 	}
 
 	fw, fh := m.Frame.Width, m.Frame.Height
@@ -227,7 +245,7 @@ func checkSheet(r *Report, dir fs.FS, label, sheet string, m Manifest, rows, col
 	if b.Dx() < cols*fw || b.Dy() < rows*fh {
 		r.errorf("%s: sheet %q is %dx%d; the animations need at least %dx%d (%d columns × %d rows of %dx%d)",
 			label, sheet, b.Dx(), b.Dy(), cols*fw, rows*fh, cols, rows, fw, fh)
-		return
+		return img
 	}
 	if b.Dx()%fw != 0 || b.Dy()%fh != 0 {
 		r.warnf("%s: sheet %q is %dx%d, not a whole number of %dx%d frames", label, sheet, b.Dx(), b.Dy(), fw, fh)
@@ -250,6 +268,7 @@ func checkSheet(r *Report, dir fs.FS, label, sheet string, m Manifest, rows, col
 			}
 		}
 	}
+	return img
 }
 
 // blank reports whether every pixel in rect is fully transparent.

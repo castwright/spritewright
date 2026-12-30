@@ -76,9 +76,35 @@ Each has a `row`, a number of `frames`, a speed in `fps` and whether it `loop`s.
 - `scale` and `speed` are optional, per avatar: how big it's drawn and how fast it walks, times everyone else. Both are 0.25 to 4, and 1 when you leave them out. Whole-number scales keep pixels even; others can look a little ragged.
 - `license` is an SPDX id. The built-in pack is `CC0-1.0`; anything you're allowed to share works for your own.
 - Unknown keys are errors, so a typo doesn't quietly do nothing. [`schemas/pack.schema.json`](https://github.com/castwright/spritewright/blob/main/schemas/pack.schema.json) is the same rules as a JSON Schema, for editors.
+- `palettes` is optional, per avatar: the same sheet in [other colors](#palettes).
 - Limits: frames up to 512×512, 64 frames per animation, 60 fps, 200 avatars, 4 MiB per sheet. Keep sheets under 2 MiB if you use the [viewer panel](viewer-panel.md): bigger ones work on stream, but viewers don't get a picture to pick from.
 
 Only `pack.json` and the sheets it names are served to the overlay; anything else in the folder stays put.
+
+## Palettes
+
+One sheet, more than one coloring. List the colors to swap on the avatar, and each palette becomes a look viewers can pick:
+
+```json
+{
+  "id": "knight", "name": "Knight", "sheet": "knight.png",
+  "palettes": [
+    { "id": "red", "name": "Red", "colors": { "#3b5dc9": "#b13e53", "#29366f": "#5d275d" } },
+    { "id": "gold", "name": "Gold", "colors": { "#3b5dc9": "#ffcd75", "#29366f": "#ef7d57" } }
+  ]
+}
+```
+
+That's `!avatar knight red` in chat, or a picture of its own in the viewer panel. `!avatars` lists it as `knight (red, gold)`.
+
+- **Colors match exactly**, `#rrggbb` on the sheet to `#rrggbb` on stream. Shading is separate colors, so list each shade. Art with soft edges or gradients has too many to list; it needs a second sheet instead.
+- **See-through stays see-through.** A half-transparent pixel gets the new color at the same strength.
+- **Everything else is shared:** the animations, `scale` and `speed`.
+- **A new viewer can get one.** The avatar's picked first and its coloring second, so ten palettes don't make an avatar turn up ten times as often.
+- **Saved picks go by name.** `knight-red` is what's remembered, so renaming a palette's `id` drops it for anyone wearing it.
+- **Each palette counts toward the 200 avatars**, and `knight-red` can't also be another avatar's id.
+
+`pack check` warns about a color that isn't on the sheet, which is usually a typo or a shade the art program rounded.
 
 ## Coming from Stream Avatars
 
@@ -112,7 +138,8 @@ The pack folder can't exist yet, unless it's empty. If something goes wrong, you
 - **Short animations get filled out.** Every avatar in a pack shares one frame count per animation, so a shorter loop repeats and a shorter jump holds its last frame.
 - **Feet go on the bottom edge of the frame**, which is where Stream Avatars sheets usually have them. Move `anchor` if yours float.
 - **Scale and move speed don't come along,** because they're in that settings file too. Set `scale` and `speed` per avatar in `pack.json`. Both are times 1; Stream Avatars' normal move speed is 10, so its 5 is about `0.5` here.
-- **Gear, color palettes and collision boxes don't come along.** Neither does a `.zip` export — import the PNGs.
+- **Color palettes don't come along,** because their format isn't public either. Type them in as [palettes](#palettes).
+- **Gear and collision boxes don't come along.** Neither does a `.zip` export — import the PNGs.
 
 `author` and `license` come out as `FILL ME IN` and `LicenseRef-FILL-ME-IN`. The pack loads like that, but fill them in before it goes anywhere: plenty of avatars aren't yours to share.
 
@@ -124,7 +151,7 @@ These come with spritewright. Only `default` is on to start with: tick the other
 
 | Pack | Who's in it |
 |---|---|
-| `default` | The starter characters |
+| `default` | The starter characters, each in two more colors |
 | `cats` | Ginger, black, siamese, sphynx, fluffy, tabby |
 | `dogs` | Golden retriever, akita, Great Dane, schnauzer, Saint Bernard, Siberian husky |
 | `knight` | A knight |

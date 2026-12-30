@@ -17,7 +17,6 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/pack"
 	"github.com/castwright/spritewright/internal/pack/artpacks"
 	"github.com/castwright/spritewright/internal/pack/defaultpack"
@@ -250,16 +249,28 @@ func TestChooseFromPacks(t *testing.T) {
 	on := newViewerPacks(reg, []string{"default"}, t.Logf)
 
 	// The default pack alone gives everyone what it always has: the FNV-1a
-	// hash of their id, over its avatars in order.
-	def := reg.Get("default").Manifest.Avatars
-	for i := range 50 {
+	// hash of their id, over its avatars in order. Only the colours can differ.
+	p := reg.Get("default")
+	var def []string
+	for _, a := range p.Manifest.Avatars {
+		if p.Base(a.ID) == a.ID {
+			def = append(def, a.ID)
+		}
+	}
+	worn := map[string]bool{}
+	for i := range 100 {
 		id := source.NewViewerID("twitch", fmt.Sprint(i))
 		h := fnv.New32a()
 		_, _ = h.Write([]byte(id))
-		want := avatars.Look{Pack: "default", Sprite: def[h.Sum32()%uint32(len(def))].ID}
-		if got := on.choose(id); got != want {
-			t.Errorf("%s = %+v, want %+v", id, got, want)
+		want := def[h.Sum32()%uint32(len(def))]
+		got := on.choose(id)
+		if got.Pack != "default" || p.Base(got.Sprite) != want {
+			t.Errorf("%s = %+v, want a %s", id, got, want)
 		}
+		worn[got.Sprite] = true
+	}
+	if len(worn) <= len(def) {
+		t.Errorf("nobody got a palette: %v", worn)
 	}
 
 	on.use([]string{"zoo", "default"})

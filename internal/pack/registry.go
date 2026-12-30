@@ -1,6 +1,7 @@
 package pack
 
 import (
+	"encoding/json"
 	"io/fs"
 	"net/http"
 	"path"
@@ -33,7 +34,7 @@ func (r *Registry) Add(id string, dir fs.FS) Report {
 		return rep
 	}
 	r.mu.Lock()
-	r.packs[id] = &Pack{ID: id, Manifest: rep.Manifest, Files: dir}
+	r.packs[id] = newPack(id, rep.Manifest, dir)
 	r.mu.Unlock()
 	return rep
 }
@@ -92,6 +93,11 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-cache")
+	if file == ManifestName { // as loaded, with the palettes made into avatars
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(p.Manifest)
+		return
+	}
 	http.ServeFileFS(w, req, p.Files, file)
 }
 

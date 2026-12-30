@@ -97,7 +97,8 @@ Not carried over:
 - custom rows you didn't name with -attack, -fall, -dance or -hug
 - speeds, frame delays and loop counts: everything plays at %d fps, which you can change in pack.json
 - scale and move speed: set "scale" and "speed" on an avatar in pack.json
-- gear, color palettes and collision boxes
+- color palettes: list them under "palettes" on an avatar in pack.json
+- gear and collision boxes
 
 Before you use it: open pack.json and fill in "author" and "license". They're placeholders. Only share art you're allowed to share.
 Then put the folder in packs/ if it isn't there, restart spritewright and tick it under Sprite packs on the settings page.
@@ -262,9 +263,23 @@ func (v *viewerPacks) choose(viewer source.ViewerID) avatars.Look {
 	if len(all) == 0 {
 		return avatars.Look{Pack: pack.DefaultID}
 	}
+	// The avatar first, then its colours, so one with a lot of palettes doesn't
+	// turn up more than the rest.
+	var bases []int
+	for i, c := range all {
+		if c.Palette == "" {
+			bases = append(bases, i)
+		}
+	}
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(viewer))
-	c := all[h.Sum32()%uint32(len(all))]
+	n, k := h.Sum32(), uint32(len(bases))
+	i := bases[n%k]
+	end := i + 1
+	for end < len(all) && all[end].Palette != "" {
+		end++
+	}
+	c := all[i+int(n/k%uint32(end-i))]
 	return avatars.Look{Pack: c.Pack, Sprite: c.Sprite}
 }
 
@@ -273,7 +288,11 @@ func (v *viewerPacks) choices() []commands.Choice {
 	var out []commands.Choice
 	for _, p := range v.packs() {
 		for _, a := range p.Manifest.Avatars {
-			out = append(out, commands.Choice{Pack: p.ID, Sprite: a.ID, Name: a.Name})
+			c := commands.Choice{Pack: p.ID, Sprite: a.ID, Name: a.Name}
+			if base := p.Base(a.ID); base != a.ID {
+				c.Palette = strings.TrimPrefix(a.ID, base+"-")
+			}
+			out = append(out, c)
 		}
 	}
 	return out

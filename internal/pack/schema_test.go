@@ -55,6 +55,7 @@ func TestSchemaMatchesManifest(t *testing.T) {
 	same("frame", s.Properties["frame"].Properties, pack.Size{})
 	same("anchor", s.Properties["anchor"].Properties, pack.Point{})
 	same("avatar", s.Properties["avatars"].Items.Properties, pack.Avatar{})
+	same("palette", s.Defs["palette"].Properties, pack.Palette{})
 	same("animation", s.Defs["animation"].Properties, pack.Animation{})
 
 	var names []string

@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -134,7 +135,7 @@ func TestImport(t *testing.T) {
 	res := mustImport(t, o)
 
 	m := res.Manifest
-	if len(m.Avatars) != 1 || m.Avatars[0] != (pack.Avatar{ID: "blue-frog", Name: "Blue_Frog", Sheet: "blue-frog.png"}) {
+	if len(m.Avatars) != 1 || !reflect.DeepEqual(m.Avatars[0], pack.Avatar{ID: "blue-frog", Name: "Blue_Frog", Sheet: "blue-frog.png"}) {
 		t.Errorf("avatars = %+v", m.Avatars)
 	}
 	if m.Name != "mine" || m.Author != Author || m.License != License {

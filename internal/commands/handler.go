@@ -16,6 +16,7 @@ import (
 // Choice is an avatar a viewer can pick with !avatar.
 type Choice struct {
 	Pack, Sprite, Name string
+	Palette            string // set when it's another avatar recoloured: the colouring's id
 }
 
 // Handler runs commands against the avatar engine. Set it as the engine's
@@ -185,10 +186,10 @@ func (h *Handler) choices() []Choice {
 }
 
 // find is the choice someone means by want: pack/name, or a name alone, which
-// is the first pack's that has it.
+// is the first pack's that has it. "slime orange" is as good as "slime-orange".
 func find(choices []Choice, want string) (Choice, bool) {
 	named := func(ch Choice, name string) bool {
-		return strings.EqualFold(ch.Sprite, name) || strings.EqualFold(ch.Name, name)
+		return strings.EqualFold(ch.Sprite, strings.ReplaceAll(name, " ", "-")) || strings.EqualFold(ch.Name, name)
 	}
 	if pack, name, ok := strings.Cut(want, "/"); ok {
 		for _, ch := range choices {
@@ -205,8 +206,21 @@ func find(choices []Choice, want string) (Choice, bool) {
 	return Choice{}, false
 }
 
+// fold leaves out the recoloured avatars, and gives the palettes each of the
+// others has. A recoloured one comes right after what it's made from.
+func fold(choices []Choice) (bases []Choice, palettes [][]string) {
+	for _, ch := range choices {
+		if n := len(palettes); ch.Palette != "" && n > 0 {
+			palettes[n-1] = append(palettes[n-1], ch.Palette)
+			continue
+		}
+		bases, palettes = append(bases, ch), append(palettes, nil)
+	}
+	return bases, palettes
+}
+
 func (h *Handler) list(cfg Config) string {
-	choices := h.choices()
+	choices, palettes := fold(h.choices())
 	if len(choices) == 0 {
 		return "No avatars to pick from"
 	}
@@ -226,6 +240,9 @@ func (h *Handler) list(cfg Config) string {
 		name := ch.Sprite
 		if first[strings.ToLower(name)] != ch.Pack {
 			name = ch.Pack + "/" + name
+		}
+		if len(palettes[i]) > 0 {
+			name += " (" + strings.Join(palettes[i], ", ") + ")"
 		}
 		if i == 0 || choices[i-1].Pack != ch.Pack {
 			packs = append(packs, nil)
