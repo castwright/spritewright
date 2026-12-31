@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/castwright/spritewright/compare/v0.27.0...v0.28.0) (2026-12-31)
+
+
+### Features
+
+* **heroes:** let viewers choose their Questwright hero or their own avatar ([f61898e](https://github.com/castwright/spritewright/commit/f61898e38eaeac1601e0d1f58cac6390c3ef940a))
+
 ## [0.27.0](https://github.com/castwright/spritewright/compare/v0.26.0...v0.27.0) (2026-12-30)
 
 
