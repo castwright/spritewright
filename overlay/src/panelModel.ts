@@ -22,6 +22,7 @@ export interface State {
   colors: { name: string; value: string }[];
   hats?: { id: string; name: string }[]; // a Spritewright before 0.26 has none
   people: { id: string; name: string }[];
+  hero?: Pack; // only their hero, while it's online; a Spritewright before 0.28 has none
   viewers?: Viewer[]; // only on the streamer's own machine
   as?: Viewer;
 }
@@ -68,7 +69,8 @@ export function fit(box: Box, side: number): Box {
 }
 
 /** note is the line under the viewer's name. */
-export function note(you: State["you"]): string {
+export function note(you: State["you"], hero?: Pack): string {
+  if (you.hero && hero) return "You're on screen as your Questwright hero.";
   if (you.hero) return "You're your Questwright hero right now. A new pick shows once they're offline.";
   if (you.on_screen) return "You're on screen.";
   return "You're not on screen yet. Pick something and you'll walk on.";

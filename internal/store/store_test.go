@@ -92,6 +92,36 @@ func TestSeenAndChoices(t *testing.T) {
 	}
 }
 
+// A file from before there was a hero to choose keeps everyone's picks.
+func TestUpgradeKeepsPicks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "v.db")
+	s, err := Open(path)
+	must(t, err)
+	must(t, s.SetLook("twitch:a", "default", "bot", t0))
+	_, err = s.db.Exec(`ALTER TABLE viewers DROP COLUMN show; PRAGMA user_version = 1`)
+	must(t, err)
+	must(t, s.Close())
+	s, err = Open(path)
+	must(t, err)
+	defer s.Close()
+	if v, ok, err := s.Get("twitch:a"); err != nil || !ok || v.Sprite != "bot" || v.Show != "" {
+		t.Fatalf("after the upgrade: %+v, %v, %v", v, ok, err)
+	}
+}
+
+func TestPickingAnAvatarShowsIt(t *testing.T) {
+	s := open(t)
+	must(t, s.SetLook("twitch:a", "default", "bot", t0))
+	must(t, s.SetShow("twitch:a", ShowHero, t0))
+	if v, _, _ := s.Get("twitch:a"); v.Show != ShowHero || v.Sprite != "bot" {
+		t.Fatalf("chose the hero: %+v", v)
+	}
+	must(t, s.SetLook("twitch:a", "default", "slime", t0))
+	if v, _, _ := s.Get("twitch:a"); v.Show != "" || v.Sprite != "slime" {
+		t.Fatalf("picked another: %+v", v)
+	}
+}
+
 func TestForget(t *testing.T) {
 	s := open(t)
 	must(t, s.SetLook("twitch:a", "default", "bot", t0))
@@ -111,6 +141,7 @@ func TestExportImportRoundTrip(t *testing.T) {
 	must(t, a.Seen("twitch:a", t0))
 	must(t, a.SetLook("twitch:a", "default", "bot", t0.Add(time.Hour)))
 	must(t, a.SetColor("youtube:UCx", "#ffcc33", t0.Add(time.Minute)))
+	must(t, a.SetShow("twitch:a", ShowHero, t0))
 
 	var buf bytes.Buffer
 	must(t, a.Export(&buf))
@@ -125,7 +156,7 @@ func TestExportImportRoundTrip(t *testing.T) {
 		t.Fatalf("Import = %d, %v", n, err)
 	}
 	v, _, _ := b.Get("twitch:a")
-	if v.Sprite != "bot" || !v.FirstSeen.Equal(t0.Add(-time.Hour)) || !v.LastSeen.Equal(t0.Add(time.Hour)) {
+	if v.Sprite != "bot" || v.Show != ShowHero || !v.FirstSeen.Equal(t0.Add(-time.Hour)) || !v.LastSeen.Equal(t0.Add(time.Hour)) {
 		t.Fatalf("merged = %+v", v)
 	}
 	if v, _, _ := b.Get("youtube:UCx"); v.Color != "#ffcc33" {

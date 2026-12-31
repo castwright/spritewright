@@ -74,6 +74,42 @@ func TestDoShowsInState(t *testing.T) {
 	}
 }
 
+func TestHeroOrOwnAvatar(t *testing.T) {
+	s := running(t)
+	files := fstest.MapFS{"bard.png": {Data: []byte("a picture")}}
+	heroes := &pack.Pack{ID: "questwright", Files: files, Manifest: pack.Manifest{
+		Avatars: []pack.Avatar{{ID: "wizard", Sheet: "wizard.png"}, {ID: "bard", Sheet: "bard.png"}},
+	}}
+	s.Heroes = func() *pack.Pack { return heroes }
+	if why := s.Do(t.Context(), ann, commands.Jump, ""); why != "" {
+		t.Fatal(why)
+	}
+	if st := s.State(ann); st.Hero != nil || st.You.Hero {
+		t.Fatalf("a hero, with nobody playing: %+v", st)
+	}
+	if why := s.Do(t.Context(), ann, commands.Avatar, "hero"); why != commands.BadChoice {
+		t.Errorf("without a hero to show: %q", why)
+	}
+
+	s.Engine.SetHeroes([]avatars.Hero{{ID: "h", Name: "Secret", Class: "bard", Chat: []source.ViewerID{"twitch:ann"}}}, time.Now())
+	st := s.State(ann)
+	if !st.You.Hero || st.You.Sprite != "cat" || st.Hero == nil || len(st.Hero.Avatars) != 1 || st.Hero.Avatars[0].ID != "bard" {
+		t.Fatalf("as the hero: %+v, hero %+v", st.You, st.Hero)
+	}
+	if b, ok := s.sheet("questwright", "bard.png"); !ok || string(b) != "a picture" {
+		t.Error("the panel can't draw the hero")
+	}
+	if why := s.Do(t.Context(), ann, commands.Avatar, "zoo/dog"); why != "" {
+		t.Fatal(why)
+	}
+	if st := s.State(ann); st.You.Hero || st.You.Sprite != "dog" || st.Hero == nil {
+		t.Errorf("after a pick: %+v, hero %+v", st.You, st.Hero)
+	}
+	if st := s.State(Viewer{"twitch", "bob", "Bob"}); st.Hero != nil {
+		t.Error("someone else got her hero")
+	}
+}
+
 func TestStateSaysWhetherAnythingIsSaved(t *testing.T) {
 	s := running(t)
 	if s.State(ann).You.Saved {

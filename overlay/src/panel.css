@@ -52,6 +52,7 @@ select { padding: 9px 8px; width: 100%; min-width: 0; }
 .row > button { flex: 1 1 80px; }
 .aim { display: flex; gap: 8px; margin-top: 8px; }
 .avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.avatars.either { grid-template-columns: 1fr 1fr; } /* room for a long word in Twitch's panel */
 .avatars button { padding: 8px 6px; font-size: 13px; overflow-wrap: anywhere; }
 .avatars canvas { width: 56px; margin: 0 auto 6px; }
 [aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }

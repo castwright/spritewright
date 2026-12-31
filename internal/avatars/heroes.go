@@ -49,7 +49,8 @@ func chatterKey(id source.ViewerID) source.ViewerID {
 func heroAvatarID(hero string) source.ViewerID { return source.NewViewerID("hero", hero) }
 
 // SetHeroes says who's playing questwright right now; none means nobody, or
-// that questwright is off or away. A chatter who plays wears their class. The
+// that questwright is off or away. A chatter who plays wears their class,
+// unless they've chosen their own avatar. The
 // other heroes get avatars of their own, in the room chatters leave.
 //
 // A chat avatar never gets its hero's name: which accounts belong to one
@@ -169,7 +170,27 @@ func (e *Engine) setHeroes(heroes []Hero, now time.Time) []wire.Command {
 func (e *Engine) Playing(viewer source.ViewerID) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return e.avatars[viewer] != nil && e.heroOf[chatterKey(viewer)] != nil
+	a := e.avatars[viewer]
+	return a != nil && !a.own.Own && e.heroOf[chatterKey(viewer)] != nil
+}
+
+// Hero is the look of a viewer's hero, whether or not they're showing it. ok
+// is false when they have no avatar up, or no hero online.
+func (e *Engine) Hero(viewer source.ViewerID) (look Look, ok bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	h := e.heroOf[chatterKey(viewer)]
+	if e.avatars[viewer] == nil || h == nil {
+		return Look{}, false
+	}
+	return e.heroLook(h), true
+}
+
+func (e *Engine) heroLook(h *Hero) Look {
+	if e.HeroLook != nil {
+		return e.HeroLook(h.Class)
+	}
+	return Look{Pack: "questwright", Sprite: strings.ToLower(h.Class)}
 }
 
 // unwelcome reports whether a hero shouldn't get an avatar of their own: the
@@ -186,19 +207,20 @@ func (e *Engine) unwelcome(h *Hero) bool {
 	return false
 }
 
-// dress gives a chat avatar its hero's look, or its own back. It reports
+// dress gives a chat avatar its hero's look or its own, whichever they're
+// showing. It reports
 // whether anything changed.
 func (e *Engine) dress(a *avatar) bool {
+	if a.own.Own {
+		return e.dressAs(a, nil)
+	}
 	return e.dressAs(a, e.heroOf[chatterKey(source.ViewerID(a.ID))])
 }
 
 func (e *Engine) dressAs(a *avatar, h *Hero) bool {
 	look, level := a.own, 0
 	if h != nil {
-		look = Look{Pack: "questwright", Sprite: strings.ToLower(h.Class)}
-		if e.HeroLook != nil {
-			look = e.HeroLook(h.Class)
-		}
+		look = e.heroLook(h)
 		if e.cfg.HeroLevels {
 			level = h.Level
 		}

@@ -42,8 +42,11 @@ describe("cooling", () => {
 
 describe("note", () => {
   const you = { name: "a", pack: "", sprite: "", color: "", on_screen: false, hero: false };
-  it("says why a pick doesn't show yet", () => {
-    expect(note({ ...you, on_screen: true, hero: true })).toContain("hero");
+  it("says what's on screen", () => {
+    const hero = { id: "questwright", name: "", frame: { width: 1, height: 1 }, idle: { row: 0, frames: 1, fps: 1 }, avatars: [] };
+    expect(note({ ...you, on_screen: true, hero: true }, hero)).toBe("You're on screen as your Questwright hero.");
+    expect(note({ ...you, on_screen: true, hero: true })).toContain("offline"); // an older Spritewright, where a pick waits
+    expect(note({ ...you, on_screen: true }, hero)).toBe("You're on screen.");
     expect(note({ ...you, on_screen: true })).toBe("You're on screen.");
     expect(note(you)).toContain("walk on");
   });

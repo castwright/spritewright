@@ -22,9 +22,17 @@ type Viewer struct {
 	Pack      string    `json:"pack,omitempty"`
 	Sprite    string    `json:"sprite,omitempty"`
 	Color     string    `json:"color,omitempty"`
+	Show      string    `json:"show,omitempty"` // ShowHero or ShowOwn, once they've said which
 	FirstSeen time.Time `json:"first_seen"`
 	LastSeen  time.Time `json:"last_seen"`
 }
+
+// What a viewer who plays questwright shows up as. "" is their own avatar if
+// they've picked one, and their hero if they haven't.
+const (
+	ShowHero = "hero"
+	ShowOwn  = "own"
+)
 
 // Store is an open database.
 type Store struct {
@@ -42,6 +50,7 @@ var migrations = []string{
 		first_seen INTEGER NOT NULL,
 		last_seen  INTEGER NOT NULL
 	)`,
+	`ALTER TABLE viewers ADD COLUMN show TEXT NOT NULL DEFAULT ''`,
 }
 
 // Open opens (or creates) the database at path and brings its schema up
@@ -141,8 +150,8 @@ func (s *Store) migrate(ctx context.Context) error {
 // Get returns a viewer, or ok=false when they've never been seen.
 func (s *Store) Get(id string) (v Viewer, ok bool, err error) {
 	var first, last int64
-	err = s.db.QueryRow(`SELECT id, pack, sprite, color, first_seen, last_seen FROM viewers WHERE id = ?`, id).
-		Scan(&v.ID, &v.Pack, &v.Sprite, &v.Color, &first, &last)
+	err = s.db.QueryRow(`SELECT id, pack, sprite, color, show, first_seen, last_seen FROM viewers WHERE id = ?`, id).
+		Scan(&v.ID, &v.Pack, &v.Sprite, &v.Color, &v.Show, &first, &last)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Viewer{}, false, nil
 	}
@@ -161,12 +170,23 @@ func (s *Store) Seen(id string, t time.Time) error {
 	return err
 }
 
-// SetLook remembers a viewer's pack and sprite.
+// SetLook remembers a viewer's pack and sprite. Picking one is choosing to
+// show it, so what they said before about their hero goes.
 func (s *Store) SetLook(id, pack, sprite string, t time.Time) error {
 	ms := t.UnixMilli()
 	_, err := s.db.Exec(`INSERT INTO viewers (id, pack, sprite, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT(id) DO UPDATE SET pack = excluded.pack, sprite = excluded.sprite, last_seen = max(last_seen, excluded.last_seen)`,
+		ON CONFLICT(id) DO UPDATE SET pack = excluded.pack, sprite = excluded.sprite, show = '', last_seen = max(last_seen, excluded.last_seen)`,
 		id, pack, sprite, ms, ms)
+	return err
+}
+
+// SetShow remembers whether a viewer shows up as their hero or their own
+// avatar: ShowHero or ShowOwn.
+func (s *Store) SetShow(id, show string, t time.Time) error {
+	ms := t.UnixMilli()
+	_, err := s.db.Exec(`INSERT INTO viewers (id, show, first_seen, last_seen) VALUES (?, ?, ?, ?)
+		ON CONFLICT(id) DO UPDATE SET show = excluded.show, last_seen = max(last_seen, excluded.last_seen)`,
+		id, show, ms, ms)
 	return err
 }
 
@@ -203,7 +223,7 @@ type exportFile struct {
 
 // Export writes every viewer as JSON, oldest first.
 func (s *Store) Export(w io.Writer) error {
-	rows, err := s.db.Query(`SELECT id, pack, sprite, color, first_seen, last_seen FROM viewers ORDER BY first_seen, id`)
+	rows, err := s.db.Query(`SELECT id, pack, sprite, color, show, first_seen, last_seen FROM viewers ORDER BY first_seen, id`)
 	if err != nil {
 		return err
 	}
@@ -212,7 +232,7 @@ func (s *Store) Export(w io.Writer) error {
 	for rows.Next() {
 		var v Viewer
 		var first, last int64
-		if err := rows.Scan(&v.ID, &v.Pack, &v.Sprite, &v.Color, &first, &last); err != nil {
+		if err := rows.Scan(&v.ID, &v.Pack, &v.Sprite, &v.Color, &v.Show, &first, &last); err != nil {
 			return err
 		}
 		v.FirstSeen, v.LastSeen = time.UnixMilli(first).UTC(), time.UnixMilli(last).UTC()
@@ -248,10 +268,10 @@ func (s *Store) Import(r io.Reader) (int, error) {
 		if v.ID == "" || v.FirstSeen.IsZero() || v.LastSeen.IsZero() {
 			return 0, fmt.Errorf("import: viewer %d needs an id, first_seen and last_seen", i)
 		}
-		_, err := tx.Exec(`INSERT INTO viewers (id, pack, sprite, color, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?)
-			ON CONFLICT(id) DO UPDATE SET pack = excluded.pack, sprite = excluded.sprite, color = excluded.color,
+		_, err := tx.Exec(`INSERT INTO viewers (id, pack, sprite, color, show, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT(id) DO UPDATE SET pack = excluded.pack, sprite = excluded.sprite, color = excluded.color, show = excluded.show,
 				first_seen = min(first_seen, excluded.first_seen), last_seen = max(last_seen, excluded.last_seen)`,
-			v.ID, v.Pack, v.Sprite, v.Color, v.FirstSeen.UnixMilli(), v.LastSeen.UnixMilli())
+			v.ID, v.Pack, v.Sprite, v.Color, v.Show, v.FirstSeen.UnixMilli(), v.LastSeen.UnixMilli())
 		if err != nil {
 			return 0, err
 		}

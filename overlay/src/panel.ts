@@ -139,7 +139,9 @@ function tick() {
 const heading = (text: string, command: string) => el("h2", {}, text, el("span", { "data-wait": command }));
 
 function render() {
-  const { you, packs, people, colors } = state;
+  const { you, packs, people, colors, hero } = state;
+  const own = () => picture(packs.find((p) => p.id === you.pack), you.sprite);
+  const face = (p: Pack) => picture(p, p.avatars[0]?.id ?? "");
   const can = new Set(state.commands.map((c) => c.id));
   const kids: Node[] = [];
 
@@ -163,7 +165,15 @@ function render() {
     name.append(dot);
   }
   name.append(you.name);
-  kids.push(el("section", { class: "you" }, picture(packs.find((p) => p.id === you.pack), you.sprite), el("div", {}, name, el("p", {}, note(you)))));
+  kids.push(el("section", { class: "you" }, you.hero && hero ? face(hero) : own(), el("div", {}, name, el("p", {}, note(you, hero)))));
+
+  if (can.has("avatar") && hero) {
+    const as = button("avatar", () => "hero", face(hero), "Questwright hero");
+    const mine = button("avatar", () => "own", own(), "Spritewright avatar");
+    as.setAttribute("aria-pressed", String(you.hero));
+    mine.setAttribute("aria-pressed", String(!you.hero));
+    kids.push(heading("Show up as", "avatar"), el("div", { class: "avatars either" }, as, mine));
+  }
 
   const moves = ["jump", "dance", "sit"].filter((c) => can.has(c));
   const aimed = ["hug", "attack"].filter((c) => can.has(c));
@@ -199,7 +209,7 @@ function render() {
 
   const on = wearing(you.sprite);
   const pack = packs.find((p) => p.id === you.pack);
-  if (can.has("hat") && state.hats?.length && pack?.avatars.find((a) => a.id === on.id)?.hat) {
+  if (can.has("hat") && !you.hero && state.hats?.length && pack?.avatars.find((a) => a.id === on.id)?.hat) {
     const grid = el("div", { class: "avatars" });
     for (const h of [{ id: "", name: "No hat" }, ...state.hats]) {
       const b = button("hat", () => h.id || "off", picture(pack, h.id ? `${on.id}+${h.id}` : on.id), h.name);
@@ -214,7 +224,7 @@ function render() {
       const grid = el("div", { class: "avatars" });
       for (const a of p.avatars) {
         const b = button("avatar", () => `${p.id}/${a.id}`, picture(p, a.id), a.name);
-        b.setAttribute("aria-pressed", String(you.pack === p.id && on.id === a.id));
+        b.setAttribute("aria-pressed", String(!you.hero && you.pack === p.id && on.id === a.id));
         grid.append(b);
       }
       kids.push(heading(packs.length > 1 ? p.name : "Your avatar", "avatar"), grid);

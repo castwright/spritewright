@@ -41,9 +41,12 @@ func savedChooser(saved *store.Store, packs *viewerPacks, fallback avatars.Choos
 			return look
 		}
 		if packs.has(avatars.Look{Pack: v.Pack, Sprite: v.Sprite}) {
-			look.Pack, look.Sprite = v.Pack, v.Sprite
+			look.Pack, look.Sprite, look.Own = v.Pack, v.Sprite, true
 		} else if bare, _, hat := strings.Cut(v.Sprite, "+"); hat && packs.has(avatars.Look{Pack: v.Pack, Sprite: bare}) {
-			look.Pack, look.Sprite = v.Pack, bare // the avatar's still here, if the hat isn't
+			look.Pack, look.Sprite, look.Own = v.Pack, bare, true // the avatar's still here, if the hat isn't
+		}
+		if v.Show != "" {
+			look.Own = v.Show == store.ShowOwn
 		}
 		look.Color = v.Color
 		return look

@@ -58,13 +58,46 @@ func TestAChatterWearsTheirHeroUntilItGoes(t *testing.T) {
 		t.Fatalf("nothing changed, but got %s", types(cmds))
 	}
 
-	// !avatar waits its turn, then comes back.
-	if cmd, ok := e.SetLook("twitch:bob_tv", Look{Pack: "default", Sprite: "bot"}); !ok || cmd.Avatar.Sprite != "wizard" {
-		t.Fatalf("!avatar beat the hero: %+v", cmd)
-	}
+	// The hero logs off, and their own look is back.
 	cmds = e.SetHeroes(nil, t0)
-	if types(cmds) != "update" || cmds[0].Avatar.Pack != "default" || cmds[0].Avatar.Sprite != "bot" {
+	if types(cmds) != "update" || cmds[0].Avatar.Pack != "default" {
 		t.Fatalf("their own look didn't come back: %+v", cmds)
+	}
+}
+
+func TestHeroOrOwnAvatar(t *testing.T) {
+	e := newEngine(Config{Heroes: 30, HeroLevels: true})
+	const bob = "twitch:bob"
+	e.Handle(chat("twitch", "bob", "Bob", "1", "hi"), t0)
+	if _, ok := e.Hero(bob); ok {
+		t.Fatal("a hero, with nobody playing")
+	}
+	online := []Hero{hero("h1", "Sir Secret", "wizard", 12, bob)}
+	e.SetHeroes(online, t0)
+
+	// A pick shows at once, without the hero's level.
+	cmd, ok := e.SetLook(bob, Look{Pack: "default", Sprite: "bot"})
+	if !ok || cmd.Avatar.Sprite != "bot" || cmd.Avatar.Level != 0 || e.Playing(bob) {
+		t.Fatalf("the pick isn't showing: %+v", cmd.Avatar)
+	}
+	if look, ok := e.Hero(bob); !ok || look.Sprite != "wizard" {
+		t.Errorf("their hero = %+v, %v", look, ok)
+	}
+	// It stays, and the hero doesn't walk on by itself: that would say whose it is.
+	online[0].Level = 13
+	e.SetHeroes(online, t0)
+	if got := onStage(e); len(got) != 1 || got[bob].Sprite != "bot" {
+		t.Errorf("on stage = %+v", got)
+	}
+	// Back and forth keeps the pick.
+	if cmd, _ := e.ShowHero(bob, true); cmd.Avatar.Sprite != "wizard" || cmd.Avatar.Level != 13 || !e.Playing(bob) {
+		t.Errorf("back to the hero = %+v", cmd.Avatar)
+	}
+	if cmd, _ := e.ShowHero(bob, false); cmd.Avatar.Sprite != "bot" {
+		t.Errorf("back to the pick = %+v", cmd.Avatar)
+	}
+	if _, ok := e.ShowHero("twitch:nobody", true); ok {
+		t.Error("changed someone who isn't here")
 	}
 }
 

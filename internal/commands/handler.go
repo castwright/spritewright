@@ -12,6 +12,7 @@ import (
 	"github.com/castwright/spritewright/internal/avatars"
 	"github.com/castwright/spritewright/internal/pack/hats"
 	"github.com/castwright/spritewright/internal/source"
+	"github.com/castwright/spritewright/internal/store"
 	"github.com/castwright/spritewright/internal/wire"
 )
 
@@ -41,6 +42,7 @@ type Handler struct {
 type Saver interface {
 	SetLook(id, pack, sprite string, t time.Time) error
 	SetColor(id, color string, t time.Time) error
+	SetShow(id, show string, t time.Time) error
 	Forget(id string) error
 }
 
@@ -148,13 +150,20 @@ func (h *Handler) run(cfg Config, call Call, viewer source.ViewerID, now time.Ti
 		return one(cmd, ok)
 	case Avatar:
 		want := strings.Join(call.Args, " ")
+		if show, ok := h.show(viewer, want); ok {
+			cmd, ok := e.ShowHero(viewer, show == store.ShowHero)
+			if ok && h.Saved != nil {
+				h.save("hero or avatar", h.Saved.SetShow(string(viewer), show, now))
+			}
+			return one(cmd, ok)
+		}
 		if ch, ok := find(h.choices(), want); ok {
 			sprite := ch.Sprite
 			_, was, _ := e.Present(viewer)
 			if _, hat, on := strings.Cut(was.Sprite, "+"); on && h.canWear(ch.Pack, ch.Sprite) {
 				sprite += "+" + hat // it's their hat, not the avatar's
 			}
-			return h.wear(viewer, ch.Pack, sprite, ch.Name, now)
+			return h.wear(viewer, ch.Pack, sprite, ch.Name, cfg, now)
 		}
 		return one(e.Say(viewer, h.list(cfg), now))
 	case Avatars:
@@ -165,15 +174,18 @@ func (h *Handler) run(cfg Config, call Call, viewer source.ViewerID, now time.Ti
 		if !ok {
 			return one(e.Say(viewer, hatList(cfg), now))
 		}
+		if e.Playing(viewer) {
+			return one(e.Say(viewer, "Your hero can't wear hats. "+cfg.Prefix+cfg.Commands[Avatar].Word+" own puts your own avatar on", now))
+		}
 		_, was, _ := e.Present(viewer)
 		bare, _, _ := strings.Cut(was.Sprite, "+")
 		if hat.ID == "" {
-			return h.wear(viewer, was.Pack, bare, "no hat", now)
+			return h.wear(viewer, was.Pack, bare, "no hat", cfg, now)
 		}
 		if !h.canWear(was.Pack, bare) {
 			return one(e.Say(viewer, "There's no hat that fits this one. Try another avatar", now))
 		}
-		return h.wear(viewer, was.Pack, bare+"+"+hat.ID, hat.Name, now)
+		return h.wear(viewer, was.Pack, bare+"+"+hat.ID, hat.Name, cfg, now)
 	case Attack:
 		if len(call.Args) == 0 {
 			return nil
@@ -194,8 +206,21 @@ func (h *Handler) run(cfg Config, call Call, viewer source.ViewerID, now time.Ti
 	return nil
 }
 
-// wear puts a look on a viewer's avatar and saves it.
-func (h *Handler) wear(viewer source.ViewerID, pack, sprite, name string, now time.Time) []wire.Command {
+// show is what someone who's playing questwright means by !avatar hero or
+// !avatar own. For anyone else they're only words.
+func (h *Handler) show(viewer source.ViewerID, want string) (string, bool) {
+	want = strings.ToLower(want)
+	if want != store.ShowHero && want != store.ShowOwn {
+		return "", false
+	}
+	_, ok := h.Engine.Hero(viewer)
+	return want, ok
+}
+
+// wear puts a look on a viewer's avatar and saves it. Someone who was showing
+// their hero hears how to get it back.
+func (h *Handler) wear(viewer source.ViewerID, pack, sprite, name string, cfg Config, now time.Time) []wire.Command {
+	playing := h.Engine.Playing(viewer)
 	cmd, ok := h.Engine.SetLook(viewer, avatars.Look{Pack: pack, Sprite: sprite})
 	if !ok {
 		return nil
@@ -203,12 +228,13 @@ func (h *Handler) wear(viewer source.ViewerID, pack, sprite, name string, now ti
 	if h.Saved != nil {
 		h.save("avatar", h.Saved.SetLook(string(viewer), pack, sprite, now))
 	}
-	if h.Engine.Playing(viewer) {
-		if cmd, ok = h.Engine.Say(viewer, "Got it: "+name+", once your hero's offline", now); !ok {
-			return nil
+	out := []wire.Command{cmd}
+	if playing {
+		if say, ok := h.Engine.Say(viewer, "Got it: "+name+". "+cfg.Prefix+cfg.Commands[Avatar].Word+" hero brings your hero back", now); ok {
+			out = append(out, say)
 		}
 	}
-	return []wire.Command{cmd}
+	return out
 }
 
 func (h *Handler) canWear(pack, sprite string) bool {

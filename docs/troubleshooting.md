@@ -187,7 +187,7 @@ Reload the settings page and read the line under *Questwright heroes*.
 - **They have to be online in Questwright.** Chatting isn't enough.
 - **Twitch matches by login, YouTube by channel.** Someone who's never chatted in Questwright's Twitch channel since the token was set won't match until they do.
 - **They look like an adventurer.** They haven't picked a class yet, or it's one the hero pack has no art for.
-- **`!avatar` doesn't change it.** The hero wins while it's online. The pick shows after.
+- **They've picked an avatar.** A pick beats the hero, even one from before they started playing. `!avatar hero` or the switch in the viewer panel brings the hero back.
 
 **Heroes who aren't chatting don't show up?** They only get the room chatters leave, and at most 30 of it. The ignore list covers them too, by hero name or chat login, and so does a ban.
 
