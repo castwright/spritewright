@@ -16,7 +16,10 @@ import (
 
 // Look is which pack and sprite a viewer's avatar uses, and the name tag
 // colour they chose (empty: their platform's, or one picked for them).
-type Look struct{ Pack, Sprite, Color string }
+type Look struct {
+	Pack, Sprite, Color string
+	Own                 bool // they'd sooner wear this than their questwright hero
+}
 
 // Chooser picks a new avatar's look. #8 will remember viewers' choices;
 // until then it's a stable pick from the viewer id.
@@ -52,7 +55,7 @@ type Engine struct {
 
 type avatar struct {
 	wire.Avatar
-	own      Look   // what they wear when they aren't their hero
+	own      Look   // what they wear when they aren't showing their hero
 	hero     string // the hero's id, on an avatar that's a hero nobody's chatting as
 	spawned  time.Time
 	lastChat time.Time
@@ -370,7 +373,7 @@ func (e *Engine) Tick(now time.Time) []wire.Command {
 			for _, a := range e.ordered() {
 				if a.hero == "" {
 					look := e.relook(source.ViewerID(a.ID), a.own)
-					a.own.Pack, a.own.Sprite = look.Pack, look.Sprite
+					a.own.Pack, a.own.Sprite, a.own.Own = look.Pack, look.Sprite, look.Own
 				}
 			}
 			e.relook = nil
@@ -544,8 +547,8 @@ func (e *Engine) Color(viewer source.ViewerID, color string) (wire.Command, bool
 	return e.update(a), true
 }
 
-// SetLook changes a viewer's pack and sprite. While they're playing their
-// hero it waits: it shows once the hero's offline.
+// SetLook changes a viewer's pack and sprite. It shows at once, over their
+// hero too: they've just asked for it.
 func (e *Engine) SetLook(viewer source.ViewerID, look Look) (wire.Command, bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -553,7 +556,21 @@ func (e *Engine) SetLook(viewer source.ViewerID, look Look) (wire.Command, bool)
 	if a == nil {
 		return wire.Command{}, false
 	}
-	a.own.Pack, a.own.Sprite = look.Pack, look.Sprite
+	a.own.Pack, a.own.Sprite, a.own.Own = look.Pack, look.Sprite, true
+	e.dress(a)
+	return e.update(a), true
+}
+
+// ShowHero says whether a viewer who plays shows up as their hero or as their
+// own avatar. The one they aren't showing is kept.
+func (e *Engine) ShowHero(viewer source.ViewerID, hero bool) (wire.Command, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	a := e.avatars[viewer]
+	if a == nil {
+		return wire.Command{}, false
+	}
+	a.own.Own = !hero
 	e.dress(a)
 	return e.update(a), true
 }

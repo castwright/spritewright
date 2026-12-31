@@ -36,6 +36,7 @@ type Service struct {
 	Packs   func() []*pack.Pack                // the ones viewers can pick from
 	Look    func(source.ViewerID) avatars.Look // what they'd come on wearing
 	Publish func(source.Event)                 // to the engine
+	Heroes  func() *pack.Pack                  // the questwright looks; nil for none
 	Saved   func(source.ViewerID) bool         // whether anything's kept about them; nil for never
 	Codes   *Codes                             // for signing in from chat; nil for no such thing
 }
@@ -47,7 +48,8 @@ type State struct {
 	Packs    []Pack                `json:"packs"`
 	Colors   []commands.NamedColor `json:"colors"`
 	Hats     []Hat                 `json:"hats"`
-	People   []Person              `json:"people"` // who they can hug or attack
+	People   []Person              `json:"people"`         // who they can hug or attack
+	Hero     *Pack                 `json:"hero,omitempty"` // only their hero, while it's online
 }
 
 // You is the viewer's own avatar.
@@ -57,7 +59,7 @@ type You struct {
 	Sprite   string `json:"sprite"`
 	Color    string `json:"color"` // "" when they've no avatar up and never picked one
 	OnScreen bool   `json:"on_screen"`
-	Hero     bool   `json:"hero"`  // they're wearing their Questwright hero, so a pick waits
+	Hero     bool   `json:"hero"`  // they're showing their Questwright hero, not this
 	Saved    bool   `json:"saved"` // there's something kept about them to delete
 }
 
@@ -124,11 +126,13 @@ func (s *Service) State(v Viewer) State {
 		}
 	}
 	for _, p := range s.Packs() {
-		out := Pack{ID: p.ID, Name: p.Manifest.Name, Frame: p.Manifest.Frame, Idle: p.Manifest.Animations["idle"]}
-		for _, a := range p.Manifest.Avatars {
-			out.Avatars = append(out.Avatars, Avatar{ID: a.ID, Name: a.Name, Sheet: a.Sheet, Hat: a.Head != nil})
+		st.Packs = append(st.Packs, shown(p, p.Manifest.Avatars))
+	}
+	if look, ok := s.Engine.Hero(id); ok {
+		if p := s.heroes(); p != nil && p.ID == look.Pack {
+			hero := shown(p, []pack.Avatar{p.Avatar(look.Sprite)})
+			st.Hero = &hero
 		}
-		st.Packs = append(st.Packs, out)
 	}
 	for _, h := range hats.All {
 		st.Hats = append(st.Hats, Hat{ID: h.ID, Name: h.Name})
@@ -139,6 +143,22 @@ func (s *Service) State(v Viewer) State {
 		}
 	}
 	return st
+}
+
+// shown is a pack as the page gets it, with only these of its avatars.
+func shown(p *pack.Pack, avatars []pack.Avatar) Pack {
+	out := Pack{ID: p.ID, Name: p.Manifest.Name, Frame: p.Manifest.Frame, Idle: p.Manifest.Animations["idle"]}
+	for _, a := range avatars {
+		out.Avatars = append(out.Avatars, Avatar{ID: a.ID, Name: a.Name, Sheet: a.Sheet, Hat: a.Head != nil})
+	}
+	return out
+}
+
+func (s *Service) heroes() *pack.Pack {
+	if s.Heroes == nil {
+		return nil
+	}
+	return s.Heroes()
 }
 
 // OnScreen is every chatter with an avatar up, by name. Raid parties and

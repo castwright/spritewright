@@ -213,6 +213,7 @@ func TestParseColor(t *testing.T) {
 
 type fakeSaver struct {
 	looks, colors map[string]string
+	show          string // the last one
 	forgot        []string
 	err           error // what Forget says
 }
@@ -225,6 +226,11 @@ func (f *fakeSaver) SetLook(id, pack, sprite string, _ time.Time) error {
 func (f *fakeSaver) Forget(id string) error {
 	f.forgot = append(f.forgot, id)
 	return f.err
+}
+
+func (f *fakeSaver) SetShow(_, show string, _ time.Time) error {
+	f.show = show
+	return nil
 }
 
 func (f *fakeSaver) SetColor(id, color string, _ time.Time) error {
@@ -244,16 +250,42 @@ func TestChoicesAreSaved(t *testing.T) {
 	}
 }
 
-func TestAvatarWaitsForAHero(t *testing.T) {
+func TestHeroOrOwnAvatar(t *testing.T) {
 	e, h := setup()
 	saved := &fakeSaver{looks: map[string]string{}, colors: map[string]string{}}
 	h.Saved = saved
-	send(e, chat("a", "hi"), t0)
-	e.SetHeroes([]avatars.Hero{{ID: "h", Name: "Secret", Class: "bard", Chat: []source.ViewerID{"twitch:a"}}}, t0)
-	cmds := send(e, chat("a", "!avatar bot"), t0)
-	last := cmds[len(cmds)-1]
-	if saved.looks["twitch:a"] != "default/bot" || last.Type != wire.TypeSay || !strings.Contains(last.Parts[0].Text, "offline") {
-		t.Fatalf("saved %v, commands %+v", saved.looks, cmds)
+	h.CanWear = func(_, _ string) bool { return true }
+	now := t0
+	// say is what the avatar looks like after a message, and its answer.
+	say := func(text string) (sprite, answer string) {
+		now = now.Add(time.Minute) // past every cooldown
+		for _, c := range send(e, chat("a", text), now) {
+			if c.Type == wire.TypeSay {
+				answer = c.Parts[0].Text
+			}
+		}
+		return e.Snapshot(now)[0].Sprite, answer
+	}
+	// Not playing, so "hero" is just a name it doesn't know.
+	if sprite, answer := say("!avatar hero"); sprite != "slime" || !strings.Contains(answer, "Pick one") || saved.show != "" {
+		t.Errorf("without a hero: %s, %q, saved %q", sprite, answer, saved.show)
+	}
+	e.SetHeroes([]avatars.Hero{{ID: "h", Name: "Secret", Class: "bard", Chat: []source.ViewerID{"twitch:a"}}}, now)
+	for _, step := range []struct{ text, sprite, says, show string }{
+		{"!hat crown", "bard", "!avatar own", ""},
+		{"!avatar own", "slime", "", "own"},
+		{"!avatar hero", "bard", "", "hero"},
+		{"!avatar bot", "bot", "!avatar hero", "hero"}, // the store clears it with the pick
+		{"!avatar slime", "slime", "", "hero"},
+		{"!hat crown", "slime+crown", "", "hero"},
+	} {
+		sprite, answer := say(step.text)
+		if sprite != step.sprite || !strings.Contains(answer, step.says) || (step.says == "" && answer != "") || saved.show != step.show {
+			t.Errorf("%s: %s, %q, saved %q; want %+v", step.text, sprite, answer, saved.show, step)
+		}
+	}
+	if saved.looks["twitch:a"] != "default/slime+crown" {
+		t.Errorf("saved %v", saved.looks)
 	}
 }
 

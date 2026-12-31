@@ -157,7 +157,7 @@ Ban someone while Spritewright's running and the panel won't bring them back unt
 | The relay | Nothing on disk. In memory: request counts by login, user id and address, and copies of avatar pictures | Until it restarts |
 | | For the Twitch extension: which login and display name go with a Twitch user id | Until it restarts, and checked again after an hour |
 | Your machine | In memory: codes waiting to be typed, and who typed them | 5 minutes |
-| | The avatar, hat and colour they picked, with first and last seen times, by login — the same as `!avatar`, `!hat` and `!color` save | Until they delete it, or you do |
+| | The avatar, hat and colour they picked, and whether they show their Questwright hero, with first and last seen times, by login — the same as `!avatar`, `!hat` and `!color` save | Until they delete it, or you do |
 
 **Viewers can delete theirs.** At the bottom of the panel, *Delete what's saved about me* wipes the avatar, the hat, the colour and the times off your machine and takes them off the screen. The database file is wiped too, not just marked as empty (0.25 and later; it also cleans up after older versions the first time it starts). Copies you've made yourself, like a backup or a `viewers export`, are yours to delete. It works for banned and ignored viewers too. If they chat again, Spritewright starts a new record. Both ends need a Spritewright newer than 0.19.2, or the button isn't there.
 

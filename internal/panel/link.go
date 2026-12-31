@@ -399,9 +399,14 @@ func clip(s string, n int) string {
 	return string([]rune(s)[:n])
 }
 
-// sheet is a picture a viewer could be wearing: only from the packs that are on.
+// sheet is a picture a viewer could be wearing: only from the packs that are
+// on, and the questwright looks.
 func (s *Service) sheet(id, file string) ([]byte, bool) {
-	for _, p := range s.Packs() {
+	packs := s.Packs()
+	if p := s.heroes(); p != nil {
+		packs = append(slices.Clone(packs), p)
+	}
+	for _, p := range packs {
 		if p.ID != id {
 			continue
 		}

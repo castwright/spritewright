@@ -19,6 +19,8 @@ import (
 	"github.com/castwright/spritewright/internal/bus"
 	"github.com/castwright/spritewright/internal/commands"
 	"github.com/castwright/spritewright/internal/emotes"
+	"github.com/castwright/spritewright/internal/pack"
+	"github.com/castwright/spritewright/internal/pack/heropack"
 	"github.com/castwright/spritewright/internal/panel"
 	"github.com/castwright/spritewright/internal/questwright"
 	"github.com/castwright/spritewright/internal/server"
@@ -193,7 +195,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	viewerPanel := &panel.Service{
 		Engine: engine, Config: cmds.Current, Roles: cmds.Roles,
 		Packs: forViewers.packs, Look: savedChooser(saved, forViewers, forViewers.choose, logf), Publish: events.Publish,
-		Codes: &panel.Codes{},
+		Heroes: func() *pack.Pack { return packs.Get(heropack.ID) },
+		Codes:  &panel.Codes{},
 	}
 	if saved != nil {
 		viewerPanel.Saved = func(id source.ViewerID) bool {

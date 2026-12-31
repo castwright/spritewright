@@ -89,8 +89,21 @@ func TestSavedChooser(t *testing.T) {
 	fallback := func(source.ViewerID) avatars.Look { return avatars.Look{Pack: "default", Sprite: "slime"} }
 	choose := savedChooser(s, on, fallback, func(string, ...any) {})
 
-	if l := choose("twitch:a"); l != (avatars.Look{Pack: "default", Sprite: "bot", Color: "#ffcc33"}) {
+	if l := choose("twitch:a"); l != (avatars.Look{Pack: "default", Sprite: "bot", Color: "#ffcc33", Own: true}) {
 		t.Errorf("saved viewer = %+v", l)
+	}
+	// Showing the hero keeps the pick for later, and a new pick shows again.
+	must(s.SetShow("twitch:a", store.ShowHero, now))
+	if l := choose("twitch:a"); l.Own || l.Sprite != "bot" {
+		t.Errorf("chose their hero = %+v", l)
+	}
+	must(s.SetLook("twitch:a", "default", "slime", now))
+	if l := choose("twitch:a"); !l.Own || l.Sprite != "slime" {
+		t.Errorf("picked again = %+v", l)
+	}
+	must(s.SetShow("twitch:own", store.ShowOwn, now)) // without ever picking one
+	if l := choose("twitch:own"); !l.Own || l.Sprite != "slime" {
+		t.Errorf("chose their own = %+v", l)
 	}
 	if l := choose("twitch:new"); l != (avatars.Look{Pack: "default", Sprite: "slime"}) {
 		t.Errorf("new viewer = %+v", l)
@@ -127,7 +140,7 @@ func TestPackOffAndOnAgain(t *testing.T) {
 
 	on := newViewerPacks(reg, []string{"default", "zoo"}, t.Logf)
 	choose, again := savedChooser(s, on, on.choose, t.Logf), relook(s, on, t.Logf)
-	cat, dog := avatars.Look{Pack: "zoo", Sprite: "cat"}, avatars.Look{Pack: "zoo", Sprite: "dog"}
+	cat, dog := avatars.Look{Pack: "zoo", Sprite: "cat", Own: true}, avatars.Look{Pack: "zoo", Sprite: "dog"}
 	if l := choose("twitch:a"); l != cat {
 		t.Fatalf("saved pick = %+v", l)
 	}

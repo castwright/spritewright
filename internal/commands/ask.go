@@ -104,14 +104,15 @@ func (h *Handler) answer(cfg Config, call Call, viewer source.ViewerID, roles []
 	arg := strings.Join(call.Args, " ")
 	switch call.ID {
 	case Avatar:
-		if _, ok := find(h.choices(), arg); !ok {
+		_, picked := find(h.choices(), arg)
+		if _, ok := h.show(viewer, arg); !ok && !picked {
 			return nil, BadChoice
 		}
 	case Hat:
 		hat, ok := findHat(arg)
 		_, was, _ := h.Engine.Present(viewer)
 		bare, _, _ := strings.Cut(was.Sprite, "+")
-		if !ok || (hat.ID != "" && !h.canWear(was.Pack, bare)) {
+		if !ok || h.Engine.Playing(viewer) || (hat.ID != "" && !h.canWear(was.Pack, bare)) {
 			return nil, BadChoice
 		}
 	case Color:

@@ -101,7 +101,8 @@ Either way the page has to be open somewhere — with nowhere to draw, whoever a
 
 [Questwright](https://github.com/castwright/questwright) is an idle RPG your viewers play while they watch. Give spritewright your world's address and stream token on the settings page, and a chatter who's playing looks like their hero — bard, cleric, fighter, ranger, rogue or wizard. Heroes whose players aren't chatting walk on too, up to 30, in whatever room chatters leave. Setup is in [setup.md](setup.md#questwright-heroes).
 
-- **The hero wins over `!avatar`** while it's online. A pick made meanwhile is saved and shows up after.
+- **Hero or avatar is the viewer's choice.** While their hero's online, the [panel](#viewer-panel) has a switch, and `!avatar hero` and `!avatar own` do the same in chat. It's remembered, and switching doesn't lose the avatar they'd picked.
+- **Picking an avatar shows it right away**, hero or not. Someone who's never picked one shows up as their hero.
 - **Level-ups sparkle.** Pick another effect, or none, on the settings page.
 - **A chat avatar keeps its chat name.** Spritewright never puts the hero's name on it, so linked accounts stay private.
 
