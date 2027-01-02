@@ -10,7 +10,7 @@ A viewer is `platform + user id`, never a display name. Moderation counts: delet
 
 ### Saved viewers
 
-Spritewright remembers each viewer's `!avatar` and `!color` in `spritewright.db` next to the binary (`-db` moves it), so they come back looking the same next stream. It's SQLite, through a pure-Go driver, so there's nothing to install.
+Spritewright remembers each viewer's `!avatar`, `!hat` and `!color`, and whether they show their Questwright hero, in `spritewright.db` next to the binary (`-db` moves it), so they come back looking the same next stream. It's SQLite, through a pure-Go driver, so there's nothing to install.
 
 ```bash
 ./spritewright viewers export > viewers.json     # every saved viewer, as JSON
