@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.1](https://github.com/castwright/spritewright/compare/v0.28.0...v0.28.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **panel:** show the hero switch before the viewer has chatted ([fe8d268](https://github.com/castwright/spritewright/commit/fe8d268c8fac081006cf3c02e53730106da97dba))
+
 ## [0.28.0](https://github.com/castwright/spritewright/compare/v0.27.0...v0.28.0) (2026-12-31)
 
 
