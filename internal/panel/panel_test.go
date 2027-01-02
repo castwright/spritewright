@@ -110,6 +110,36 @@ func TestHeroOrOwnAvatar(t *testing.T) {
 	}
 }
 
+func TestAHeroOutThereAlone(t *testing.T) {
+	s := running(t)
+	s.Heroes = func() *pack.Pack {
+		return &pack.Pack{ID: "questwright", Manifest: pack.Manifest{Avatars: []pack.Avatar{{ID: "bard", Sheet: "bard.png"}}}}
+	}
+	// She picked her own avatar once, and hasn't chatted today.
+	s.Look = func(source.ViewerID) avatars.Look { return avatars.Look{Pack: "zoo", Sprite: "cat", Own: true} }
+	online := []avatars.Hero{{ID: "h", Name: "Secret", Class: "bard", Chat: []source.ViewerID{"twitch:ann"}}}
+
+	// No hero avatars here: the switch is there, and says what would walk on.
+	s.Engine.SetHeroes(online, time.Now())
+	if st := s.State(ann); st.Hero == nil || st.You.Hero || st.You.OnScreen {
+		t.Errorf("with the hero off screen: %+v, hero %+v", st.You, st.Hero)
+	}
+	s.Engine.SetConfig(avatars.Config{Heroes: 30})
+	s.Engine.SetHeroes(online, time.Now())
+	if st := s.State(ann); st.Hero == nil || !st.You.Hero || !st.You.OnScreen || st.You.Name != "Ann" || st.You.Sprite != "cat" {
+		t.Fatalf("with the hero out: %+v, hero %+v", st.You, st.Hero)
+	}
+	if st := s.State(Viewer{"twitch", "bob", "Bob"}); st.Hero != nil || st.You.OnScreen {
+		t.Errorf("someone else got her hero: %+v", st.You)
+	}
+	if why := s.Do(t.Context(), ann, commands.Avatar, "own"); why != "" {
+		t.Fatal(why)
+	}
+	if st := s.State(ann); st.You.Hero || !st.You.OnScreen || st.Hero == nil || s.Engine.Len() != 1 {
+		t.Errorf("after the switch: %+v, %d on stage", st.You, s.Engine.Len())
+	}
+}
+
 func TestStateSaysWhetherAnythingIsSaved(t *testing.T) {
 	s := running(t)
 	if s.State(ann).You.Saved {

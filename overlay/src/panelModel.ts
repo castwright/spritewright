@@ -70,8 +70,8 @@ export function fit(box: Box, side: number): Box {
 
 /** note is the line under the viewer's name. */
 export function note(you: State["you"], hero?: Pack): string {
-  if (you.hero && hero) return "You're on screen as your Questwright hero.";
-  if (you.hero) return "You're your Questwright hero right now. A new pick shows once they're offline.";
+  if (you.hero && hero && you.on_screen) return "You're on screen as your Questwright hero.";
+  if (you.hero && !hero) return "You're your Questwright hero right now. A new pick shows once they're offline.";
   if (you.on_screen) return "You're on screen.";
   return "You're not on screen yet. Pick something and you'll walk on.";
 }

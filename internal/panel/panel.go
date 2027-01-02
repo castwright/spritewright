@@ -105,11 +105,15 @@ func (s *Service) State(v Viewer) State {
 	st := State{Colors: commands.NamedColors(), Commands: []Command{}, Packs: []Pack{}, People: []Person{}}
 
 	now, look, on := s.Engine.Present(id)
+	heroLook, playing := s.Engine.Hero(id)
 	if on {
 		st.You = You{Name: now.Name, Color: now.Color, OnScreen: true, Hero: s.Engine.Playing(id)}
 	} else {
 		look = s.Look(id)
-		st.You = You{Name: v.Name, Color: look.Color}
+		// Their hero may be out there without them. If there's no room for it,
+		// say which of the two would walk on.
+		out := s.Engine.Playing(id)
+		st.You = You{Name: v.Name, Color: look.Color, OnScreen: out, Hero: out || playing && !look.Own}
 	}
 	st.You.Pack, st.You.Sprite = look.Pack, look.Sprite
 	st.You.Saved = s.Saved != nil && s.Saved(id)
@@ -128,9 +132,9 @@ func (s *Service) State(v Viewer) State {
 	for _, p := range s.Packs() {
 		st.Packs = append(st.Packs, shown(p, p.Manifest.Avatars))
 	}
-	if look, ok := s.Engine.Hero(id); ok {
-		if p := s.heroes(); p != nil && p.ID == look.Pack {
-			hero := shown(p, []pack.Avatar{p.Avatar(look.Sprite)})
+	if playing {
+		if p := s.heroes(); p != nil && p.ID == heroLook.Pack {
+			hero := shown(p, []pack.Avatar{p.Avatar(heroLook.Sprite)})
 			st.Hero = &hero
 		}
 	}

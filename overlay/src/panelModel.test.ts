@@ -49,5 +49,6 @@ describe("note", () => {
     expect(note({ ...you, on_screen: true }, hero)).toBe("You're on screen.");
     expect(note({ ...you, on_screen: true })).toBe("You're on screen.");
     expect(note(you)).toContain("walk on");
+    expect(note({ ...you, hero: true }, hero)).toContain("not on screen yet"); // no room for their hero
   });
 });
