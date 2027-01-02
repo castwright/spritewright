@@ -493,9 +493,24 @@ async function extension(chrome, base) {
   const [frame, inside] = await page.eval(`[document.documentElement, app].map((e) => e.scrollHeight - e.clientHeight)`);
   if (frame > 0 || inside <= 0) throw new Error(`the frame has ${frame}px to scroll and the page inside it ${inside}px`);
   if (await page.eval(`app.scrollWidth > app.clientWidth`)) throw new Error("it's wider than Twitch's panel");
+  // The avatars are what people open it for, so they're up before any scrolling:
+  // in the panel, on the video, and in the app with the phone upright or not.
+  for (const [width, height] of [[340, 567], [390, 420], [300, 330], [318, 500]]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, width, height });
+    const [top, wide] = await page.eval(`[document.querySelector(".avatars canvas").getBoundingClientRect().bottom, app.scrollWidth - app.clientWidth]`);
+    if (!(top > 0 && top <= height)) throw new Error(`the first avatar ends ${top}px down a ${width}x${height} frame`);
+    if (wide > 0) throw new Error(`it's ${wide}px too wide for ${width}x${height}`);
+  }
+  // A tab opened from far down the last one starts at its own top.
+  await page.eval(`app.scrollTop = app.scrollHeight, document.querySelector("#tab-moves").click()`);
+  const open = `[...document.querySelectorAll('[role="tabpanel"]')].filter((e) => e.checkVisibility()).map((e) => e.id).join()`;
+  if ((await page.eval(open)) !== "page-moves") throw new Error(`Moves opened ${await page.eval(open)}`);
+  const under = await page.eval(`document.querySelector("#page-moves").getBoundingClientRect().top - document.querySelector(".tabs").getBoundingClientRect().bottom`);
+  if (under < 0) throw new Error(`Moves starts ${-under}px under the tabs`);
   await page.eval(`document.querySelector('[data-command="jump"]').click()`);
   await page.until("the jump to take", `document.querySelector(".status").textContent`, (got) => got === "Done.");
   await page.until("the jump to count down", `document.querySelector('[data-command="jump"]').textContent`, (got) => /\(\d\)/.test(got));
+  if ((await page.eval(open)) !== "page-moves") throw new Error("a press closed the tab it was on");
   // A name like the first streamer's, who saw his break in half.
   await page.eval(`document.querySelector(".you h1").lastChild.textContent = "IamMrCupp"`);
   const lines = (node) => `(() => {
@@ -512,7 +527,7 @@ async function extension(chrome, base) {
   const setup = await Page.open(chrome, await twitch(base), "/config.html");
   await setup.until("the setup page", `document.querySelector("h1")?.textContent ?? ""`, (got) => got !== "");
   await setup.done();
-  return "shared a name and jumped, on one line each";
+  return "shared a name, avatars first at four sizes, and jumped";
 }
 
 /** startRelay runs a relay with one channel listed on its front page. */
