@@ -166,21 +166,28 @@ func (e *Engine) setHeroes(heroes []Hero, now time.Time) []wire.Command {
 	return out
 }
 
-// Playing reports whether a viewer's avatar is showing their hero.
+// Playing reports whether a viewer is on screen as their hero: on their chat
+// avatar, or as the hero walking about while they aren't chatting.
 func (e *Engine) Playing(viewer source.ViewerID) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	a := e.avatars[viewer]
-	return a != nil && !a.own.Own && e.heroOf[chatterKey(viewer)] != nil
+	h := e.heroOf[chatterKey(viewer)]
+	if h == nil {
+		return false
+	}
+	if a := e.avatars[viewer]; a != nil {
+		return !a.own.Own
+	}
+	return e.avatars[heroAvatarID(h.ID)] != nil
 }
 
 // Hero is the look of a viewer's hero, whether or not they're showing it. ok
-// is false when they have no avatar up, or no hero online.
+// is false when they have no hero online.
 func (e *Engine) Hero(viewer source.ViewerID) (look Look, ok bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	h := e.heroOf[chatterKey(viewer)]
-	if e.avatars[viewer] == nil || h == nil {
+	if h == nil {
 		return Look{}, false
 	}
 	return e.heroLook(h), true
