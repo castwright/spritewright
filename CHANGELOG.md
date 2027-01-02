@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.0](https://github.com/castwright/spritewright/compare/v0.28.1...v0.29.0) (2027-01-02)
+
+
+### Features
+
+* **panel:** tabs, so picking an avatar comes first ([d64cb5c](https://github.com/castwright/spritewright/commit/d64cb5cc59cf5a00573b6a80bad49fca164599df))
+
 ## [0.28.1](https://github.com/castwright/spritewright/compare/v0.28.0...v0.28.1) (2027-01-02)
 
 
