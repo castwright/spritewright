@@ -48,6 +48,11 @@ select { padding: 9px 8px; width: 100%; min-width: 0; }
 .you p { color: var(--text); }
 .you canvas { width: 112px; flex: none; }
 .swatch { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 50%; margin-right: 6px; border: 1px solid var(--line); }
+.tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; margin-top: 8px; padding: 6px 0; background: var(--bg); }
+.tabs button { flex: 1 1 0; min-width: 0; padding: 9px 2px; }
+.tabs [aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #241703; }
+[role="tabpanel"] { scroll-margin-top: 58px; } /* clear of the tabs */
+[role="tabpanel"] > h2:first-child { margin-top: 12px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .row > button { flex: 1 1 80px; }
 .aim { display: flex; gap: 8px; margin-top: 8px; }
@@ -86,6 +91,13 @@ select { padding: 9px 8px; width: 100%; min-width: 0; }
   .you canvas { width: 92px; }
   .you h1 { font-size: 18px; }
   .row > button { padding: 9px 4px; font-size: 14px; white-space: nowrap; }
+}
+/* A phone with the video above it, or on its side: the avatars shouldn't start off the bottom. */
+@media (max-height: 460px) {
+  .you { min-height: 112px; padding-top: 10px; }
+  .you canvas { width: 72px; }
+  .instead { padding-bottom: calc(var(--ground) + 52px); }
+  .instead > .waiting { width: 54px; height: 54px; }
 }
 .instead .small { font-size: 13px; }
 .instead h2 { margin-top: 28px; }

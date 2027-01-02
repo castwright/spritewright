@@ -33,6 +33,7 @@ let twitch: Twitch | null = null;
 let inView = relay === undefined; // the extension hears whether it's scrolled into view
 let heard = relay === undefined; // and has to wait for Twitch's first token
 let unshared = false; // Twitch won't say who they are until they agree
+let tab = ""; // the one they have open; the first there is until they choose
 let why = ""; // what the page says instead of the panel
 
 const status = el("p", { class: "status", role: "status" });
@@ -138,12 +139,54 @@ function tick() {
 /** heading is one for things to pick, with room to say how long until the next pick. */
 const heading = (text: string, command: string) => el("h2", {}, text, el("span", { "data-wait": command }));
 
+/** tabs are the sections behind one row of buttons, so nobody scrolls past the hats to get to the avatars. */
+function tabs(all: [id: string, name: string, kids: Node[]][]): Node[] {
+  const has = all.filter(([, , kids]) => kids.length);
+  if (has.length < 2) return has.flatMap(([, , kids]) => kids);
+  const bar = el("div", { class: "tabs", role: "tablist", "aria-label": "What to change" });
+  const pages = has.map(([id, name, kids]) => {
+    const b = el("button", { type: "button", role: "tab", id: `tab-${id}`, "aria-controls": `page-${id}` }, name);
+    b.onclick = () => open(id);
+    bar.append(b);
+    return el("section", { role: "tabpanel", id: `page-${id}`, "aria-labelledby": b.id }, ...kids);
+  });
+  const show = (id: string) =>
+    has.forEach(([other], i) => {
+      const b = bar.children[i] as HTMLButtonElement;
+      b.setAttribute("aria-selected", String(other === id));
+      b.tabIndex = other === id ? 0 : -1;
+      pages[i]!.hidden = other !== id;
+    });
+  const open = (id: string) => {
+    tab = id;
+    say("");
+    show(id);
+    // The bar sticks to the top: a new tab starts at its own, not as far down as the last one was.
+    const top = pages.find((p) => !p.hidden)!;
+    if (top.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) top.scrollIntoView();
+  };
+  bar.onkeydown = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const at = (has.findIndex(([id]) => id === tab) + step + has.length) % has.length;
+    open(has[at]![0]);
+    (bar.children[at] as HTMLElement).focus();
+  };
+  if (!has.some(([id]) => id === tab)) tab = has[0]![0]; // theirs went away: a hero has no hats
+  show(tab);
+  return [bar, ...pages];
+}
+
 function render() {
   const { you, packs, people, colors, hero } = state;
   const own = () => picture(packs.find((p) => p.id === you.pack), you.sprite);
   const face = (p: Pack) => picture(p, p.avatars[0]?.id ?? "");
   const can = new Set(state.commands.map((c) => c.id));
   const kids: Node[] = [];
+  const avatar: Node[] = [];
+  const hat: Node[] = [];
+  const color: Node[] = [];
+  const doing: Node[] = [];
 
   if (state.viewers && state.as) {
     const pick = el("select", { "aria-label": "Try it as" });
@@ -172,22 +215,22 @@ function render() {
     const mine = button("avatar", () => "own", own(), "Spritewright avatar");
     as.setAttribute("aria-pressed", String(you.hero));
     mine.setAttribute("aria-pressed", String(!you.hero));
-    kids.push(heading("Show up as", "avatar"), el("div", { class: "avatars either" }, as, mine));
+    avatar.push(heading("Show up as", "avatar"), el("div", { class: "avatars either" }, as, mine));
   }
 
   const moves = ["jump", "dance", "sit"].filter((c) => can.has(c));
   const aimed = ["hug", "attack"].filter((c) => can.has(c));
-  if (moves.length || aimed.length) kids.push(el("h2", {}, "Do something"));
-  if (moves.length) kids.push(el("div", { class: "row" }, ...moves.map((c) => button(c, () => "", LABELS[c]!))));
+  if (moves.length || aimed.length) doing.push(el("h2", {}, "Do something"));
+  if (moves.length) doing.push(el("div", { class: "row" }, ...moves.map((c) => button(c, () => "", LABELS[c]!))));
   if (aimed.length) {
     if (people.length) {
       const who = el("select", { "aria-label": "Who to hug or attack", id: "who" });
       for (const p of people) who.append(el("option", { value: p.id }, p.name));
       const was = document.querySelector<HTMLSelectElement>("#who")?.value;
       if (people.some((p) => p.id === was)) who.value = was!;
-      kids.push(el("div", { class: "aim" }, who, ...aimed.map((c) => button(c, () => who.value, LABELS[c]!))));
+      doing.push(el("div", { class: "aim" }, who, ...aimed.map((c) => button(c, () => who.value, LABELS[c]!))));
     } else {
-      kids.push(el("p", {}, "Nobody else is on screen to hug or attack."));
+      doing.push(el("p", {}, "Nobody else is on screen to hug or attack."));
     }
   }
 
@@ -204,7 +247,7 @@ function render() {
     const own = el("input", { type: "color", "aria-label": "Any colour", value: /^#[0-9a-f]{6}$/i.test(you.color) ? you.color : "#ffffff" });
     own.onchange = () => void run("color", own.value);
     row.append(own);
-    kids.push(heading("Name tag colour", "color"), row);
+    color.push(heading("Name tag colour", "color"), row);
   }
 
   const on = wearing(you.sprite);
@@ -216,7 +259,7 @@ function render() {
       b.setAttribute("aria-pressed", String(on.hat === h.id));
       grid.append(b);
     }
-    kids.push(heading("Hat", "hat"), grid);
+    hat.push(heading("Hat", "hat"), grid);
   }
 
   if (can.has("avatar")) {
@@ -227,9 +270,18 @@ function render() {
         b.setAttribute("aria-pressed", String(!you.hero && you.pack === p.id && on.id === a.id));
         grid.append(b);
       }
-      kids.push(heading(packs.length > 1 ? p.name : "Your avatar", "avatar"), grid);
+      avatar.push(heading(packs.length > 1 ? p.name : "Your avatar", "avatar"), grid);
     }
   }
+
+  kids.push(
+    ...tabs([
+      ["avatar", "Avatar", avatar],
+      ["hat", "Hat", hat],
+      ["color", "Colour", color],
+      ["moves", "Moves", doing],
+    ]),
+  );
 
   const last = el("div", { class: "out" });
   if (you.saved) {
